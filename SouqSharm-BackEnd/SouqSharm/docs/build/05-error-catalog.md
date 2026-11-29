@@ -71,6 +71,7 @@ Hosting               → يدور على المفتاح في الكتالوج
 | `GEN` | أخطاء عامة على مستوى المنصة |
 | `SK` | SharedKernel |
 | `VAL` | قواعد الـ Validation العامة (Required، MaxLength…) اللي بيستخدمها الـ Validation Filter |
+| `ID` | موديول Identity (`Identity.errors.json`) |
 | — | باقي الموديولز تتسجل هنا مع إنشائها |
 
 ## 3. الرد الموحد للعميل

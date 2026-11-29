@@ -4,9 +4,9 @@
 
 | الاختبار | العدد | الضمان |
 |---|---|---|
-| `Project_DoesNotDependOn` | 22 | الاعتماديات الممنوعة لكل مشروع، زي إن الـ SharedKernel ميعتمدش على EF Core أو Npgsql أو ASP.NET أو `Microsoft.Extensions` أو أي مشروع تاني |
+| `Project_DoesNotDependOn` | 30 | الاعتماديات الممنوعة لكل مشروع، زي إن الـ SharedKernel ميعتمدش على EF Core أو Npgsql أو ASP.NET أو `Microsoft.Extensions` أو أي مشروع تاني |
 | `EveryType_LivesInItsProjectNamespace` | 1 | مفيش Type متحطوط في namespace مشروع تاني |
 | `SharedKernelErrors_AreImmutableRecords` | 1 | `Error` مبيتعدلش بعد ما يتعمل |
 
 **لما تضيف مشروع أو موديول:** ضيف الـ Assembly بتاعه في `AllProjects()` وقواعده في `ForbiddenDependencies()`.
-مثال للموديول: `Marketplace.Domain` ممنوع يعتمد على `Marketplace.Infrastructure`، أو EF Core، أو ASP.NET، أو أي موديول تاني.
+مطبق دلوقتي على `Identity.Domain` (8 قواعد). وبنفس الطريقة، `Marketplace.Domain` ممنوع يعتمد على `Marketplace.Infrastructure`، أو EF Core، أو ASP.NET، أو أي موديول تاني.

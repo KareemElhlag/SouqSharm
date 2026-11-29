@@ -30,7 +30,7 @@ public static class PostgresModuleExtensions
     }
 
     /// <summary>
-    /// Registers a module DbContext on PostgreSQL with: the module schema (also for the migrations history table),
+    /// Registers a module DbContext on PostgreSQL with: the module schema (also for the migrations history table), snake_case names,
     /// retry on transient failures, the shared interceptors, and a "ready" health check.
     /// </summary>
     public static IServiceCollection AddModuleDbContext<TContext>(
@@ -48,6 +48,7 @@ public static class PostgresModuleExtensions
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema)
                 .EnableRetryOnFailure())
+            .UseSnakeCaseNamingConvention()
             .AddSharedKernelInterceptors(sp));
 
         services.AddHealthChecks().AddDbContextCheck<TContext>(name: $"db-{schema}", tags: ["ready"]);

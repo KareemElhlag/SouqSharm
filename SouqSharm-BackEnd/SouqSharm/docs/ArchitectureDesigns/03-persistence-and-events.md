@@ -110,6 +110,45 @@ var page = await sorted.Value.ToPagedListAsync(request.Page, ct);
 - `PageRequest` بيعدّل أي قيمة غلط: الصفحة ≥ 1، والحجم من 1 لـ 100.
 - `ToPagedListAsync` بينفذ COUNT واستعلام صفحة واحدة.
 
-## `IUnitOfWork`
+## `IUnitOfWork` والـ Transactions
 
-الـ `DbContext` بتاع الموديول بيطبق `IUnitOfWork` مباشرة، لأن `SaveChangesAsync(CancellationToken)` بنفس التوقيع، فمفيش كلاس إضافي.
+الـ `DbContext` بتاع الموديول بيطبق `IUnitOfWork` مباشرة (مفيش كلاس إضافي). كل موديول بيعمل Interface خاص بيه (`IIdentityUnitOfWork : IUnitOfWork`) عشان الـ Handler ميستلمش UoW موديول تاني. الأفكار مأخوذة من `IUnitOfWork` و `TransactionBehavior` في NexusCore، بس من غير Behavior (مفيش MediatR):
+
+| العضو | الاستخدام |
+|---|---|
+| `SaveChangesAsync` | الحالة العادية: Save واحد هو أصلاً Atomic |
+| `ExecuteInTransactionAsync(op, isolation)` | أكتر من Save لازم ينجحوا مع بعض، أو قراءة ثم كتابة من غير سباق (`Serializable`) |
+| `EnqueuePostCommitAction` | حاجة جانبية (إيميل، Cache) تتنفذ بعد الـ Commit بس |
+
+```mermaid
+sequenceDiagram
+    participant H as Handler
+    participant U as ModuleDbContext
+    participant S as ExecutionStrategy (Npgsql retry)
+    participant DB as PostgreSQL
+    H->>U: ExecuteInTransactionAsync(op, isolation)
+    U->>S: ExecuteAsync
+    S->>DB: BEGIN (isolation)
+    S->>H: op(ct) — Saves، و Events بتتأجل
+    alt Result ناجح
+        S->>DB: COMMIT
+        U->>U: Post-commit actions + Domain events
+    else Result فاشل أو Exception
+        S->>DB: ROLLBACK
+        U->>U: ChangeTracker.Clear، ومفيش أي Side effects
+    end
+```
+
+القواعد:
+- **Nested:** نداء جوه نداء بيدخل في نفس الـ Transaction، وممنوع يرفع الـ Isolation (Exception).
+- **الـ Retry:** الـ Transaction كلها بتتنفذ جوه الـ Execution strategy، فلو حصل خطأ مؤقت العملية كلها بتتعاد من الأول.
+- **الأحداث:** `DomainEventsInterceptor` بيبعت الأحداث فوراً بعد Save عادي، أما جوه Transaction فبيحطها Post-commit (عمرها ما بتتبعت لو حصل Rollback).
+
+## الـ Repositories
+
+`IRepository<TAggregate, TId>` في الـ SharedKernel (GetById / Add / Remove بس)، و `EfRepository<TContext, TAggregate, TId>` في الـ Infrastructure. متاخدة من `IGenericRepository` في NexusCore مع تعديلين: **للـ Aggregates بس**، و **مفيش `IQueryable` طالع برا**. كل Aggregate ليه Interface خاص بيه في الـ Application (مثلاً `IStoreRepository`) فيه الدوال اللي محتاجها بس، والتطبيق بيعمل Override لـ `QueryForLoad` عشان يحمّل الأبناء. القراءات الخاصة بالشاشات بتروح للـ Query handlers (AsNoTracking)، مش للـ Repository.
+
+## التسمية والأنواع المشتركة
+
+- **snake_case** لكل الجداول والأعمدة (EFCore.NamingConventions)، والـ Filters المكتوبة SQL لازم تبقى snake_case.
+- `Currency` ← كود ISO (3 حروف)، و `LocalizedText` ← `jsonb`، و decimal ← (18,4). ده متسجل في `ModuleDbContext.ConfigureConventions` لكل الموديولز.

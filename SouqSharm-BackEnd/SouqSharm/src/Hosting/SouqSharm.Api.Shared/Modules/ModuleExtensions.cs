@@ -15,6 +15,9 @@ public static class ModuleExtensions
 
         var module = new TModule();
         module.AddServices(builder.Services, builder.Configuration);
+
+        // The module's controllers are found in its own assembly.
+        builder.Services.AddControllers().AddApplicationPart(typeof(TModule).Assembly);
         builder.Services.AddSingleton<IModule>(module);
         return builder;
     }

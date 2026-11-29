@@ -1,0 +1,74 @@
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SouqSharm.Api.Shared.Modules;
+using SouqSharm.Identity.Api.Security;
+using SouqSharm.Identity.Application.Auth.Common;
+using SouqSharm.Identity.Application.Auth.Login;
+using SouqSharm.Identity.Application.Passwords;
+using SouqSharm.Identity.Application.Verification;
+using SouqSharm.Identity.Application.Registration.Common;
+using SouqSharm.Identity.Application.Registration.RegisterIndividual;
+using SouqSharm.Identity.Application.Registration.RegisterStore;
+using SouqSharm.Identity.Infrastructure;
+using SouqSharm.Identity.Infrastructure.Security.Jwt;
+using SouqSharm.SharedKernel.Infrastructure.Messaging;
+
+namespace SouqSharm.Identity.Api;
+
+/// <summary>
+/// Accounts and sign-in: registration, login (web cookies / mobile tokens), refresh rotation, sessions, JWKS.
+/// It is also the platform's authentication: every module's [Authorize] uses the JWT scheme set up here.
+/// </summary>
+public sealed class IdentityModule : IModule
+{
+    public string Name => "Identity";
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddIdentityInfrastructure(configuration);
+        services.AddHandlersFromAssembly(typeof(AccountRegistrar).Assembly);
+
+        services.AddSingleton(Bind<RegistrationSettings>(configuration, RegistrationSettings.SectionName));
+        services.AddSingleton(Bind<AuthSettings>(configuration, AuthSettings.SectionName));
+        var jwt = Bind<JwtSettings>(configuration, JwtSettings.SectionName);
+        services.AddIdentityTokens(jwt);
+
+        // One-time codes. Development without a configured pepper: a random one per run (codes die on restart).
+        var otp = Bind<OtpSettings>(configuration, OtpSettings.SectionName);
+        if (string.IsNullOrWhiteSpace(otp.Pepper) && jwt.AllowDevelopmentKey)
+        {
+            otp.Pepper = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        }
+
+        services.AddSingleton(otp);
+        services.AddIdentityOtpHashing(otp.Pepper ?? string.Empty);
+        services.AddScoped<OtpService>();
+        services.AddScoped<AccountLookup>();
+
+        services.AddScoped<AccountRegistrar>();
+        services.AddScoped<SessionIssuer>();
+
+        services.AddScoped<IValidator<RegisterIndividualCommand>, RegisterIndividualValidator>();
+        services.AddScoped<IValidator<RegisterStoreCommand>, RegisterStoreValidator>();
+        services.AddScoped<IValidator<LoginCommand>, LoginValidator>();
+        services.AddScoped<IValidator<ForgotPasswordCommand>, ForgotPasswordValidator>();
+        services.AddScoped<IValidator<ResetPasswordCommand>, ResetPasswordValidator>();
+        services.AddScoped<IValidator<ChangePasswordCommand>, ChangePasswordValidator>();
+
+        services.AddSouqJwtAuthentication();
+        services.Configure<MvcOptions>(options => options.Filters.Add<CsrfFilter>());
+    }
+
+    private static T Bind<T>(IConfiguration configuration, string section)
+        where T : new()
+    {
+        var settings = new T();
+        configuration.GetSection(section).Bind(settings);
+        return settings;
+    }
+}

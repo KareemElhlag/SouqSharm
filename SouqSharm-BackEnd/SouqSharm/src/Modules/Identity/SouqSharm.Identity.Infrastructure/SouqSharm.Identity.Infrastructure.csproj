@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Identity persistence on PostgreSQL (schema "identity"): IdentityDbContext (TPT), configurations,
+    repositories, activity types, migrations. Rule: no ASP.NET Core, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Identity.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <PackageReference Include="libphonenumber-csharp" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Identity.Application\SouqSharm.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.Identity.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

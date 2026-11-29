@@ -50,16 +50,16 @@
 | `ErrorResponseFactory.cs` | المكان الوحيد اللي بيحوّل `Error` لرد HTTP: النوع والـ Status والرسالة من الكتالوج. مفتاح مش موجود في الكتالوج ← Log + `GEN.Unexpected`. `GetTraceId` بيضمن إن الـ traceId في الرد هو نفسه اللي في الـ Log. |
 | `ErrorLanguageResolver.cs` | لغة الرسالة: لغة المستخدم المسجل ← `Accept-Language` ← English. |
 | `ErrorResponse.cs` | شكل الرد: `status, code, title, message, traceId, timestamp, errors?`. |
-| `ResultHttpExtensions.cs` | للـ Endpoints: `error.ToProblem()`، `result.ToHttpResult()`، `result.ToHttpResult(v => TypedResults.Ok(v))`. |
+| `Controllers/ApiControllerBase.cs` | للـ Controllers: `Failure(error)`، و `FromResult(result)` (204)، و `FromResult(result, v => Ok(v))`. (اتشال `ResultHttpExtensions` مع الـ Minimal APIs، شوف ADR-0007.) |
 
-### استخدامه في Endpoint
+### استخدامه في Controller
 
 ```csharp
-app.MapPost("/prices", (PriceRequest request) =>
-    Money.Create(request.Amount, Currency.EGP)
-         .ToHttpResult(money => TypedResults.Ok(money)));
+[HttpPost("prices")]
+public IActionResult Prices(PriceRequest request) =>
+    FromResult(Money.Create(request.Amount, Currency.EGP), money => Ok(money));
 ```
-النجاح يرجع القيمة؛ الفشل يرجع الرد الموحد تلقائياً. **ممنوع** تبني رد خطأ يدوي في أي Endpoint.
+النجاح يرجع القيمة؛ الفشل يرجع الرد الموحد تلقائياً. **ممنوع** تبني رد خطأ يدوي في أي Controller.
 
 ### التحقق اليدوي (2026-11-28)
 

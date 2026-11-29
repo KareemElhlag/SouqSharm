@@ -1,6 +1,6 @@
 {
   "module": "SharedKernel",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "prefixes": [
     "GEN",
     "SK",
@@ -288,6 +288,15 @@
         "en": "Has an invalid value.",
         "ar": "القيمة غير صحيحة.",
         "ru": "Недопустимое значение."
+      }
+    },
+    "SK.LocalizedText.InvalidCharacters": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The text contains hidden or control characters that are not allowed.",
+        "ar": "النص يحتوي على رموز مخفية أو رموز تحكم غير مسموح بها.",
+        "ru": "Текст содержит скрытые или управляющие символы, которые не допускаются."
       }
     }
   }

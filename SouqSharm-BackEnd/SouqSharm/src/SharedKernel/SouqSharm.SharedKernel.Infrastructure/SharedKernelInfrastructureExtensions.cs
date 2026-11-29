@@ -4,17 +4,19 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Infrastructure.Time;
 
 namespace SouqSharm.SharedKernel.Infrastructure;
 
 public static class SharedKernelInfrastructureExtensions
 {
-    /// <summary>Registers the interceptors and the domain event dispatcher (once, from the host).</summary>
+    /// <summary>Registers the clock (IClock over TimeProvider), the interceptors and the domain event dispatcher.</summary>
     public static IServiceCollection AddSharedKernelInfrastructure(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IClock, SystemClock>();
         services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.TryAddScoped<SoftDeleteInterceptor>();
         services.TryAddScoped<AuditableInterceptor>();

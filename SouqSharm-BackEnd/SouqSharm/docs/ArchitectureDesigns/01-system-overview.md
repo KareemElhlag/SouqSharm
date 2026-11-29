@@ -1,6 +1,6 @@
 # 01 — System Overview
 
-> **الحالة:** منفذ ومتحقق منه — 2026-11-29 · Build: 9 مشاريع، 0 تحذيرات · Tests: 116/116 (منها PostgreSQL 18 حقيقية)
+> **الحالة:** منفذ ومتحقق منه — 2026-11-29 · Build: 11 مشروع، 0 تحذيرات · Tests: 165/165 (منها PostgreSQL 18 حقيقية)
 
 ## النمط
 
@@ -43,19 +43,20 @@ flowchart TB
 | `SouqSharm.Api.Shared` | خط معالجة الـ HTTP المشترك: مركز الأخطاء، والـ Middlewares، و Validation Filter، و `IModule` | SharedKernel، ASP.NET، FluentValidation | EF Core، SharedKernel.Infrastructure، Api |
 | `SouqSharm.Api` | الـ Composition Root: بيختار الموديولز ويشغّل المنصة | كل اللي فوق | Business Logic، وأي كود Cross-cutting |
 | `SouqSharm.<Module>.*` | Domain و Application و Infrastructure و Contracts لكل Bounded Context | الطبقات المشتركة، و Contracts الموديولز التانية | Domain أو قاعدة بيانات موديول تاني |
+| `SouqSharm.Identity.Domain` (أول موديول) | الحسابات: User و Individual (+ JobSeeker) و Store (+ Activities) | SharedKernel بس | EF Core، و Npgsql، و ASP.NET، و FluentValidation، و `Microsoft.Extensions` |
 
 ## ليه التقسيم ده؟
 
 - **SharedKernel نقي:** بيتختبر في أجزاء من الثانية، ومفيهوش أي إطار عمل ممكن يفرض علينا ترقية، وأي مشروع جاي يقدر ياخده زي ما هو.
 - **EF Core في مشروع لوحده:** موديول من غير قاعدة بيانات (زي Search) ميسحبش EF Core معاه.
-- **Api.Shared منفصل عن Api:** الموديولز محتاجة `ToHttpResult` و `WithValidation` و `IModule` من غير ما تعتمد على الـ Host، فده بيمنع الاعتماد الدائري.
+- **Api.Shared منفصل عن Api:** الموديولز محتاجة `ApiControllerBase` والفلاتر و `IModule` و `ClaimsCurrentUser` من غير ما تعتمد على الـ Host، فده بيمنع الاعتماد الدائري.
 - **Contracts منفصلة:** نغيّر مزود الدفع أو الرسايل من الإعدادات من غير ما نلمس الموديولز.
 
 ## إزاي بنتأكد إن كل حاجة في مكانها
 
 | الضمان | الاختبار |
 |---|---|
-| مفيش مشروع بيعتمد على حاجة ممنوعة | `ArchitectureTests/DependencyRulesTests.Project_DoesNotDependOn` (22 قاعدة) |
+| مفيش مشروع بيعتمد على حاجة ممنوعة | `ArchitectureTests/DependencyRulesTests.Project_DoesNotDependOn` (30 قاعدة) |
 | كل Type في namespace المشروع بتاعه | `ArchitectureTests/DependencyRulesTests.EveryType_LivesInItsProjectNamespace` |
 | الـ Host والمنصة والكتالوج شغالين مع بعض | `Api.IntegrationTests/PlatformTests` (11) |
 | الـ Interceptors والـ Handlers شغالين على قاعدة بيانات حقيقية | `SharedKernel.Infrastructure.Tests` (9: SQLite + **PostgreSQL 18 عن طريق Testcontainers** + Messaging) |

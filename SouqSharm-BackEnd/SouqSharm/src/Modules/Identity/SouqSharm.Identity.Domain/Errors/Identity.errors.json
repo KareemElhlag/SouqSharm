@@ -1,6 +1,6 @@
 {
   "module": "Identity",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "prefixes": [
     "ID"
   ],
@@ -325,6 +325,255 @@
         "en": "A rejection reason is required.",
         "ar": "سبب الرفض مطلوب.",
         "ru": "Укажите причину отказа."
+      }
+    },
+    "ID.Email.Disposable": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Temporary (disposable) email addresses are not accepted. Use your permanent email.",
+        "ar": "البريد الإلكتروني المؤقت غير مقبول. استخدم بريدك الدائم.",
+        "ru": "Временные адреса электронной почты не принимаются. Используйте постоянный адрес."
+      }
+    },
+    "ID.Text.InvalidCharacters": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The text contains hidden or control characters that are not allowed.",
+        "ar": "النص يحتوي على رموز مخفية أو رموز تحكم غير مسموح بها.",
+        "ru": "Текст содержит скрытые или управляющие символы, которые не допускаются."
+      }
+    },
+    "ID.Activity.NotAvailable": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "activity"
+      ],
+      "messages": {
+        "en": "The activity '{activity}' is not available.",
+        "ar": "النشاط '{activity}' غير متاح.",
+        "ru": "Вид деятельности '{activity}' недоступен."
+      }
+    },
+    "ID.Password.TooShort": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "min"
+      ],
+      "messages": {
+        "en": "Password must be at least {min} characters.",
+        "ar": "يجب ألا تقل كلمة المرور عن {min} أحرف.",
+        "ru": "Пароль должен содержать не менее {min} символов."
+      }
+    },
+    "ID.Password.TooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Password must be at most {max} characters.",
+        "ar": "يجب ألا تزيد كلمة المرور عن {max} حرفاً.",
+        "ru": "Пароль должен содержать не более {max} символов."
+      }
+    },
+    "ID.Password.TooCommon": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This password is too common and easy to guess. Choose another one.",
+        "ar": "كلمة المرور هذه شائعة وسهل تخمينها. اختر كلمة مرور أخرى.",
+        "ru": "Этот пароль слишком распространён и легко угадывается. Выберите другой."
+      }
+    },
+    "ID.Password.ContainsPersonalInfo": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Password must not contain your email or phone number.",
+        "ar": "يجب ألا تحتوي كلمة المرور على بريدك الإلكتروني أو رقم موبايلك.",
+        "ru": "Пароль не должен содержать ваш адрес электронной почты или номер телефона."
+      }
+    },
+    "ID.Terms.NotAccepted": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "You must accept the terms of use and privacy policy.",
+        "ar": "يجب الموافقة على شروط الاستخدام وسياسة الخصوصية.",
+        "ru": "Необходимо принять условия использования и политику конфиденциальности."
+      }
+    },
+    "ID.Terms.Outdated": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "version"
+      ],
+      "messages": {
+        "en": "The terms have been updated. Please review and accept version {version}.",
+        "ar": "تم تحديث الشروط. راجع الإصدار {version} ووافق عليه.",
+        "ru": "Условия обновлены. Ознакомьтесь с версией {version} и примите её."
+      }
+    },
+    "ID.Registration.CaptchaFailed": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Security check failed. Please try again.",
+        "ar": "فشل التحقق الأمني. حاول مرة أخرى.",
+        "ru": "Проверка безопасности не пройдена. Попробуйте ещё раз."
+      }
+    },
+    "ID.Registration.LanguageUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The selected language is not supported.",
+        "ar": "اللغة المختارة غير مدعومة.",
+        "ru": "Выбранный язык не поддерживается."
+      }
+    },
+    "ID.Store.NameReserved": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This store name is reserved or could be confused with the platform. Choose another name.",
+        "ar": "اسم المتجر هذا محجوز أو قد يُخلط بينه وبين اسم المنصة. اختر اسماً آخر.",
+        "ru": "Это название зарезервировано или может быть принято за название платформы. Выберите другое."
+      }
+    },
+    "ID.Auth.InvalidRefreshToken": {
+      "type": "Unauthorized",
+      "httpStatus": 401,
+      "messages": {
+        "en": "Your sign-in is no longer valid. Please sign in again.",
+        "ar": "انتهت صلاحية تسجيل الدخول. يرجى تسجيل الدخول مرة أخرى.",
+        "ru": "Ваш вход больше не действителен. Войдите снова."
+      }
+    },
+    "ID.Auth.RefreshTokenReused": {
+      "type": "Unauthorized",
+      "httpStatus": 401,
+      "messages": {
+        "en": "For your security this session was ended because an old sign-in token was used again. Please sign in again.",
+        "ar": "حفاظاً على أمانك، تم إنهاء هذه الجلسة لأن رمز دخول قديماً استُخدم مرة أخرى. يرجى تسجيل الدخول مجدداً.",
+        "ru": "В целях безопасности сеанс завершён: повторно использован старый токен входа. Войдите снова."
+      }
+    },
+    "ID.Auth.RefreshTokenAlreadyUsed": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The session was just refreshed by another request. Use the latest token.",
+        "ar": "تم تحديث الجلسة للتو من طلب آخر. استخدم أحدث رمز.",
+        "ru": "Сеанс только что обновлён другим запросом. Используйте последний токен."
+      }
+    },
+    "ID.Auth.SessionExpired": {
+      "type": "Unauthorized",
+      "httpStatus": 401,
+      "messages": {
+        "en": "Your session has ended. Please sign in again.",
+        "ar": "انتهت جلستك. يرجى تسجيل الدخول مرة أخرى.",
+        "ru": "Ваш сеанс завершён. Войдите снова."
+      }
+    },
+    "ID.Auth.SessionNotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Session not found.",
+        "ar": "الجلسة غير موجودة.",
+        "ru": "Сеанс не найден."
+      }
+    },
+    "ID.Auth.CsrfTokenInvalid": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "The request could not be verified. Refresh the page and try again.",
+        "ar": "تعذر التحقق من الطلب. حدّث الصفحة وحاول مرة أخرى.",
+        "ru": "Не удалось проверить запрос. Обновите страницу и попробуйте снова."
+      }
+    },
+    "ID.Auth.InvalidClientType": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Client type must be 'web' or 'mobile'.",
+        "ar": "نوع العميل يجب أن يكون 'web' أو 'mobile'.",
+        "ru": "Тип клиента должен быть 'web' или 'mobile'."
+      }
+    },
+    "ID.Otp.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The code is incorrect or has expired.",
+        "ar": "الرمز غير صحيح أو انتهت صلاحيته.",
+        "ru": "Код неверный или срок его действия истёк."
+      }
+    },
+    "ID.Otp.TooManyAttempts": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Too many wrong attempts. Request a new code.",
+        "ar": "محاولات خاطئة كثيرة. اطلب رمزاً جديداً.",
+        "ru": "Слишком много неверных попыток. Запросите новый код."
+      }
+    },
+    "ID.Otp.TooSoon": {
+      "type": "TooManyRequests",
+      "httpStatus": 429,
+      "parameters": [
+        "seconds"
+      ],
+      "messages": {
+        "en": "Please wait {seconds} seconds before requesting a new code.",
+        "ar": "انتظر {seconds} ثانية قبل طلب رمز جديد.",
+        "ru": "Подождите {seconds} секунд, прежде чем запросить новый код."
+      }
+    },
+    "ID.Otp.LimitReached": {
+      "type": "TooManyRequests",
+      "httpStatus": 429,
+      "messages": {
+        "en": "Too many codes requested. Try again later.",
+        "ar": "تم طلب رموز كثيرة. حاول مرة أخرى لاحقاً.",
+        "ru": "Запрошено слишком много кодов. Попробуйте позже."
+      }
+    },
+    "ID.Otp.AlreadyVerified": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This is already verified.",
+        "ar": "تم التحقق من ذلك بالفعل.",
+        "ru": "Это уже подтверждено."
+      }
+    },
+    "ID.Password.CurrentIncorrect": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The current password is incorrect.",
+        "ar": "كلمة المرور الحالية غير صحيحة.",
+        "ru": "Текущий пароль неверен."
+      }
+    },
+    "ID.Password.SameAsCurrent": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The new password must be different from the current one.",
+        "ar": "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
+        "ru": "Новый пароль должен отличаться от текущего."
       }
     }
   }

@@ -30,6 +30,11 @@ public sealed class RateLimitSettings
     public int StrictPermitLimit { get; set; } = 5;
 
     public int StrictWindowSeconds { get; set; } = 60;
+
+    /// <summary>New accounts per client using <see cref="RateLimitPolicies.Registration"/> (default 5 per 15 minutes).</summary>
+    public int RegistrationPermitLimit { get; set; } = 5;
+
+    public int RegistrationWindowSeconds { get; set; } = 900;
 }
 
 public sealed class CompressionSettings
@@ -45,4 +50,7 @@ public sealed class CompressionSettings
 public static class RateLimitPolicies
 {
     public const string Strict = "strict";
+
+    /// <summary>Account creation: few per client per long window (stops mass sign-up by one client).</summary>
+    public const string Registration = "registration";
 }

@@ -1,4 +1,5 @@
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Identity.Domain.ValueObjects;
@@ -28,6 +29,11 @@ public sealed class PersonName : ValueObject
             || first.Length > MaxLength || last.Length > MaxLength)
         {
             return ValueObjectErrors.InvalidName(MaxLength);
+        }
+
+        if (TextRules.HasUnsafeCharacters(first) || TextRules.HasUnsafeCharacters(last))
+        {
+            return ValueObjectErrors.InvalidCharacters;
         }
 
         return new PersonName(first, last);

@@ -27,8 +27,10 @@ flowchart LR
     E --> L[5 HTTP logging]
     L --> LO[6 Localization<br/>ar/en/ru]
     LO --> CO[7 CORS]
-    CO --> RL[8 Rate limiting]
-    RL --> EP[Endpoint<br/>+ Validation filter]
+    CO --> AN[8 Authentication<br/>Bearer أو Cookie + session]
+    AN --> AZ[9 Authorization]
+    AZ --> RL[10 Rate limiting]
+    RL --> EP[Controller<br/>CSRF → Validation → Action]
 ```
 
 | # | Middleware | ليه في المكان ده |
@@ -40,7 +42,10 @@ flowchart LR
 | 5 | HTTP logging | سطر واحد لكل طلب فيه: Method و Path و Status و Duration. من غير Headers ولا Body عشان الخصوصية |
 | 6 | Localization | بيحدد ثقافة الطلب (ar/en/ru) من `?culture=` أو الكوكي أو `Accept-Language`. رسايل الأخطاء بتقرا منه |
 | 7 | CORS | الـ Origins من `Platform:Cors:AllowedOrigins`. لو القايمة فاضية، مفيش أي طلبات Cross-origin |
-| 8 | Rate limiting | حد عام لكل Client، وسياسة `strict` للـ OTP والـ Login |
+| 8 | Authentication | JWT (ES256) من هيدر `Authorization: Bearer` أو من كوكي `__Host-ss_at`، وبعدين لازم الـ Session تكون لسه شغالة |
+| 9 | Authorization | `[Authorize]` والـ Policies |
+| 10 | Rate limiting | حد عام لكل Client، و `strict` للـ Login والـ OTP، و `registration` للتسجيل. جاي بعد الـ Authentication عشان يقدر يميّز المستخدم |
+| — | فلاتر MVC | `CsrfFilter` (الطلبات اللي بتغيّر حالة وجاية بالكوكيز) ← `FluentValidationActionFilter` ← الـ Action |
 
 ## مركز الأخطاء في الـ Pipeline
 
@@ -48,7 +53,7 @@ flowchart LR
 
 | المصدر | الرد |
 |---|---|
-| `Result` فاشل جوه Endpoint (`ToHttpResult`) | الرد الموحد بمفتاح الخطأ |
+| `Result` فاشل جوه Controller (`FromResult` / `Failure`) | الرد الموحد بمفتاح الخطأ |
 | Validation Filter | `GEN.Validation` + `errors[]` بمفاتيح `VAL.*` أو مفاتيح الموديول |
 | Exception | `GEN.Unexpected` (500). التفاصيل في الـ Log بنفس الـ traceId |
 | `BadHttpRequestException` (Body مش سليم) | `GEN.Validation` (400) |

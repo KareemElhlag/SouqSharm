@@ -1,0 +1,93 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SouqSharm.Identity.Application.Abstractions;
+using SouqSharm.Identity.Infrastructure.ActivityTypes;
+using SouqSharm.Identity.Infrastructure.Persistence;
+using SouqSharm.Identity.Infrastructure.Phones;
+using SouqSharm.Identity.Infrastructure.Repositories;
+using SouqSharm.Identity.Infrastructure.Security;
+using SouqSharm.Identity.Infrastructure.Security.Jwt;
+using SouqSharm.Identity.Infrastructure.Sessions;
+using SouqSharm.Identity.Infrastructure.Verification;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+
+namespace SouqSharm.Identity.Infrastructure;
+
+public static class IdentityInfrastructureExtensions
+{
+    /// <summary>Identity persistence: DbContext (schema "identity"), unit of work, repositories, activity types.</summary>
+    public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleDbContext<IdentityDbContext>(configuration, IdentityDbContext.SchemaName);
+
+        return services.AddIdentityServices();
+    }
+
+    /// <summary>Same, with an explicit connection string (tests, tools).</summary>
+    public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services, string connectionString)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleDbContext<IdentityDbContext>(connectionString, IdentityDbContext.SchemaName);
+        return services.AddIdentityServices();
+    }
+
+    /// <summary>
+    /// Access token signing (ES256). Keys are loaded and checked now: a bad key configuration stops startup,
+    /// not the first login. Needs <c>AuthSettings</c> registered.
+    /// </summary>
+    public static IServiceCollection AddIdentityTokens(this IServiceCollection services, JwtSettings jwt)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(jwt);
+
+        services.AddSingleton(JwtKeyRing.Create(jwt));
+        services.AddSingleton<IAccessTokenIssuer, JwtAccessTokenIssuer>();
+        return services;
+    }
+
+    /// <summary>
+    /// One-time code hashing. <paramref name="pepper"/>: base64 secret of at least 32 bytes (checked at startup).
+    /// </summary>
+    public static IServiceCollection AddIdentityOtpHashing(this IServiceCollection services, string pepper)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        byte[] key;
+        try
+        {
+            key = Convert.FromBase64String(pepper ?? string.Empty);
+        }
+        catch (FormatException exception)
+        {
+            throw new InvalidOperationException("Identity:Otp:Pepper must be base64.", exception);
+        }
+
+        if (key.Length < 32)
+        {
+            throw new InvalidOperationException("Identity:Otp:Pepper must be at least 32 random bytes (base64).");
+        }
+
+        services.AddSingleton<IOtpHasher>(new HmacOtpHasher(key));
+        return services;
+    }
+
+    private static IServiceCollection AddIdentityServices(this IServiceCollection services)
+    {
+        services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IIndividualRepository, IndividualRepository>();
+        services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<IActivityTypeReader, ActivityTypeReader>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IOneTimeCodeRepository, OneTimeCodeRepository>();
+        services.AddMemoryCache();
+        services.AddScoped<ISessionValidator, CachedSessionValidator>();
+        services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
+        services.AddSingleton<IPhoneNumberParser, LibPhoneNumberParser>();
+        services.TryAddSingleton<ICaptchaVerifier, DisabledCaptchaVerifier>();
+        return services;
+    }
+}

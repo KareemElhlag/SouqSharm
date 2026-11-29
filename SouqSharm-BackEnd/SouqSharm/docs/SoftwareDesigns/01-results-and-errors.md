@@ -32,10 +32,11 @@ MoneyErrors.Negative.ForField("price.amount")                                 //
 | `Result.Combine(...)` | يجمع نتايج كتير: خطأ واحد، أو `ValidationError` فيه كل الأخطاء |
 
 ```csharp
-Currency.FromCode(request.Currency)
+var price = Currency.FromCode(request.Currency)
     .Bind(currency => Money.Create(request.Amount, currency))
-    .Ensure(money => money.Amount <= 1_000_000, PriceErrors.TooHigh)
-    .ToHttpResult(money => TypedResults.Ok(PriceResponse.From(money)));
+    .Ensure(money => money.Amount <= 1_000_000, PriceErrors.TooHigh);
+
+return FromResult(price, money => Ok(PriceResponse.From(money)));   // داخل Controller
 ```
 أول فشل بيعدي لآخر السلسلة من غير ما الخطوات اللي بعده تتنفذ.
 

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Identity's HTTP surface: IdentityModule (DI + endpoints). The host adds it with one line: AddModule<IdentityModule>().
+    Rule: endpoints only translate HTTP ↔ commands/queries; no business rules, no EF Core.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Identity.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Identity.Infrastructure\SouqSharm.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Hosting\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

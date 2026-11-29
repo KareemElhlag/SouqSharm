@@ -2,11 +2,15 @@ using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SouqSharm.Api.Shared.Errors;
+using SouqSharm.Api.Shared.Security;
+using SouqSharm.Api.Shared.Validation;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Errors;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
@@ -27,11 +31,31 @@ public static class PlatformServiceExtensions
         services.AddOptions<PlatformOptions>()
             .Bind(builder.Configuration.GetSection(PlatformOptions.SectionName))
             .Validate(
-                options => options.RateLimiting is { PermitLimit: > 0, WindowSeconds: > 0, StrictPermitLimit: > 0, StrictWindowSeconds: > 0 },
+                options => options.RateLimiting is { PermitLimit: > 0, WindowSeconds: > 0, StrictPermitLimit: > 0, StrictWindowSeconds: > 0, RegistrationPermitLimit: > 0, RegistrationWindowSeconds: > 0 },
                 "Platform:RateLimiting limits and windows must be greater than zero.")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
+
+        // Controllers (MVC): FluentValidation runs on every action argument; unreadable bodies use the same error shape.
+        services.AddControllers(options => options.Filters.Add<FluentValidationActionFilter>())
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.InvalidModelStateResponseFactory = ModelStateErrors.ToResponse;
+                options.SuppressMapClientErrors = true;
+            });
+        services.Configure<MvcOptions>(options =>
+            options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
+
+        // Authentication schemes are added by the Identity module; authorization policies by any module.
+        services.AddAuthentication();
+        services.AddAuthorization();
+
+        // Who is calling (from the access token claims). Anonymous requests get an empty user.
+        services.AddHttpContextAccessor();
+        services.TryAddScoped<ClaimsCurrentUser>();
+        services.TryAddScoped<ICurrentUser>(sp => sp.GetRequiredService<ClaimsCurrentUser>());
+        services.TryAddScoped<ICurrentBusiness>(sp => sp.GetRequiredService<ClaimsCurrentUser>());
         services.AddErrorHandling();
         services.AddHealthChecks();
         services.AddOpenApi();
@@ -72,6 +96,7 @@ public static class PlatformServiceExtensions
                     .WithOrigins(platform.Value.Cors.AllowedOrigins)
                     .AllowAnyHeader()
                     .AllowAnyMethod()
+                    .AllowCredentials()
                     .WithExposedHeaders(RequestTrace.HeaderName)));
 
         services.AddRateLimiter(options =>
@@ -96,6 +121,17 @@ public static class PlatformServiceExtensions
                 {
                     PermitLimit = settings.StrictPermitLimit,
                     Window = TimeSpan.FromSeconds(settings.StrictWindowSeconds),
+                    QueueLimit = 0,
+                });
+            });
+
+            options.AddPolicy(RateLimitPolicies.Registration, context =>
+            {
+                var settings = context.RequestServices.GetRequiredService<IOptions<PlatformOptions>>().Value.RateLimiting;
+                return RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = settings.RegistrationPermitLimit,
+                    Window = TimeSpan.FromSeconds(settings.RegistrationWindowSeconds),
                     QueueLimit = 0,
                 });
             });

@@ -4,10 +4,15 @@ using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Identity.Domain.ValueObjects;
 
-/// <summary>An email address. Equality and uniqueness use <see cref="Normalized"/> (case-insensitive).</summary>
+/// <summary>
+/// An email address. ASCII only (no look-alike Unicode), local part at most 64 characters, no leading/trailing/double dots,
+/// domain stored in lower case. Equality and uniqueness use <see cref="Normalized"/> (case-insensitive).
+/// </summary>
 public sealed partial class Email : ValueObject
 {
-    public const int MaxLength = 256;
+    public const int MaxLength = 254;
+
+    public const int MaxLocalPartLength = 64;
 
     private Email(string value)
     {
@@ -19,6 +24,9 @@ public sealed partial class Email : ValueObject
 
     public string Normalized { get; }
 
+    /// <summary>The part after "@", lower case (used for blocked-domain checks).</summary>
+    public string Domain => Value[(Value.LastIndexOf('@') + 1)..];
+
     public static Result<Email> Create(string? value)
     {
         var trimmed = value?.Trim();
@@ -27,7 +35,14 @@ public sealed partial class Email : ValueObject
             return ValueObjectErrors.InvalidEmail;
         }
 
-        return new Email(trimmed);
+        var at = trimmed.LastIndexOf('@');
+        var local = trimmed[..at];
+        if (local.Length > MaxLocalPartLength || local.StartsWith('.') || local.EndsWith('.') || local.Contains("..", StringComparison.Ordinal))
+        {
+            return ValueObjectErrors.InvalidEmail;
+        }
+
+        return new Email(local + "@" + trimmed[(at + 1)..].ToLowerInvariant());
     }
 
     public override string ToString() => Value;
@@ -37,6 +52,7 @@ public sealed partial class Email : ValueObject
         yield return Normalized;
     }
 
-    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    // local: printable ASCII allowed by RFC 5322 (no quotes); domain: labels of letters/digits/hyphens, TLD of 2+ letters.
+    [GeneratedRegex(@"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$")]
     private static partial Regex Pattern();
 }

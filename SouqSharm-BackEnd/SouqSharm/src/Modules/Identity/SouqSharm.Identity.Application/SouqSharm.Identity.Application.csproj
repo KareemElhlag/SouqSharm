@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Identity use cases: commands, queries, handlers, validators (Phase 3+), and the ports they need
+    (repositories, unit of work, activity types). Rule: Domain + SharedKernel only — no EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Identity.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Identity.Domain\SouqSharm.Identity.Domain.csproj" />
+    <ProjectReference Include="..\..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

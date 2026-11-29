@@ -1,6 +1,6 @@
 # 06 — Identity Module (الحسابات)
 
-> **الحالة:** التصميم معتمد — 2026-11-29 · المرحلة 1 (Domain): ⏳ جارية
+> **الحالة:** التصميم معتمد — 2026-11-29 · المرحلة 1 (Domain): ✅ تمت (41 اختبار) · المرحلة 2 (Persistence): ✅ تمت (7 اختبارات PostgreSQL) · المرحلة 3: ✅ التسجيل ([07](07-registration.md)) + الدخول والتوكنز والـ Sessions ([08](08-authentication.md)) · OTP والباسورد ✅ ([09](09-otp-and-passwords.md)) · الـ API بقى Controllers
 
 ## القرارات المعتمدة
 
@@ -76,23 +76,72 @@ erDiagram
 ```
 src/Modules/Identity/
 ├── SouqSharm.Identity.Domain/          Users · Individuals · JobSeekers · Stores · Activities · ValueObjects · Errors
-├── SouqSharm.Identity.Application/     <Area>/<Feature>/  Command|Query · Handler · Validator · Response
-├── SouqSharm.Identity.Infrastructure/  Persistence · Security (Hasher, JWT) · Endpoints · IdentityModule
+├── SouqSharm.Identity.Application/     Abstractions (Ports) · <Area>/<Feature>/  Command · Handler · Validator · Response
+├── SouqSharm.Identity.Infrastructure/  Persistence · Repositories · Security (Hasher, JWT) · Phones
+├── SouqSharm.Identity.Api/             IdentityModule · Controllers · Security (JWT, Cookies, CSRF) — HTTP بس
 └── SouqSharm.Identity.Contracts/       Integration events · IIdentityApi
 ```
+
+## المرحلة 1 — اللي اتنفذ (`SouqSharm.Identity.Domain`)
+
+| الفولدر | المحتوى |
+|---|---|
+| `ValueObjects/` | `Email` (المقارنة من غير ما الحروف الكبيرة والصغيرة تفرق)، و `PhoneNumber` (E.164، وبيشيل المسافات، و `00` بيتحول لـ `+`)، و `PersonName`، و `StoreNumber` (`SS-######` من Sequence)، و `ActivityCode` |
+| `Users/` | `User` (abstract): القفل بعد 5 محاولات لمدة 15 دقيقة، و `EnsureCanSignIn`، وتغيير الباسورد (بيغيّر الـ SecurityStamp)، و Suspend و Reactivate و Close + `UserId`، و `AccountType`، و `UserStatus` |
+| `Individuals/` | `Individual : User`: البروفايل، والعناوين (أقصى 10، وأول عنوان هو الافتراضي، ولو اتمسح الافتراضي اللي بعده بياخد مكانه)، و `StartJobSeeking` و `UpdateJobSeekerProfile` |
+| `JobSeekers/` | `JobSeekerProfile` (1:1 مع الفرد): عنوان مهني إلزامي، والخبرة من 0 لـ 60، وأقصى 50 مهارة من غير تكرار |
+| `Stores/` | `Store : User`: التسجيل بأول نشاط، وإضافة الأنشطة (أقصى 10)، ودورة التوثيق كاملة، والموافقة على كل نشاط، و `CanOperate(activity)` |
+| `Errors/` | `IdentityErrorCodes` + `Identity.errors.json` (31 مفتاح `ID.*` بالتلات لغات) |
+
+القرار: **الدومين بيستقبل الـ PasswordHash بس**، والـ Hashing بيتعمل في الـ Infrastructure.
+
+## المرحلة 2 — اللي اتنفذ (Persistence)
+
+**`SouqSharm.Identity.Application/Abstractions`** (Ports بس، من غير EF):
+`IIdentityUnitOfWork`، و `IUserRepository` (أي حساب: GetById، GetByEmail، EmailExists، PhoneExists)، و `IIndividualRepository`، و `IStoreRepository` (+ `GetByStoreNumberAsync` و `NextStoreNumberAsync`)، و `IActivityTypeReader`.
+
+**`SouqSharm.Identity.Infrastructure`**:
+
+| الجزء | التفاصيل |
+|---|---|
+| `IdentityDbContext` | Schema `identity`، وارث `ModuleDbContext`، وبيطبق `IIdentityUnitOfWork`. Converters للـ Value objects عن طريق Conventions. Extension `citext`. Sequence `store_number_seq` بتبدأ من 100001 (`SS-100001`) |
+| TPT | `users` (بيانات الدخول المشتركة) + `individuals` + `stores`، كل واحد صف بنفس الـ id |
+| `users` | `email` من نوع `citext` (البحث والتفرد من غير ما الحروف تفرق)، و Unique لـ email و phone بين الحسابات غير المحذوفة (`is_deleted = false`) |
+| `individual_addresses` | جدول أبناء، والحذف Cascade |
+| `job_seeker_profiles` | المفتاح = `individual_id`. المهارات واللغات `text[]`. الراتب المتوقع عمودين (`expected_salary_amount` و `expected_salary_currency`) |
+| `stores` | `store_name` من نوع `jsonb` (`{"ar":"…","en":"…"}`)، و Unique لـ `store_number`، و Index لطابور المراجعة (الحالة + وقت الإرسال) |
+| `store_activities` | المفتاح (`store_id`, `activity_code`)، و FK على `activity_types` (مفيش نشاط مش معروف) |
+| `activity_types` | Seed: retail، restaurant، services، rentals، hotel، tours — **كلهم محتاجين موافقة**، والأسماء بالتلات لغات |
+| Repositories | `EfRepository` المشترك + Include للأبناء. `IUserRepository` بيرجع `Individual` أو `Store` حسب الصف |
+| `NextStoreNumberAsync` | `nextval` من الـ Sequence، وبيشتغل جوه الـ Transaction لو فيه واحدة مفتوحة |
+| `AddIdentityInfrastructure` | تسجيل كل ده في الـ DI (لسه مش متوصل في `Program.cs`، هيتوصل مع الـ Endpoints في المرحلة 3) |
+
+**الـ Migration الأولى** (الأداة متثبتة في `.config/dotnet-tools.json`):
+
+```bash
+dotnet tool restore
+dotnet ef migrations add InitialIdentity \
+  --project src/Modules/Identity/SouqSharm.Identity.Infrastructure \
+  --output-dir Persistence/Migrations
+docker compose up -d
+dotnet ef database update --project src/Modules/Identity/SouqSharm.Identity.Infrastructure
+```
+الـ `IdentityDbContextFactory` بيستخدم `SOUQSHARM_CONNECTION` لو موجود، وإلا قاعدة الـ docker-compose المحلية.
+
+**مؤجل:** الـ Optimistic concurrency (مع TPT، الـ `xmin` بتاع جدول `users` مش بيتغير لما يتعدل جدول `stores` لوحده؛ هنحطها بعمود Version يدوي لما نحتاجها). والحالات اللي فيها سباق بتستخدم `Serializable` دلوقتي.
 
 ## المراحل
 
 | # | المرحلة | الحالة |
 |---|---|---|
-| 1 | Domain: الكيانات، والـ Value objects، ودورات الحياة، والأحداث، وكتالوج أخطاء `ID.*` + Unit tests | ⏳ |
-| 2 | Persistence: `IdentityDbContext` (TPT)، والإعدادات، و Migration، والـ Repositories، و Read DB، و Seed لـ `activity_types` | |
-| 3 | الكتابة: Register (فرد/استور)، و Login، و Refresh، و Logout، و ChangePassword، والبروفايلات، والعناوين، والأنشطة، وإرسال الاستور للمراجعة | |
+| 1 | Domain: الكيانات، والـ Value objects، ودورات الحياة، والأحداث، وكتالوج أخطاء `ID.*` + Unit tests | ✅ 2026-11-29 |
+| 2 | Persistence: `IdentityDbContext` (TPT)، والإعدادات، والـ Repositories، و Seed لـ `activity_types`، و Sequence لرقم الاستور. الـ Migration الأولى بتتعمل بالأمر اللي تحت | ✅ 2026-11-29 |
+| 3 | الكتابة: Register ✅، و Login ✅، و Refresh ✅، و Logout ✅ (والـ Sessions ✅)، و و Refresh، و Logout، و ChangePassword، والبروفايلات، والعناوين، والأنشطة، وإرسال الاستور للمراجعة | |
 | 4 | القراءة: GetMe، وبروفايل الاستور الكامل، وبحث الباحثين عن عمل (Paging) | |
 | 5 | Hosting: JWT، و `ICurrentUser`، و `ICurrentBusiness`، و Policies (`IndividualOnly` و `ActiveStoreOnly`)، و Rate limit | |
 | 6 | Admin: مراجعة الاستورات والأنشطة | |
 | لاحقاً | OTP، و Reset password، والدخول الاجتماعي، وموظفين الاستور بدخول رقم الاستور | |
 
 ## قرارات مفتوحة
-- السجل التجاري إلزامي قبل الإرسال للمراجعة؟
-- قايمة `activity_types` الكاملة، ومين منهم محتاج موافقة.
+- السجل التجاري: **مش إلزامي حالياً** (مبدئي).
+- قايمة `activity_types`: الستة اللي فوق، وكلهم محتاجين موافقة (مبدئي، والإضافة بيانات مش كود).

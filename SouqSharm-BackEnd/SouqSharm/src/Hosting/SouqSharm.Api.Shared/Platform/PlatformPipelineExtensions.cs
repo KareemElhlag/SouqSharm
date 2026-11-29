@@ -28,6 +28,8 @@ public static class PlatformPipelineExtensions
         app.UseHttpLogging();
         app.UseRequestLocalization();
         app.UseCors();
+        app.UseAuthentication();
+        app.UseAuthorization();
         app.UseRateLimiter();
         return app;
     }
@@ -47,6 +49,7 @@ public static class PlatformPipelineExtensions
             app.MapOpenApi();
         }
 
+        app.MapControllers();
         app.MapModules();
         return app;
     }

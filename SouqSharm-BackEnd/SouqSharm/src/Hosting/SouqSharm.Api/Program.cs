@@ -1,15 +1,19 @@
 using SouqSharm.Api.Diagnostics;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.Api.Shared.Platform;
+using SouqSharm.Identity.Api;
 using SouqSharm.SharedKernel.Infrastructure;
+using SouqSharm.SharedServices.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Shared platform: errors, logging, localization, security headers, CORS, rate limiting, health, OpenAPI.
 builder.AddPlatform();
 builder.Services.AddSharedKernelInfrastructure();
+builder.Services.AddNotifications(builder.Configuration);
 
 // Modules (one line each). Diagnostics exists only in Development.
+builder.AddModule<IdentityModule>();
 if (builder.Environment.IsDevelopment())
 {
     builder.AddModule<DiagnosticsModule>();

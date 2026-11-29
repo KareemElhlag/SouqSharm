@@ -12,6 +12,8 @@
     <ProjectReference Include="..\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
     <ProjectReference Include="..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
     <ProjectReference Include="..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+    <ProjectReference Include="..\..\SharedServices\SouqSharm.SharedServices.Notifications\SouqSharm.SharedServices.Notifications.csproj" />
+    <ProjectReference Include="..\..\Modules\Identity\SouqSharm.Identity.Api\SouqSharm.Identity.Api.csproj" />
   </ItemGroup>
 
 </Project>

@@ -37,6 +37,11 @@ public sealed class LocalizedText : ValueObject
             return LocalizedTextErrors.UnsupportedLanguage;
         }
 
+        if (cleaned.Values.Any(TextRules.HasUnsafeCharacters))
+        {
+            return LocalizedTextErrors.InvalidCharacters;
+        }
+
         return new LocalizedText(cleaned);
     }
 
@@ -76,4 +81,5 @@ public static class LocalizedTextErrors
     public static readonly Error Empty = new(SharedKernelErrorCodes.LocalizedText.Empty);
 
     public static readonly Error UnsupportedLanguage = new(SharedKernelErrorCodes.LocalizedText.UnsupportedLanguage);
+    public static readonly Error InvalidCharacters = new(SharedKernelErrorCodes.LocalizedText.InvalidCharacters);
 }

@@ -1,5 +1,9 @@
 using System.Reflection;
 using SouqSharm.Api.Shared.Errors;
+using SouqSharm.Identity.Api;
+using SouqSharm.Identity.Application.Abstractions;
+using SouqSharm.Identity.Domain.Users;
+using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Providers;
@@ -16,6 +20,11 @@ public sealed class DependencyRulesTests
     private static readonly Assembly SharedKernelInfrastructure = typeof(AuditableInterceptor).Assembly;
     private static readonly Assembly SharedServicesContracts = typeof(IProvider).Assembly;
     private static readonly Assembly ApiShared = typeof(ErrorResponseFactory).Assembly;
+    private static readonly Assembly IdentityDomain = typeof(User).Assembly;
+    private static readonly Assembly IdentityApplication = typeof(IIdentityUnitOfWork).Assembly;
+    private static readonly Assembly IdentityInfrastructure = typeof(IdentityDbContext).Assembly;
+    private static readonly Assembly IdentityApi = typeof(IdentityModule).Assembly;
+    private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
 
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string AspNetCore = "Microsoft.AspNetCore";
@@ -53,6 +62,47 @@ public sealed class DependencyRulesTests
         { ApiShared.GetName().Name!, Npgsql },
         { ApiShared.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
         { ApiShared.GetName().Name!, "SouqSharm.Api.dll" },
+
+        // Module Domain (Identity): business rules only — SharedKernel and the BCL.
+        { IdentityDomain.GetName().Name!, EfCore },
+        { IdentityDomain.GetName().Name!, Npgsql },
+        { IdentityDomain.GetName().Name!, AspNetCore },
+        { IdentityDomain.GetName().Name!, FluentValidation },
+        { IdentityDomain.GetName().Name!, "Microsoft.Extensions" },
+        { IdentityDomain.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { IdentityDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { IdentityDomain.GetName().Name!, "SouqSharm.Api" },
+        { IdentityDomain.GetName().Name!, "SouqSharm.Identity.Application" },
+        { IdentityDomain.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+
+        // Module Application (Identity): use cases + ports — no persistence or HTTP technology.
+        { IdentityApplication.GetName().Name!, EfCore },
+        { IdentityApplication.GetName().Name!, Npgsql },
+        { IdentityApplication.GetName().Name!, AspNetCore },
+        { IdentityApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { IdentityApplication.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { IdentityApplication.GetName().Name!, "SouqSharm.Api" },
+
+        // Module Infrastructure (Identity): persistence, never HTTP.
+        { IdentityInfrastructure.GetName().Name!, AspNetCore },
+        { IdentityInfrastructure.GetName().Name!, FluentValidation },
+        { IdentityInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { IdentityInfrastructure.GetName().Name!, "SouqSharm.Identity.Api" },
+
+        // Module Api (Identity): HTTP only — talks to handlers, never to EF Core or the database directly.
+        { IdentityApi.GetName().Name!, EfCore },
+        { IdentityApi.GetName().Name!, Npgsql },
+        { IdentityApi.GetName().Name!, "SouqSharm.Api.dll" },
+
+        // SharedServices implementations: providers only — no module, no persistence.
+        { Notifications.GetName().Name!, EfCore },
+        { Notifications.GetName().Name!, Npgsql },
+        { Notifications.GetName().Name!, "SouqSharm.Identity" },
+        { Notifications.GetName().Name!, "SouqSharm.Api" },
+        { Notifications.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+
+        // Identity.Application talks to notifications through the contract only.
+        { IdentityApplication.GetName().Name!, "SouqSharm.SharedServices.Notifications" },
     };
 
     [Theory]
@@ -92,7 +142,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, Notifications, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

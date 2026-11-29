@@ -8,7 +8,8 @@ namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
 /// <summary>
 /// After a successful SaveChangesAsync, collects the domain events raised by tracked aggregates,
 /// clears them, and dispatches them through <see cref="IDomainEventDispatcher"/>.
-/// Events are dispatched after commit (not in the same transaction); the Outbox will make this reliable later.
+/// Events are dispatched after commit: immediately after a plain SaveChanges, or after the outer transaction commits
+/// when inside ExecuteInTransactionAsync (never on rollback). The Outbox will make delivery reliable later.
 /// Synchronous SaveChanges is rejected when events are pending, because handlers are async.
 /// </summary>
 public sealed class DomainEventsInterceptor(IDomainEventDispatcher dispatcher) : SaveChangesInterceptor
@@ -41,7 +42,15 @@ public sealed class DomainEventsInterceptor(IDomainEventDispatcher dispatcher) :
                 aggregate.ClearDomainEvents();
             }
 
-            await dispatcher.DispatchAsync(events, cancellationToken).ConfigureAwait(false);
+            // Inside an explicit transaction the save is not committed yet: dispatch only after commit.
+            if (eventData.Context is ModuleDbContext { HasActiveTransaction: true } module)
+            {
+                module.EnqueuePostCommitAction(ct => dispatcher.DispatchAsync(events, ct));
+            }
+            else
+            {
+                await dispatcher.DispatchAsync(events, cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return await base.SavedChangesAsync(eventData, result, cancellationToken).ConfigureAwait(false);

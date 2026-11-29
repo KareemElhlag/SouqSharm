@@ -1,14 +1,72 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SouqSharm.Identity.Infrastructure.Persistence;
+using Testcontainers.PostgreSql;
 
 namespace SouqSharm.Api.IntegrationTests;
 
-/// <summary>Runs the real host (Development, so the Diagnostics module is on) in memory.</summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>
+/// <summary>
+/// Runs the real host (Development, so the Diagnostics module is on) in memory, on a throw-away PostgreSQL 18 container.
+/// Without Docker the host still runs; tests that need the database skip themselves via <see cref="DatabaseSkipReason"/>.
+/// </summary>
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private PostgreSqlContainer? _database;
+
+    public string? DatabaseSkipReason { get; private set; }
+
+    public async ValueTask InitializeAsync()
+    {
+        try
+        {
+            _database = new PostgreSqlBuilder("postgres:18-alpine").Build();
+            await _database.StartAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            _database = null;
+            DatabaseSkipReason = $"Docker/PostgreSQL is not available: {ex.GetType().Name}. Start Docker Desktop to run database tests.";
+        }
+
+        if (_database is not null)
+        {
+            await using var scope = Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreatedAsync();
+        }
+    }
+
+    /// <summary>Settings a derived factory changes for its test class.</summary>
+    protected virtual IEnumerable<(string Key, string Value)> ExtraSettings() => [];
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (_database is not null)
+        {
+            await _database.DisposeAsync();
+        }
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
         builder.UseEnvironment("Development");
+
+        // Per-factory settings (each test class has its own database). They reach WebApplication.CreateBuilder
+        // as host settings, so modules see them when they register.
+        if (_database is not null)
+        {
+            builder.UseSetting("ConnectionStrings:SouqSharm", _database.GetConnectionString());
+        }
+
+        // Tests register many accounts from one client: lift the per-client limits (the strict policy stays as configured).
+        builder.UseSetting("Platform:RateLimiting:PermitLimit", "100000");
+        builder.UseSetting("Platform:RateLimiting:RegistrationPermitLimit", "100000");
+
+        foreach (var (key, value) in ExtraSettings())
+        {
+            builder.UseSetting(key, value);
+        }
     }
 }

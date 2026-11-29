@@ -6,6 +6,7 @@ public static class IdentityErrorCodes
     public static class Email
     {
         public const string Invalid = "ID.Email.Invalid";
+        public const string Disposable = "ID.Email.Disposable";
     }
 
     public static class Phone
@@ -26,6 +27,54 @@ public static class IdentityErrorCodes
     public static class Activity
     {
         public const string InvalidCode = "ID.Activity.InvalidCode";
+        public const string NotAvailable = "ID.Activity.NotAvailable";
+    }
+
+    public static class Text
+    {
+        public const string InvalidCharacters = "ID.Text.InvalidCharacters";
+    }
+
+    public static class Password
+    {
+        public const string TooShort = "ID.Password.TooShort";
+        public const string TooLong = "ID.Password.TooLong";
+        public const string TooCommon = "ID.Password.TooCommon";
+        public const string ContainsPersonalInfo = "ID.Password.ContainsPersonalInfo";
+        public const string CurrentIncorrect = "ID.Password.CurrentIncorrect";
+        public const string SameAsCurrent = "ID.Password.SameAsCurrent";
+    }
+
+    public static class Terms
+    {
+        public const string NotAccepted = "ID.Terms.NotAccepted";
+        public const string Outdated = "ID.Terms.Outdated";
+    }
+
+    public static class Auth
+    {
+        public const string InvalidRefreshToken = "ID.Auth.InvalidRefreshToken";
+        public const string RefreshTokenReused = "ID.Auth.RefreshTokenReused";
+        public const string RefreshTokenAlreadyUsed = "ID.Auth.RefreshTokenAlreadyUsed";
+        public const string SessionExpired = "ID.Auth.SessionExpired";
+        public const string SessionNotFound = "ID.Auth.SessionNotFound";
+        public const string CsrfTokenInvalid = "ID.Auth.CsrfTokenInvalid";
+        public const string InvalidClientType = "ID.Auth.InvalidClientType";
+    }
+
+    public static class Otp
+    {
+        public const string Invalid = "ID.Otp.Invalid";
+        public const string TooManyAttempts = "ID.Otp.TooManyAttempts";
+        public const string TooSoon = "ID.Otp.TooSoon";
+        public const string LimitReached = "ID.Otp.LimitReached";
+        public const string AlreadyVerified = "ID.Otp.AlreadyVerified";
+    }
+
+    public static class Registration
+    {
+        public const string CaptchaFailed = "ID.Registration.CaptchaFailed";
+        public const string LanguageUnsupported = "ID.Registration.LanguageUnsupported";
     }
 
     public static class User
@@ -68,5 +117,6 @@ public static class IdentityErrorCodes
         public const string ActivityProfileIncomplete = "ID.Store.ActivityProfileIncomplete";
         public const string ActivityInvalidTransition = "ID.Store.ActivityInvalidTransition";
         public const string RejectionReasonRequired = "ID.Store.RejectionReasonRequired";
+        public const string NameReserved = "ID.Store.NameReserved";
     }
 }

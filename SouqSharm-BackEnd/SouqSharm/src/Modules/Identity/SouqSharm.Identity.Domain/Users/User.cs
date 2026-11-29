@@ -71,6 +71,14 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
 
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
 
+    /// <summary>Version of the terms & privacy policy the user accepted (e.g. "2026-11"), with the time of acceptance.</summary>
+    public string? AcceptedTermsVersion { get; private set; }
+
+    public DateTimeOffset? TermsAcceptedAtUtc { get; private set; }
+
+    /// <summary>Owns the email or the phone (confirmed by a code). Unverified accounts cannot pay or receive money.</summary>
+    public bool IsVerified => EmailConfirmed || PhoneConfirmed;
+
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public Guid? CreatedBy { get; private set; }
@@ -84,6 +92,20 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
     public DateTimeOffset? DeletedAtUtc { get; private set; }
 
     public bool IsLockedOut(DateTimeOffset now) => LockoutEndUtc > now;
+
+    /// <summary>
+    /// Registered but never verified for longer than <paramref name="ttl"/>: the email/phone may belong to someone else,
+    /// so a new registration with them releases this account instead of being blocked by it.
+    /// </summary>
+    public bool IsAbandonedRegistration(DateTimeOffset now, TimeSpan ttl) =>
+        !IsVerified && LastLoginAtUtc is null && CreatedAtUtc != default && CreatedAtUtc + ttl < now;
+
+    public void AcceptTerms(string version, DateTimeOffset now)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(version);
+        AcceptedTermsVersion = version.Trim();
+        TermsAcceptedAtUtc = now;
+    }
 
     /// <summary>Checked before the password: suspended, closed or locked accounts cannot sign in.</summary>
     public Result EnsureCanSignIn(DateTimeOffset now)
@@ -133,6 +155,24 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
         PasswordHash = newPasswordHash;
         SecurityStamp = Guid.NewGuid();
         Raise(new PasswordChanged(Id, now));
+    }
+
+    /// <summary>
+    /// Forgot-password reset (the code proved the user owns the email/phone): new password, new security stamp
+    /// (every session ends), and the lockout is cleared — the attacker who caused it no longer locks the owner out.
+    /// </summary>
+    public void ResetPassword(string newPasswordHash, DateTimeOffset now)
+    {
+        ChangePassword(newPasswordHash, now);
+        FailedLoginCount = 0;
+        LockoutEndUtc = null;
+    }
+
+    /// <summary>Same password, stronger hash (after a successful login). Sessions stay valid: the stamp does not change.</summary>
+    public void UpgradePasswordHash(string newPasswordHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(newPasswordHash);
+        PasswordHash = newPasswordHash;
     }
 
     public void ConfirmEmail() => EmailConfirmed = true;

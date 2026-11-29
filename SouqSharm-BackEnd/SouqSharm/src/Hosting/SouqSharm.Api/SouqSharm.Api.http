@@ -40,3 +40,101 @@ Content-Type: application/json
 
 ### Strict rate limit: send 6 times quickly -> 429 GEN.TooManyRequests
 GET {{host}}/_diag/limited
+
+### ───────── Identity: registration ─────────
+### Individual → 201 { userId, isVerified }
+POST {{host}}/api/identity/register/individual
+Content-Type: application/json
+Accept-Language: ar
+
+{
+  "email": "mona.hassan@example.com",
+  "phone": "01001234567",
+  "password": "Sharm-Sun-2026!",
+  "firstName": "Mona",
+  "lastName": "Hassan",
+  "preferredLanguage": "ar",
+  "acceptTerms": true,
+  "termsVersion": "2026-11"
+}
+
+### Store → 201 { userId, storeNumber: "SS-100001", verificationStatus: "Draft" }
+POST {{host}}/api/identity/register/store
+Content-Type: application/json
+Accept-Language: ar
+
+{
+  "email": "kitchen@example.com",
+  "phone": "+201112223344",
+  "password": "Sharm-Sun-2026!",
+  "storeName": { "ar": "مطعم منى", "en": "Mona's Kitchen" },
+  "ownerName": "Mona Hassan",
+  "activity": "restaurant",
+  "preferredLanguage": "ar",
+  "acceptTerms": true,
+  "termsVersion": "2026-11"
+}
+
+### ───────── Identity: login / tokens ─────────
+### Mobile login → tokens in the body (copy accessToken / refreshToken below)
+POST {{host}}/api/identity/auth/login
+Content-Type: application/json
+
+{ "identifier": "mona.hassan@example.com", "password": "Sharm-Sun-2026!", "clientType": "mobile", "deviceName": "Pixel 9" }
+
+### Who am I (paste the access token)
+@accessToken = paste-access-token
+GET {{host}}/api/identity/me
+Authorization: Bearer {{accessToken}}
+
+### Refresh (rotation: the old refresh token stops working)
+@refreshToken = paste-refresh-token
+POST {{host}}/api/identity/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refreshToken}}" }
+
+### My sessions
+GET {{host}}/api/identity/sessions
+Authorization: Bearer {{accessToken}}
+
+### Logout everywhere
+POST {{host}}/api/identity/auth/logout-all
+Authorization: Bearer {{accessToken}}
+
+### Public keys
+GET {{host}}/.well-known/jwks.json
+
+### ───────── Identity: OTP / password ─────────
+### Send an email verification code (read it at /_diag/messages in Development)
+POST {{host}}/api/identity/verification/email/send
+Authorization: Bearer {{accessToken}}
+
+### Confirm it
+POST {{host}}/api/identity/verification/email/confirm
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "code": "123456" }
+
+### Development inbox (codes)
+GET {{host}}/_diag/messages?to=mona.hassan@example.com
+
+### Forgot password (always 202)
+POST {{host}}/api/identity/password/forgot
+Content-Type: application/json
+
+{ "identifier": "mona.hassan@example.com" }
+
+### Reset password
+POST {{host}}/api/identity/password/reset
+Content-Type: application/json
+
+{ "identifier": "mona.hassan@example.com", "code": "123456", "newPassword": "Red-Sea-Coral-77" }
+
+### Change password (signed in)
+POST {{host}}/api/identity/password/change
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{ "currentPassword": "Sharm-Sun-2026!", "newPassword": "Red-Sea-Coral-77" }

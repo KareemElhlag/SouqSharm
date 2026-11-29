@@ -16,7 +16,7 @@
 - [04 — الاستضافة والإعدادات](build/04-hosting-config.md)
 - [05 — مركز الأخطاء (Error Catalog)](build/05-error-catalog.md)
 - [سجل البناء](build/build-log.md)
-- قرارات المعمارية: [ADR-0001 Modular Monolith](build/adr/0001-modular-monolith.md) · [ADR-0002 .NET 11](build/adr/0002-dotnet-11.md) · [ADR-0003 Result Pattern](build/adr/0003-result-pattern.md) · [ADR-0004 PostgreSQL](build/adr/0004-postgresql.md) · [ADR-0005 No MediatR](build/adr/0005-no-mediatr.md)
+- قرارات المعمارية: [ADR-0001 Modular Monolith](build/adr/0001-modular-monolith.md) · [ADR-0002 .NET 11](build/adr/0002-dotnet-11.md) · [ADR-0003 Result Pattern](build/adr/0003-result-pattern.md) · [ADR-0004 PostgreSQL](build/adr/0004-postgresql.md) · [ADR-0005 No MediatR](build/adr/0005-no-mediatr.md) · [ADR-0006 UoW & Repositories](build/adr/0006-unit-of-work-and-repositories.md) · [07 التسجيل](build/07-registration.md) · [08 الدخول والتوكنز](build/08-authentication.md) · [09 OTP والباسورد](build/09-otp-and-passwords.md) · [ADR-0007 Controllers](build/adr/0007-controllers.md) · [ADR-0008 Tokens](build/adr/0008-tokens-and-sessions.md)
 
 ## توثيق الاختبارات
 

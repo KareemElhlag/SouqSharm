@@ -117,6 +117,12 @@ public sealed class PlatformTests(ApiFactory factory) : IClassFixture<ApiFactory
     [InlineData("/health/ready")]
     public async Task HealthEndpoints_AreUp(string path)
     {
+        // /health and /health/ready include the database checks.
+        if (path != "/health/live" && factory.DatabaseSkipReason is not null)
+        {
+            Assert.Skip(factory.DatabaseSkipReason);
+        }
+
         using var response = await Send(HttpMethod.Get, path);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

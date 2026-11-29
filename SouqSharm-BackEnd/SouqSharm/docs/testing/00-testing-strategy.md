@@ -5,7 +5,8 @@
 | النوع | يغطي | الأدوات | المكان | الحالة |
 |---|---|---|---|---|
 | Unit | SharedKernel، Domain لكل موديول، Application handlers | xUnit v3 | `tests/<Project>.UnitTests` | ✅ 72 اختبار (SharedKernel) |
-| Architecture | قواعد الاعتماديات بين المشاريع، والـ Namespaces | Reflection (من غير مكتبة خارجية) | `tests/SouqSharm.ArchitectureTests` | ✅ 24 اختبار |
+| Architecture | قواعد الاعتماديات بين المشاريع، والـ Namespaces | Reflection (من غير مكتبة خارجية) | `tests/SouqSharm.ArchitectureTests` | ✅ 32 اختبار |
+| Unit — Identity | Domain الحسابات | xUnit v3 | `tests/SouqSharm.Identity.Domain.UnitTests` | ✅ 41 اختبار |
 | Integration | الـ Host كله في الذاكرة | `WebApplicationFactory` | `tests/SouqSharm.Api.IntegrationTests` | ✅ 11 اختبار (Testcontainers ييجي مع قاعدة البيانات) |
 | Persistence + Messaging | الـ EF Interceptors، و `ModuleDbContext`، والـ Handlers | SQLite + PostgreSQL 18 (Testcontainers) | `tests/SouqSharm.SharedKernel.Infrastructure.Tests` | ✅ 9 اختبارات |
 | Contract / E2E / Load | لاحقاً حسب احتياج الإطلاق | — | — | ⏳ |
