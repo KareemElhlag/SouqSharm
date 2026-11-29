@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    EF Core (PostgreSQL) implementations of SharedKernel concepts, reused by every module:
+    ModuleDbContext, audit/soft-delete/domain-event interceptors, paging, event dispatcher, handler registration.
+    Rule: no ASP.NET Core, no module code, no provider SDKs.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedKernel.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

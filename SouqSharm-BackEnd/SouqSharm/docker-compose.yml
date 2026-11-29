@@ -1,0 +1,22 @@
+# Local development database only. Production credentials never live in this repository.
+# Start:  docker compose up -d      Stop: docker compose down      Reset data: docker compose down -v
+services:
+  postgres:
+    image: postgres:18
+    container_name: souqsharm-postgres
+    environment:
+      POSTGRES_DB: souqsharm
+      POSTGRES_USER: souqsharm
+      POSTGRES_PASSWORD: souqsharm_dev
+    ports:
+      - "5433:5432"   # 5433 avoids clashing with a locally installed PostgreSQL on 5432
+    volumes:
+      - souqsharm-pgdata:/var/lib/postgresql   # PostgreSQL 18 images keep data under /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U souqsharm -d souqsharm"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  souqsharm-pgdata:

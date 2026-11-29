@@ -1,0 +1,45 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="docker-compose.yml" />
+  </Folder>
+  <Folder Name="/docs/">
+    <File Path="docs/README.md" />
+  </Folder>
+  <Folder Name="/docs/ArchitectureDesigns/">
+    <File Path="docs/ArchitectureDesigns/README.md" />
+    <File Path="docs/ArchitectureDesigns/01-system-overview.md" />
+    <File Path="docs/ArchitectureDesigns/02-request-pipeline.md" />
+    <File Path="docs/ArchitectureDesigns/03-persistence-and-events.md" />
+    <File Path="docs/ArchitectureDesigns/04-shared-services.md" />
+  </Folder>
+  <Folder Name="/docs/SoftwareDesigns/">
+    <File Path="docs/SoftwareDesigns/README.md" />
+    <File Path="docs/SoftwareDesigns/01-results-and-errors.md" />
+    <File Path="docs/SoftwareDesigns/02-domain-building-blocks.md" />
+    <File Path="docs/SoftwareDesigns/03-api-building-blocks.md" />
+    <File Path="docs/SoftwareDesigns/04-conventions.md" />
+  </Folder>
+  <Folder Name="/src/" />
+  <Folder Name="/src/SharedKernel/">
+    <Project Path="src/SharedKernel/SouqSharm.SharedKernel/SouqSharm.SharedKernel.csproj" />
+    <Project Path="src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/SouqSharm.SharedKernel.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/SharedServices/">
+    <Project Path="src/SharedServices/SouqSharm.SharedServices.Contracts/SouqSharm.SharedServices.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Hosting/">
+    <Project Path="src/Hosting/SouqSharm.Api.Shared/SouqSharm.Api.Shared.csproj" />
+    <Project Path="src/Hosting/SouqSharm.Api/SouqSharm.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SouqSharm.SharedKernel.UnitTests/SouqSharm.SharedKernel.UnitTests.csproj" />
+    <Project Path="tests/SouqSharm.SharedKernel.Infrastructure.Tests/SouqSharm.SharedKernel.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SouqSharm.Api.IntegrationTests/SouqSharm.Api.IntegrationTests.csproj" />
+    <Project Path="tests/SouqSharm.ArchitectureTests/SouqSharm.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

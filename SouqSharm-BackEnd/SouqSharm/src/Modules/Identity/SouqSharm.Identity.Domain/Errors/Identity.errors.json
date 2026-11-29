@@ -1,0 +1,331 @@
+{
+  "module": "Identity",
+  "version": "1.0.0",
+  "prefixes": [
+    "ID"
+  ],
+  "errors": {
+    "ID.Email.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Enter a valid email address.",
+        "ar": "أدخل بريداً إلكترونياً صحيحاً.",
+        "ru": "Введите корректный адрес электронной почты."
+      }
+    },
+    "ID.Phone.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Enter a valid phone number in international format, e.g. +201001234567.",
+        "ar": "أدخل رقم موبايل صحيحاً بالصيغة الدولية، مثل ‎+201001234567.",
+        "ru": "Введите корректный номер телефона в международном формате, например +201001234567."
+      }
+    },
+    "ID.Name.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Name is required and must be at most {max} characters.",
+        "ar": "الاسم مطلوب ويجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Имя обязательно и должно содержать не более {max} символов."
+      }
+    },
+    "ID.StoreNumber.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Invalid store number.",
+        "ar": "رقم الاستور غير صحيح.",
+        "ru": "Неверный номер магазина."
+      }
+    },
+    "ID.Activity.InvalidCode": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Invalid activity type.",
+        "ar": "نوع النشاط غير صحيح.",
+        "ru": "Неверный тип деятельности."
+      }
+    },
+    "ID.User.InvalidCredentials": {
+      "type": "Unauthorized",
+      "httpStatus": 401,
+      "messages": {
+        "en": "Email or password is incorrect.",
+        "ar": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+        "ru": "Неверный адрес электронной почты или пароль."
+      }
+    },
+    "ID.User.LockedOut": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "parameters": [
+        "until"
+      ],
+      "messages": {
+        "en": "Too many failed attempts. The account is locked until {until}.",
+        "ar": "محاولات فاشلة كثيرة. الحساب مقفل حتى {until}.",
+        "ru": "Слишком много неудачных попыток. Аккаунт заблокирован до {until}."
+      }
+    },
+    "ID.User.Suspended": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This account is suspended. Please contact support.",
+        "ar": "هذا الحساب موقوف. يرجى التواصل مع الدعم.",
+        "ru": "Этот аккаунт приостановлен. Обратитесь в поддержку."
+      }
+    },
+    "ID.User.Closed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This account is closed.",
+        "ar": "هذا الحساب مغلق.",
+        "ru": "Этот аккаунт закрыт."
+      }
+    },
+    "ID.User.EmailTaken": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This email is already registered.",
+        "ar": "هذا البريد الإلكتروني مسجل بالفعل.",
+        "ru": "Этот адрес электронной почты уже зарегистрирован."
+      }
+    },
+    "ID.User.PhoneTaken": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This phone number is already registered.",
+        "ar": "رقم الموبايل هذا مسجل بالفعل.",
+        "ru": "Этот номер телефона уже зарегистрирован."
+      }
+    },
+    "ID.User.InvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "The account cannot change from {from} to {to}.",
+        "ar": "لا يمكن تغيير حالة الحساب من {from} إلى {to}.",
+        "ru": "Статус аккаунта нельзя изменить с {from} на {to}."
+      }
+    },
+    "ID.Address.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The address is incomplete or invalid.",
+        "ar": "العنوان غير مكتمل أو غير صحيح.",
+        "ru": "Адрес неполный или некорректный."
+      }
+    },
+    "ID.Address.LimitReached": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "You can save up to {max} addresses.",
+        "ar": "يمكنك حفظ {max} عناوين كحد أقصى.",
+        "ru": "Можно сохранить не более {max} адресов."
+      }
+    },
+    "ID.Address.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Address not found.",
+        "ar": "العنوان غير موجود.",
+        "ru": "Адрес не найден."
+      }
+    },
+    "ID.JobSeeker.AlreadyExists": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "You already have a job seeker profile.",
+        "ar": "لديك ملف باحث عن عمل بالفعل.",
+        "ru": "У вас уже есть профиль соискателя."
+      }
+    },
+    "ID.JobSeeker.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Job seeker profile not found.",
+        "ar": "ملف الباحث عن عمل غير موجود.",
+        "ru": "Профиль соискателя не найден."
+      }
+    },
+    "ID.JobSeeker.HeadlineRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "A professional headline is required.",
+        "ar": "العنوان المهني مطلوب.",
+        "ru": "Укажите профессиональный заголовок."
+      }
+    },
+    "ID.JobSeeker.InvalidExperience": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Years of experience must be between 0 and {max}.",
+        "ar": "يجب أن تكون سنوات الخبرة بين 0 و {max}.",
+        "ru": "Опыт работы должен быть от 0 до {max} лет."
+      }
+    },
+    "ID.JobSeeker.TooManySkills": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "You can add up to {max} skills.",
+        "ar": "يمكنك إضافة {max} مهارة كحد أقصى.",
+        "ru": "Можно добавить не более {max} навыков."
+      }
+    },
+    "ID.Store.OwnerNameInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Owner name is required and must be at most {max} characters.",
+        "ar": "اسم المالك مطلوب ويجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Имя владельца обязательно и должно содержать не более {max} символов."
+      }
+    },
+    "ID.Store.InvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "The store cannot move from {from} to {to}.",
+        "ar": "لا يمكن نقل الاستور من حالة {from} إلى {to}.",
+        "ru": "Магазин нельзя перевести из статуса {from} в {to}."
+      }
+    },
+    "ID.Store.NotEditable": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store cannot be changed in its current status.",
+        "ar": "لا يمكن تعديل الاستور في حالته الحالية.",
+        "ru": "Магазин нельзя изменить в текущем статусе."
+      }
+    },
+    "ID.Store.NotActive": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store must be active to do this.",
+        "ar": "يجب أن يكون الاستور مفعّلاً لتنفيذ هذا الإجراء.",
+        "ru": "Для этого действия магазин должен быть активен."
+      }
+    },
+    "ID.Store.ActivityAlreadyAdded": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "activity"
+      ],
+      "messages": {
+        "en": "The activity '{activity}' is already added.",
+        "ar": "النشاط '{activity}' مضاف بالفعل.",
+        "ru": "Деятельность «{activity}» уже добавлена."
+      }
+    },
+    "ID.Store.TooManyActivities": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A store can have up to {max} activities.",
+        "ar": "يمكن للاستور إضافة {max} أنشطة كحد أقصى.",
+        "ru": "Магазин может иметь не более {max} видов деятельности."
+      }
+    },
+    "ID.Store.ActivityNotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "parameters": [
+        "activity"
+      ],
+      "messages": {
+        "en": "The activity '{activity}' is not added to this store.",
+        "ar": "النشاط '{activity}' غير مضاف لهذا الاستور.",
+        "ru": "Деятельность «{activity}» не добавлена в этот магазин."
+      }
+    },
+    "ID.Store.NoCompletedActivity": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Complete the profile of at least one activity before submitting.",
+        "ar": "أكمل ملف نشاط واحد على الأقل قبل الإرسال للمراجعة.",
+        "ru": "Перед отправкой заполните профиль хотя бы одной деятельности."
+      }
+    },
+    "ID.Store.ActivityProfileIncomplete": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "activity"
+      ],
+      "messages": {
+        "en": "Complete the '{activity}' profile first.",
+        "ar": "أكمل ملف نشاط '{activity}' أولاً.",
+        "ru": "Сначала заполните профиль деятельности «{activity}»."
+      }
+    },
+    "ID.Store.ActivityInvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "activity",
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "The activity '{activity}' cannot move from {from} to {to}.",
+        "ar": "لا يمكن نقل النشاط '{activity}' من حالة {from} إلى {to}.",
+        "ru": "Деятельность «{activity}» нельзя перевести из статуса {from} в {to}."
+      }
+    },
+    "ID.Store.RejectionReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "A rejection reason is required.",
+        "ar": "سبب الرفض مطلوب.",
+        "ru": "Укажите причину отказа."
+      }
+    }
+  }
+}

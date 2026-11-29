@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Pure domain building blocks shared by every module.
+    Rule: no references to EF Core, ASP.NET Core, or any other project.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedKernel</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.SharedKernel.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Error catalog: copied to the output of every project that references SharedKernel (Hosting, tests). -->
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

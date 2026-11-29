@@ -1,0 +1,42 @@
+@host = http://localhost:5080
+
+### Root
+GET {{host}}/
+
+### Health
+GET {{host}}/health
+
+### Liveness
+GET {{host}}/health/live
+
+### OpenAPI document (Development only)
+GET {{host}}/openapi/v1.json
+
+### --- Unified error responses (Development only) ---
+
+### Unhandled exception -> 500 GEN.Unexpected
+GET {{host}}/_diag/errors/exception
+
+### Business error with parameters (Arabic) -> 400 SK.Money.CurrencyMismatch
+GET {{host}}/_diag/errors/business
+Accept-Language: ar
+
+### Validation with fields (Russian) -> 400 GEN.Validation + errors[]
+POST {{host}}/_diag/prices
+Content-Type: application/json
+Accept-Language: ru
+
+{ "amount": -1, "currency": "" }
+
+### Unknown route -> 404 GEN.NotFound
+GET {{host}}/does-not-exist
+Accept-Language: en
+
+### Valid request -> 200
+POST {{host}}/_diag/prices
+Content-Type: application/json
+
+{ "amount": 150.25, "currency": "EGP" }
+
+### Strict rate limit: send 6 times quickly -> 429 GEN.TooManyRequests
+GET {{host}}/_diag/limited

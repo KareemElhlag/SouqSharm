@@ -1,0 +1,40 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Events;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+
+namespace SouqSharm.SharedKernel.Infrastructure;
+
+public static class SharedKernelInfrastructureExtensions
+{
+    /// <summary>Registers the interceptors and the domain event dispatcher (once, from the host).</summary>
+    public static IServiceCollection AddSharedKernelInfrastructure(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
+        services.TryAddScoped<SoftDeleteInterceptor>();
+        services.TryAddScoped<AuditableInterceptor>();
+        services.TryAddScoped<DomainEventsInterceptor>();
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the shared interceptors to a module DbContext, in the required order:
+    /// soft delete → audit → domain events. Use inside <c>AddDbContext((sp, options) => ...)</c>.
+    /// Not compatible with DbContext pooling (interceptors are scoped).
+    /// </summary>
+    public static DbContextOptionsBuilder AddSharedKernelInterceptors(this DbContextOptionsBuilder options, IServiceProvider services)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(services);
+
+        return options.AddInterceptors(
+            services.GetRequiredService<SoftDeleteInterceptor>(),
+            services.GetRequiredService<AuditableInterceptor>(),
+            services.GetRequiredService<DomainEventsInterceptor>());
+    }
+}

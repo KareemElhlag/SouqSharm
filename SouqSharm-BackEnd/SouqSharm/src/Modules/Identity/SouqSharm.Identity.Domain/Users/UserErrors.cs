@@ -1,0 +1,21 @@
+using System.Globalization;
+using SouqSharm.Identity.Domain.Errors;
+using SouqSharm.SharedKernel.Results;
+
+namespace SouqSharm.Identity.Domain.Users;
+
+public static class UserErrors
+{
+    public static readonly Error InvalidCredentials = new(IdentityErrorCodes.User.InvalidCredentials);
+    public static readonly Error Suspended = new(IdentityErrorCodes.User.Suspended);
+    public static readonly Error Closed = new(IdentityErrorCodes.User.Closed);
+    public static readonly Error EmailTaken = new(IdentityErrorCodes.User.EmailTaken);
+    public static readonly Error PhoneTaken = new(IdentityErrorCodes.User.PhoneTaken);
+
+    public static Error LockedOut(DateTimeOffset untilUtc) =>
+        new(IdentityErrorCodes.User.LockedOut,
+            ("until", untilUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)));
+
+    public static Error InvalidTransition(UserStatus from, UserStatus to) =>
+        new(IdentityErrorCodes.User.InvalidTransition, ("from", from.ToString()), ("to", to.ToString()));
+}

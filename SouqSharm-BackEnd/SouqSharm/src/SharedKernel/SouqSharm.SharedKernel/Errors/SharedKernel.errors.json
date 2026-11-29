@@ -1,0 +1,294 @@
+{
+  "module": "SharedKernel",
+  "version": "1.1.0",
+  "prefixes": [
+    "GEN",
+    "SK",
+    "VAL"
+  ],
+  "errors": {
+    "GEN.Unexpected": {
+      "type": "Failure",
+      "httpStatus": 500,
+      "messages": {
+        "en": "An unexpected error occurred. Please try again.",
+        "ar": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+        "ru": "Произошла непредвиденная ошибка. Повторите попытку."
+      }
+    },
+    "GEN.Validation": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "One or more fields are invalid.",
+        "ar": "يوجد خطأ في البيانات المدخلة.",
+        "ru": "Одно или несколько полей заполнены неверно."
+      }
+    },
+    "GEN.NullValue": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "A required value was not provided.",
+        "ar": "قيمة مطلوبة لم يتم إدخالها.",
+        "ru": "Не указано обязательное значение."
+      }
+    },
+    "GEN.Unauthorized": {
+      "type": "Unauthorized",
+      "httpStatus": 401,
+      "messages": {
+        "en": "You need to sign in to continue.",
+        "ar": "يجب تسجيل الدخول للمتابعة.",
+        "ru": "Необходимо войти в систему, чтобы продолжить."
+      }
+    },
+    "GEN.Forbidden": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "You do not have permission to perform this action.",
+        "ar": "ليس لديك صلاحية لتنفيذ هذا الإجراء.",
+        "ru": "У вас нет прав для выполнения этого действия."
+      }
+    },
+    "GEN.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The requested resource was not found.",
+        "ar": "المورد المطلوب غير موجود.",
+        "ru": "Запрашиваемый ресурс не найден."
+      }
+    },
+    "SK.Currency.Empty": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Currency code is required.",
+        "ar": "رمز العملة مطلوب.",
+        "ru": "Требуется код валюты."
+      }
+    },
+    "SK.Currency.NotSupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "code"
+      ],
+      "messages": {
+        "en": "Currency '{code}' is not supported.",
+        "ar": "العملة '{code}' غير مدعومة.",
+        "ru": "Валюта «{code}» не поддерживается."
+      }
+    },
+    "SK.Money.Negative": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Amount cannot be negative.",
+        "ar": "المبلغ لا يمكن أن يكون سالباً.",
+        "ru": "Сумма не может быть отрицательной."
+      }
+    },
+    "SK.Money.TooManyDecimals": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "decimalPlaces",
+        "currency"
+      ],
+      "messages": {
+        "en": "Amount exceeds the {decimalPlaces} decimal places allowed for {currency}.",
+        "ar": "المبلغ يتجاوز عدد الخانات العشرية المسموح به ({decimalPlaces}) لعملة {currency}.",
+        "ru": "Сумма превышает допустимое число знаков после запятой ({decimalPlaces}) для {currency}."
+      }
+    },
+    "SK.Money.CurrencyMismatch": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "left",
+        "right"
+      ],
+      "messages": {
+        "en": "Cannot combine {left} with {right}.",
+        "ar": "لا يمكن الجمع بين {left} و {right}.",
+        "ru": "Нельзя объединять {left} и {right}."
+      }
+    },
+    "SK.LocalizedText.Empty": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "At least one language value is required.",
+        "ar": "يجب إدخال النص بلغة واحدة على الأقل.",
+        "ru": "Необходимо указать значение хотя бы на одном языке."
+      }
+    },
+    "SK.LocalizedText.UnsupportedLanguage": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "One or more languages are not supported.",
+        "ar": "لغة واحدة أو أكثر غير مدعومة.",
+        "ru": "Один или несколько языков не поддерживаются."
+      }
+    },
+    "GEN.TooManyRequests": {
+      "type": "TooManyRequests",
+      "httpStatus": 429,
+      "messages": {
+        "en": "Too many requests. Please wait and try again.",
+        "ar": "طلبات كثيرة جداً. انتظر قليلاً ثم حاول مرة أخرى.",
+        "ru": "Слишком много запросов. Подождите и повторите попытку."
+      }
+    },
+    "SK.Sort.UnknownField": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "field"
+      ],
+      "messages": {
+        "en": "Cannot sort by '{field}'.",
+        "ar": "لا يمكن الترتيب حسب '{field}'.",
+        "ru": "Сортировка по полю «{field}» недоступна."
+      }
+    },
+    "VAL.Required": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This field is required.",
+        "ar": "هذا الحقل مطلوب.",
+        "ru": "Это поле обязательно."
+      }
+    },
+    "VAL.MaxLength": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Must be at most {max} characters.",
+        "ar": "يجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Не более {max} символов."
+      }
+    },
+    "VAL.MinLength": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "min"
+      ],
+      "messages": {
+        "en": "Must be at least {min} characters.",
+        "ar": "يجب ألا يقل عن {min} أحرف.",
+        "ru": "Не менее {min} символов."
+      }
+    },
+    "VAL.Length": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "min",
+        "max"
+      ],
+      "messages": {
+        "en": "Must be between {min} and {max} characters.",
+        "ar": "يجب أن يكون الطول بين {min} و {max} حرفاً.",
+        "ru": "Длина должна быть от {min} до {max} символов."
+      }
+    },
+    "VAL.Email": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Must be a valid email address.",
+        "ar": "يجب إدخال بريد إلكتروني صحيح.",
+        "ru": "Введите корректный адрес электронной почты."
+      }
+    },
+    "VAL.Range": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "Must be between {from} and {to}.",
+        "ar": "يجب أن تكون القيمة بين {from} و {to}.",
+        "ru": "Значение должно быть от {from} до {to}."
+      }
+    },
+    "VAL.GreaterThan": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "value"
+      ],
+      "messages": {
+        "en": "Must be greater than {value}.",
+        "ar": "يجب أن تكون القيمة أكبر من {value}.",
+        "ru": "Значение должно быть больше {value}."
+      }
+    },
+    "VAL.GreaterThanOrEqual": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "value"
+      ],
+      "messages": {
+        "en": "Must be at least {value}.",
+        "ar": "يجب ألا تقل القيمة عن {value}.",
+        "ru": "Значение должно быть не меньше {value}."
+      }
+    },
+    "VAL.LessThan": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "value"
+      ],
+      "messages": {
+        "en": "Must be less than {value}.",
+        "ar": "يجب أن تكون القيمة أقل من {value}.",
+        "ru": "Значение должно быть меньше {value}."
+      }
+    },
+    "VAL.LessThanOrEqual": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "value"
+      ],
+      "messages": {
+        "en": "Must be at most {value}.",
+        "ar": "يجب ألا تزيد القيمة عن {value}.",
+        "ru": "Значение должно быть не больше {value}."
+      }
+    },
+    "VAL.Format": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Has an invalid format.",
+        "ar": "الصيغة غير صحيحة.",
+        "ru": "Неверный формат."
+      }
+    },
+    "VAL.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Has an invalid value.",
+        "ar": "القيمة غير صحيحة.",
+        "ru": "Недопустимое значение."
+      }
+    }
+  }
+}

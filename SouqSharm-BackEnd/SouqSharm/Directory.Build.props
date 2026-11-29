@@ -1,0 +1,15 @@
+<Project>
+  <!-- Shared settings for every project in the SouqSharm solution. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <Company>DMA ART Group</Company>
+    <Product>SouqSharm</Product>
+  </PropertyGroup>
+</Project>

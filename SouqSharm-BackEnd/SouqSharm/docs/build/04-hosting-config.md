@@ -1,0 +1,79 @@
+# 04 — الاستضافة والإعدادات
+
+> **تحديث 2026-11-28:** الـ Api بقى Composition Root بس (`AddPlatform` + `UsePlatform` + `MapPlatformEndpoints`). المرجع الحالي هو [ArchitectureDesigns/02](../ArchitectureDesigns/02-request-pipeline.md)، والجزء اللي تحت ده بيوصف المرحلة الأولى.
+
+## `src/Hosting/SouqSharm.Api`
+
+الـ Composition Root: بيجمع الموديولز والخدمات المشتركة وخط معالجة HTTP. **مفيهوش Business Logic.**
+
+### المسجل حالياً
+
+| الخدمة | الغرض |
+|---|---|
+| `AddErrorHandling` + `UseErrorHandling` | مركز الأخطاء: تحميل الكتالوجات، الـ Global Exception Handler، و 401/403/404 — راجع القسم اللي تحت. |
+| `AddOpenApi` / `MapOpenApi` | مستند OpenAPI على `/openapi/v1.json` (في Development بس). |
+| `AddHealthChecks` / `MapHealthChecks("/health")` | فحص الحالة للمراقبة والـ Load Balancer. |
+| `TimeProvider.System` | الساعة الموحدة لكل الموديولز. |
+
+### الـ Endpoints
+
+| Method | المسار | الوصف |
+|---|---|---|
+| GET | `/` | اسم الخدمة وحالتها |
+| GET | `/health` | Health check |
+| GET | `/openapi/v1.json` | مستند OpenAPI (Development) |
+| GET | `/_diag/errors/exception` | (Development) يرمي Exception ← 500 `GEN.Unexpected` |
+| GET | `/_diag/errors/business` | (Development) خطأ Business بمتغيرات ← 400 `SK.Money.CurrencyMismatch` |
+| GET | `/_diag/errors/validation` | (Development) Validation بحقول ← 400 `GEN.Validation` + `errors[]` |
+
+ملف `SouqSharm.Api.http` فيه الطلبات دي جاهزة للتجربة من Visual Studio / VS Code.
+
+### المنافذ (launchSettings)
+
+- http: `http://localhost:5080`
+- https: `https://localhost:7080`
+
+### الإعدادات
+
+- `appsettings.json` — الافتراضي.
+- `appsettings.Development.json` — Logging أعلى.
+- الأسرار (Connection strings، مفاتيح المزودين) **ممنوع** تتكتب في الملفات دي: استخدم `dotnet user-secrets` محلياً، و Environment Variables / Secret Store في السيرفر.
+
+## معالجة الأخطاء
+
+كل الملفات في `src/Hosting/SouqSharm.Api.Shared/Errors/` (اتنقلت من الـ Api في 2026-11-28). ترتيب الـ Pipeline كله: [ArchitectureDesigns/02](../ArchitectureDesigns/02-request-pipeline.md). التصميم: [05-error-catalog](05-error-catalog.md).
+
+| الملف | الدور |
+|---|---|
+| `ErrorHandlingExtensions.cs` | `AddErrorHandling()`: يقرا كل `*.errors.json` من فولدر التطبيق، ويتحقق منها (**الـ Api يرفض يشتغل لو الكتالوج فيه مخالفة**)، ويسجل الخدمات. `UseErrorHandling()`: أول Middleware — Exception handler + ردود 401/403/404 الموحدة. |
+| `GlobalExceptionHandler.cs` | يمسك أي Exception: يسجل التفاصيل في الـ Log بالـ traceId، ويرجع `GEN.Unexpected` (500). `BadHttpRequestException` (400) ← `GEN.Validation`. لو العميل قفل الطلب: Log بس من غير رد. |
+| `ErrorResponseFactory.cs` | المكان الوحيد اللي بيحوّل `Error` لرد HTTP: النوع والـ Status والرسالة من الكتالوج. مفتاح مش موجود في الكتالوج ← Log + `GEN.Unexpected`. `GetTraceId` بيضمن إن الـ traceId في الرد هو نفسه اللي في الـ Log. |
+| `ErrorLanguageResolver.cs` | لغة الرسالة: لغة المستخدم المسجل ← `Accept-Language` ← English. |
+| `ErrorResponse.cs` | شكل الرد: `status, code, title, message, traceId, timestamp, errors?`. |
+| `ResultHttpExtensions.cs` | للـ Endpoints: `error.ToProblem()`، `result.ToHttpResult()`، `result.ToHttpResult(v => TypedResults.Ok(v))`. |
+
+### استخدامه في Endpoint
+
+```csharp
+app.MapPost("/prices", (PriceRequest request) =>
+    Money.Create(request.Amount, Currency.EGP)
+         .ToHttpResult(money => TypedResults.Ok(money)));
+```
+النجاح يرجع القيمة؛ الفشل يرجع الرد الموحد تلقائياً. **ممنوع** تبني رد خطأ يدوي في أي Endpoint.
+
+### التحقق اليدوي (2026-11-28)
+
+| الطلب | النتيجة |
+|---|---|
+| `/_diag/errors/exception` | ✅ 500، `GEN.Unexpected`، رسالة عامة؛ تفاصيل الـ Exception في الـ Log بنفس الـ traceId |
+| `/_diag/errors/business` + `Accept-Language: ar` | ✅ 400، `SK.Money.CurrencyMismatch`، «لا يمكن الجمع بين EGP و USD.» |
+| `/_diag/errors/validation` + `Accept-Language: ru` | ✅ 400، `GEN.Validation` + خطأين بالحقول بالروسي |
+| `/does-not-exist` | ✅ 404، `GEN.NotFound` |
+
+## القادم في Hosting
+
+- تسجيل الموديولز (المرحلة 5).
+- Authentication / Authorization.
+- Structured Logging (Serilog أو OpenTelemetry — قرار مفتوح).
+- `SouqSharm.Workers` للـ Background Jobs عند الحاجة.
+- Aspire AppHost (قرار مفتوح).

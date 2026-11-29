@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Composition root: picks the modules and runs the shared platform pipeline.
+    Rule: no business logic and no cross-cutting code here — that lives in Api.Shared / modules.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
+    <ProjectReference Include="..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

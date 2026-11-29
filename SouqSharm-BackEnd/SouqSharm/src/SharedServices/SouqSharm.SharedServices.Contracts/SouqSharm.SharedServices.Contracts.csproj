@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Contracts for replaceable external providers (files, messaging, payments, maps, documents)
+    plus the provider registry. Implementations live elsewhere and are swapped by configuration.
+    Rule: no EF Core, no ASP.NET Core, no provider SDKs here.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedServices.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Microsoft.Extensions.*.Abstractions are part of the .NET 11 shared framework (no PackageReference needed). -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>
