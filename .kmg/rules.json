@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "strict": true,
+  "layers": {
+    "domain": {
+      "may_reference_layers": [
+        "kernel",
+        "domain",
+        "contracts"
+      ],
+      "forbidden_packages": [
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.AspNetCore*",
+        "Npgsql*",
+        "Dapper*",
+        "StackExchange.Redis*"
+      ]
+    },
+    "application": {
+      "may_reference_layers": [
+        "kernel",
+        "domain",
+        "application",
+        "contracts"
+      ],
+      "forbidden_packages": [
+        "Microsoft.EntityFrameworkCore*",
+        "Npgsql*",
+        "Microsoft.AspNetCore.Mvc*"
+      ]
+    },
+    "infrastructure": {
+      "may_reference_layers": [
+        "kernel",
+        "domain",
+        "application",
+        "infrastructure",
+        "contracts"
+      ],
+      "forbidden_packages": []
+    },
+    "api": {
+      "may_reference_layers": [
+        "kernel",
+        "application",
+        "api",
+        "contracts",
+        "domain",
+        "infrastructure",
+        "other"
+      ],
+      "forbidden_packages": [
+        "Microsoft.EntityFrameworkCore*",
+        "Npgsql*"
+      ]
+    },
+    "contracts": {
+      "may_reference_layers": [
+        "kernel",
+        "contracts"
+      ],
+      "forbidden_packages": [
+        "Microsoft.EntityFrameworkCore*",
+        "Microsoft.AspNetCore*"
+      ]
+    },
+    "kernel": {
+      "may_reference_layers": [
+        "kernel"
+      ],
+      "forbidden_packages": []
+    },
+    "host": {
+      "may_reference_layers": [
+        "kernel",
+        "domain",
+        "application",
+        "infrastructure",
+        "api",
+        "contracts",
+        "host",
+        "other"
+      ],
+      "forbidden_packages": []
+    },
+    "other": {
+      "may_reference_layers": [
+        "kernel",
+        "domain",
+        "application",
+        "infrastructure",
+        "api",
+        "contracts",
+        "host",
+        "other"
+      ],
+      "forbidden_packages": []
+    }
+  },
+  "cross_module": {
+    "enabled": true,
+    "allowed_target_layers": [
+      "contracts",
+      "kernel"
+    ],
+    "why": "a module may reference another module only through its Contracts"
+  },
+  "code_rules": [
+    {
+      "id": "no-async-void",
+      "pattern": "\\basync\\s+void\\b",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [],
+      "why": "async void swallows exceptions and cannot be awaited"
+    },
+    {
+      "id": "no-blocking-async",
+      "pattern": "(?<![Cc]ontext)(?<!\\bResult)\\.Result\\b(?!\\s*=[^=])|\\.Wait\\(\\)|GetAwaiter\\(\\)\\.GetResult\\(\\)",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "/Program\\.cs$"
+      ],
+      "why": "blocking on async risks deadlocks and thread starvation"
+    },
+    {
+      "id": "no-direct-clock",
+      "pattern": "DateTime(Offset)?\\.(Now|UtcNow|Today)\\b",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "Tests?/"
+      ],
+      "why": "time comes only from IClock (SharedKernel.Abstractions)"
+    },
+    {
+      "id": "no-timeprovider-outside-clock",
+      "pattern": "\\bTimeProvider\\b",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "SystemClock\\.cs$",
+        "SharedKernelInfrastructureExtensions\\.cs$",
+        "PlatformServiceExtensions\\.cs$",
+        "Tests?/"
+      ],
+      "why": "inject IClock, not TimeProvider: IClock is the only allowed source of time"
+    },
+    {
+      "id": "no-environment-tickcount",
+      "pattern": "Environment\\.TickCount|DateTime\\.UnixEpoch\\.AddSeconds",
+      "severity": "warn",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "Tests?/"
+      ],
+      "why": "derive time from IClock"
+    },
+    {
+      "id": "no-console",
+      "pattern": "\\bConsole\\.(Write|WriteLine)\\(",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "/tests?/",
+        "Tests?/"
+      ],
+      "why": "use structured logging"
+    },
+    {
+      "id": "no-thread-sleep",
+      "pattern": "\\bThread\\.Sleep\\(",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "Tests?/"
+      ],
+      "why": "use Task.Delay with a cancellation token"
+    },
+    {
+      "id": "no-empty-catch",
+      "pattern": "catch\\s*(\\([^)]*\\))?\\s*\\{\\s*\\}",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [],
+      "why": "swallowed exceptions hide failures"
+    },
+    {
+      "id": "no-new-httpclient",
+      "pattern": "new\\s+HttpClient\\(",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "Tests?/"
+      ],
+      "why": "use IHttpClientFactory (timeouts, pooling)"
+    },
+    {
+      "id": "no-pragma-disable",
+      "pattern": "#pragma\\s+warning\\s+disable(?!.*(//|/\\*))",
+      "severity": "warn",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [],
+      "why": "suppressions need a justification comment"
+    },
+    {
+      "id": "no-todo",
+      "pattern": "\\b(TODO|FIXME|HACK)\\b",
+      "severity": "warn",
+      "exts": [
+        ".cs",
+        ".ts",
+        ".dart"
+      ],
+      "allow": [],
+      "why": "unowned markers become silent debt"
+    },
+    {
+      "id": "controller-no-dbcontext",
+      "pattern": "\\b\\w*DbContext\\b",
+      "severity": "error",
+      "exts": [
+        ".cs"
+      ],
+      "only": "Controllers?/",
+      "allow": [],
+      "why": "controllers stay thin: no direct persistence access"
+    },
+    {
+      "id": "no-select-star-sql",
+      "pattern": "(?i)select\\s+\\*\\s+from",
+      "severity": "warn",
+      "exts": [
+        ".cs"
+      ],
+      "allow": [
+        "Tests?/"
+      ],
+      "why": "explicit columns only"
+    }
+  ],
+  "secret_patterns": [
+    {
+      "id": "aws-access-key",
+      "pattern": "AKIA[0-9A-Z]{16}"
+    },
+    {
+      "id": "private-key",
+      "pattern": "-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----"
+    },
+    {
+      "id": "github-token",
+      "pattern": "gh[pousr]_[A-Za-z0-9]{30,}"
+    },
+    {
+      "id": "slack-token",
+      "pattern": "xox[baprs]-[A-Za-z0-9-]{10,}"
+    },
+    {
+      "id": "connection-string-password",
+      "pattern": "(?i)(;|\\\")\\s*(password|pwd)\\s*=\\s*(?!<|\\{|\\$|\\s*;)[^;\\\"'\\s]{4,}"
+    },
+    {
+      "id": "json-secret-value",
+      "pattern": "(?i)\\\"(password|secret|apikey|api_key|token|privatekey|pepper)\\\"\\s*:\\s*\\\"(?!\\s*\\\"|<|\\{|\\$|CHANGE|REPLACE|dev-)[^\\\"]{8,}\\\""
+    }
+  ],
+  "secret_allow": [
+    "DbContextFactory\\.cs$",
+    "\\.example$",
+    "docs/",
+    "Tests?/",
+    "appsettings\\.Development\\.json$",
+    "docker-compose"
+  ],
+  "limits": {
+    "max_file_lines": 500,
+    "warn_file_lines": 400
+  },
+  "protected_paths": [
+    "**/Migrations/**",
+    ".github/workflows/**",
+    "azure-pipelines.yml",
+    ".gitlab-ci.yml",
+    "**/appsettings*.json",
+    "**/.env",
+    "**/*.env",
+    "Directory.*.props",
+    "global.json",
+    "*.slnx",
+    "*.sln"
+  ],
+  "toolchain": {
+    "build": true,
+    "test": true,
+    "format": true,
+    "vulnerable_packages": true
+  },
+  "warnings_are_errors": true,
+  "documentation": {
+    "paths": [
+      "*.md",
+      ".kmg/*.md",
+      "SouqSharm-BackEnd/SouqSharm/docs/**"
+    ],
+    "changelog": "SouqSharm-BackEnd/SouqSharm/docs/build/build-log.md"
+  },
+  "workflows": {
+    "create-feature": {
+      "min_class": "FEATURE",
+      "plan_template": "plan-create-feature.md",
+      "requires_user_approval": true,
+      "requires_new_doc": true
+    },
+    "update-feature": {
+      "min_class": "PATCH",
+      "plan_template": "plan-update-feature.md",
+      "requires_user_approval": true,
+      "requires_new_doc": false
+    }
+  }
+}

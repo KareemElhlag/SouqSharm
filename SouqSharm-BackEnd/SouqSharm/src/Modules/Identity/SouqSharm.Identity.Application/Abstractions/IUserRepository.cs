@@ -19,6 +19,12 @@ public interface IUserRepository
 
     Task<User?> GetByPhoneAsync(PhoneNumber phoneNumber, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Re-reads the account row from the database (after a <c>ConcurrencyConflictException</c>): the tracked aggregate
+    /// gets the latest values and row version, so the change can be applied again on top of the other request's.
+    /// </summary>
+    Task ReloadAsync(User user, CancellationToken cancellationToken = default);
+
     /// <summary>Soft delete (frees the email and phone for a new account).</summary>
     void Remove(User user);
 }

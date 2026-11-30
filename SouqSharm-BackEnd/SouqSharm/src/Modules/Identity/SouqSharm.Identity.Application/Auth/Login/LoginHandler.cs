@@ -15,6 +15,7 @@ namespace SouqSharm.Identity.Application.Auth.Login;
 /// </summary>
 internal sealed class LoginHandler(
     AccountLookup accounts,
+    IUserRepository users,
     IIdentityUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     SessionIssuer sessionIssuer,
@@ -49,8 +50,7 @@ internal sealed class LoginHandler(
         var check = passwordHasher.Verify(user.PasswordHash, command.Password);
         if (check == PasswordCheck.Failed)
         {
-            user.RecordFailedLogin(now);
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await FailedLogins.RecordAsync(user, users, unitOfWork, now, cancellationToken).ConfigureAwait(false);
             return Result.Failure<AuthResult>(user.IsLockedOut(now)
                 ? UserErrors.LockedOut(user.LockoutEndUtc!.Value)
                 : UserErrors.InvalidCredentials);

@@ -1,0 +1,164 @@
+{
+  "id": "20261130-1539-critical-review-fixes",
+  "kind": "fix",
+  "stage": "R10",
+  "created": "2026-11-30 15:39:30",
+  "text": "يلا اشتغل فيهم بالتفاصيل واستخدم الاسكيلز (إصلاح الملاحظات الحرجة من المراجعة: C2 عداد الدخول، C3 forwarded headers، C4 حدود OTP، H1 fallback authorization)",
+  "class": "FEATURE",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/*",
+    "SouqSharm-BackEnd/SouqSharm/tests/*",
+    "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/record.md\"",
+    "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/state.json\"",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Errors/SharedKernel.errors.json",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Errors/SharedKernelErrorCodes.cs",
+    "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/record.md\"",
+    "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/state.json\""
+  ],
+  "layers": [
+    "host",
+    "api",
+    "application",
+    "infrastructure",
+    "domain"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "0749339106456b15",
+    "full": false
+  },
+  "plan": "1) SharedKernel: GEN.Conflict (409) code+catalog; GlobalExceptionHandler maps ConcurrencyConflictException to 409. 2) C2: users row version = PostgreSQL xmin (shadow uint, IsRowVersion); IUserRepository.ReloadAsync; FailedLogins helper retries a conflicting failed-login save after reload (login + change password). 3) C3: Platform:ForwardedHeaders (KnownProxies/KnownNetworks, ForwardLimit) + UseForwardedHeaders first; HTTPS redirection outside Development; rate-limit partition by user id when signed in (M8). 4) C4: Otp MaxCodesPerDay=10 and MaxFailedVerificationsPerDay=10 per user+purpose (same Invalid answer when blocked). 5) H1: authorization FallbackPolicy = authenticated user; explicit AllowAnonymous on root, health, openapi, diagnostics; architecture test: every controller action declares Authorize or AllowAnonymous. 6) Tests: xmin conflict on real PostgreSQL, OTP daily limits, fallback 401, anonymous endpoints still open. 7) Docs + build log.",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "fc6fbc9fe1fc45e4",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Docs-only changes after the last Visual Studio run (Build 5/5 after the final code edit, Rebuild All 16/16 earlier, Test Explorer 311 passed 0 failed 0 skipped). dotnet format and vulnerable-package scan NOT run."
+    },
+    "at": "2026-11-30 16:01:03",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "scope-expansion",
+      "reason": "GEN.Conflict (409) belongs to the SharedKernel error catalog; the review doc is part of this work",
+      "files": [
+        "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/record.md\"",
+        "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/state.json\"",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Errors/SharedKernel.errors.json",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Errors/SharedKernelErrorCodes.cs"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim: يلا اشتغل فيهم بالتفاصيل (appsettings.json: new ForwardedHeaders and Otp limit keys, no secrets)",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "GEN.Conflict (409) belongs to the SharedKernel error catalog; the review doc is part of this work",
+      "files": [
+        "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/record.md\"",
+        "\".kmg/requests/20261130-1539-\\331\\212\\331\\204\\330\\247-\\330\\247\\330\\264\\330\\252\\330\\272\\331\\204-\\331\\201\\331\\212\\331\\207\\331\\205-\\330\\250\\330\\247\\331\\204\\330\\252\\331\\201\\330\\247\\330\\265\\331\\212\\331\\204-\\331\\210\\330\\247\\330\\263\\330\\252\\330\\256\\330\\257\\331\\205-\\330\\247\\331\\204\\330\\247\\330\\263\\331\\203\\331\\212\\331\\204/state.json\""
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim: يلا اشتغل فيهم بالتفاصيل (appsettings.json: new ForwardedHeaders and Otp limit keys, no secrets)",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [
+    "migrations warning is pre-existing (C1), owner Karim, next request",
+    "migrations warning is pre-existing (C1), owner Karim, next request"
+  ],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-11-30 15:39:30"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-11-30 15:39:39"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-11-30 15:39:39"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-11-30 15:40:00"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-11-30 15:41:27"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-11-30 15:41:31"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-11-30 15:54:31"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-11-30 15:55:02",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-11-30 15:57:57"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-11-30 15:58:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-11-30 15:59:35"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-11-30 16:00:31",
+      "reopened": true
+    },
+    {
+      "stage": "R8",
+      "at": "2026-11-30 16:01:13"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-11-30 16:01:32"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-11-30 16:01:50"
+    }
+  ],
+  "trigger": "Touches authentication/authorization, the users table concurrency mapping and OTP security limits (auth + schema): FEATURE minimum",
+  "start_fingerprint": "0749339106456b15",
+  "start_head": "1542a39d31c4a978dc26f582c8f4b930be577208",
+  "review": "Self-review of the diff against the plan: (1) xmin row version verified on real PostgreSQL by UserConcurrencyTests (stale save conflicts; 5 stale readers still lock). (2) FailedLogins retries 5 times, then 409 GEN.Conflict: no answer to the caller. (3) Fallback policy also covers unmatched routes: anonymous unknown route is now 401 (test updated, intentional: hides which routes exist); signed-in callers still get 404. (4) ForwardedHeaders config now validated at startup (found in review, fixed, re-tested). (5) HTTPS redirection outside Development: behind a TLS-terminating proxy the proxy must be listed in KnownProxies/KnownNetworks, documented. (6) OTP budget returns the same ID.Otp.Invalid (no account hint). Decision: TPT derived-table-only updates (stores/individuals columns) may not bump users.xmin - not relied on, residue.",
+  "security": "Authorization fail-closed (fallback policy + arch test on every action); lockout race closed (row version); OTP guess budget 10/day and codes 10/day per account; rate limit per user when signed in, IP from trusted proxies only; no secrets added to config; 409 body is generic (no data).",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "C2 users row version + FailedLogins retry; C3 trusted forwarded headers + HTTPS redirection + per-user rate limit; C4 OTP daily code cap and guess budget; H1 fallback authorization + arch test; GEN.Conflict 409; ADR-0009 store ownership; docs + build log",
+    "improved": "kmg: attestation for toolchain runs outside the VM, git quotepath fix, ASCII request ids, primary-constructor DbContext detection, docs glob fix",
+    "remaining": "C1 migrations (needs dotnet ef on Karim's machine); dotnet format + vulnerable-package scan not run; H3 outbox, H4 cleanup jobs, M1-M9, L1-L7"
+  }
+}

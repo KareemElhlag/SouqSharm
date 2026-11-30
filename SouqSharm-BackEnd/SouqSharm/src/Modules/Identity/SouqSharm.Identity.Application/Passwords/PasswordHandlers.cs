@@ -123,8 +123,7 @@ internal sealed class ChangePasswordHandler(
 
         if (passwordHasher.Verify(user.PasswordHash, command.CurrentPassword) == PasswordCheck.Failed)
         {
-            user.RecordFailedLogin(now);
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            await FailedLogins.RecordAsync(user, users, unitOfWork, now, cancellationToken).ConfigureAwait(false);
             return user.IsLockedOut(now)
                 ? UserErrors.LockedOut(user.LockoutEndUtc!.Value)
                 : new Error(IdentityErrorCodes.Password.CurrentIncorrect).ForField("currentPassword");

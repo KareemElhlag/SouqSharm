@@ -14,6 +14,9 @@ public interface IOneTimeCodeRepository
 
     Task<int> CountIssuedSinceAsync(string destination, OtpPurpose purpose, DateTimeOffset since, CancellationToken cancellationToken = default);
 
+    /// <summary>Wrong guesses on this account's codes of this purpose issued since <paramref name="since"/>.</summary>
+    Task<int> CountFailedAttemptsSinceAsync(UserId userId, OtpPurpose purpose, DateTimeOffset since, CancellationToken cancellationToken = default);
+
     void Add(OneTimeCode code);
 }
 

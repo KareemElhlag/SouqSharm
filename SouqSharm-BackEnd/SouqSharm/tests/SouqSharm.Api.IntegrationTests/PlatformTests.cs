@@ -73,12 +73,14 @@ public sealed class PlatformTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
-    public async Task UnknownRoute_Returns404NotFound()
+    public async Task UnknownRoute_ForAnAnonymousCaller_Returns401_NotRevealingWhichRoutesExist()
     {
+        // The authorization fallback policy (signed-in user) also covers requests that match no endpoint: an anonymous
+        // caller cannot tell a missing route from a protected one. Signed-in callers get 404 GEN.NotFound.
         using var response = await Send(HttpMethod.Get, "/does-not-exist");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("GEN.NotFound", (await ReadJson(response)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal("GEN.Unauthorized", (await ReadJson(response)).GetProperty("code").GetString());
     }
 
     [Fact]

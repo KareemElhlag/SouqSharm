@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,6 +12,7 @@ namespace SouqSharm.Api.Diagnostics;
 
 /// <summary>Development-only checks of the shared platform (404 in every other environment).</summary>
 [Route("_diag")]
+[AllowAnonymous]
 [DevelopmentOnly]
 [ApiExplorerSettings(IgnoreApi = true)]
 public sealed class DiagnosticsController : ApiControllerBase

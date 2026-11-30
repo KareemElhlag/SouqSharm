@@ -9,7 +9,8 @@ public static class PlatformPipelineExtensions
 {
     /// <summary>
     /// Order (outer → inner):
-    /// 1 response headers (trace id + security, also on errors) → 2 HSTS (non-Development)
+    /// 0 forwarded headers (real client IP/scheme from trusted proxies) → 1 response headers (trace id + security,
+    /// also on errors) → 2 HSTS + HTTPS redirection (non-Development)
     /// → 3 compression → 4 error handling (exceptions + 401/403/404/429 bodies) → 5 request logging
     /// → 6 localization → 7 CORS → 8 rate limiting → endpoints.
     /// </summary>
@@ -17,10 +18,12 @@ public static class PlatformPipelineExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        app.UseForwardedHeaders();
         app.UseMiddleware<ResponseHeadersMiddleware>();
         if (!app.Environment.IsDevelopment())
         {
             app.UseHsts();
+            app.UseHttpsRedirection();
         }
 
         app.UseResponseCompression();
@@ -40,13 +43,14 @@ public static class PlatformPipelineExtensions
         ArgumentNullException.ThrowIfNull(app);
 
         // live: the process is up (no dependency checks). ready: dependencies tagged "ready" are healthy.
-        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
-        app.MapHealthChecks("/health");
+        // Public on purpose (probes carry no token); everything else falls under the authenticated fallback policy.
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+        app.MapHealthChecks("/health").AllowAnonymous();
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi();
+            app.MapOpenApi().AllowAnonymous();
         }
 
         app.MapControllers();

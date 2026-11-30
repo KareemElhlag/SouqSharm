@@ -17,6 +17,9 @@ public static class SharedKernelErrorCodes
         public const string Forbidden = "GEN.Forbidden";
         public const string NotFound = "GEN.NotFound";
         public const string TooManyRequests = "GEN.TooManyRequests";
+
+        /// <summary>Another request changed the same data first (optimistic concurrency): reload and try again.</summary>
+        public const string Conflict = "GEN.Conflict";
     }
 
     /// <summary>Generic input-validation rules (prefix VAL), used by the validation filter.</summary>
