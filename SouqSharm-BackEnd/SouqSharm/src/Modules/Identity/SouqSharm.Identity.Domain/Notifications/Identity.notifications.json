@@ -1,0 +1,19 @@
+{
+  "module": "Identity",
+  "version": "1.0.0",
+  "templates": {
+    "ID.Password.Changed": {
+      "channels": [ "InApp", "Email" ],
+      "title": {
+        "en": "Your SouqSharm password was changed",
+        "ar": "تم تغيير كلمة مرور حسابك في سوق شرم",
+        "ru": "Пароль SouqSharm изменён"
+      },
+      "body": {
+        "en": "Your password was changed on {time} UTC. If this wasn't you, reset your password now and contact support.",
+        "ar": "تم تغيير كلمة المرور في {time} بتوقيت UTC. إذا لم تكن أنت، أعد تعيين كلمة المرور فوراً وتواصل مع الدعم.",
+        "ru": "Ваш пароль был изменён {time} UTC. Если это были не вы, немедленно сбросьте пароль и обратитесь в поддержку."
+      }
+    }
+  }
+}

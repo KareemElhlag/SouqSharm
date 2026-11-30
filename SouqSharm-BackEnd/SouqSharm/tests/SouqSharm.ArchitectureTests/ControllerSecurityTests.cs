@@ -1,5 +1,6 @@
 using System.Reflection;
 using SouqSharm.Identity.Api;
+using SouqSharm.SharedServices.NotificationCenter.Api;
 
 namespace SouqSharm.ArchitectureTests;
 
@@ -10,7 +11,7 @@ namespace SouqSharm.ArchitectureTests;
 /// </summary>
 public sealed class ControllerSecurityTests
 {
-    private static readonly Assembly[] ControllerAssemblies = [typeof(IdentityModule).Assembly, typeof(Program).Assembly];
+    private static readonly Assembly[] ControllerAssemblies = [typeof(IdentityModule).Assembly, typeof(NotificationCenterModule).Assembly, typeof(Program).Assembly];
 
     [Fact]
     public void EveryControllerAction_DeclaresAuthorizeOrAllowAnonymous()

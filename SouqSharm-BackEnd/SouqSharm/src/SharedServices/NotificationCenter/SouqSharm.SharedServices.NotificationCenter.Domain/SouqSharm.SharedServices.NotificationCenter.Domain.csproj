@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notification engine rules: in-app notifications and the durable outbox (delivery state machine).
+    Rule: depends on SouqSharm.SharedKernel only — no EF Core, no ASP.NET, no business module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedServices.NotificationCenter.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.SharedServices.NotificationCenter.Tests" />
+  </ItemGroup>
+
+</Project>

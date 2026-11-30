@@ -4,14 +4,13 @@ using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Providers;
 using SouqSharm.SharedServices.Notifications.Development;
 using SouqSharm.SharedServices.Notifications.Email;
-using SouqSharm.SharedServices.Notifications.Queue;
 
 namespace SouqSharm.SharedServices.Notifications;
 
 public static class NotificationsServiceCollectionExtensions
 {
     /// <summary>
-    /// Outgoing email/SMS: background queue + dispatcher and the providers.
+    /// Email/SMS providers only. Queueing, retries and the delivery log live in the NotificationCenter engine (durable outbox).
     /// <c>Notifications:UseDevelopmentSenders=true</c> (Development) registers the "log" senders and the message log.
     /// Otherwise SMTP is registered when <c>Notifications:Smtp:Host</c> is set (startup fails without an email provider).
     /// SMS is optional until phone verification is enabled (docs/build/09-otp-and-passwords.md).
@@ -21,10 +20,6 @@ public static class NotificationsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-
-        services.AddSingleton<ChannelOutgoingMessageQueue>();
-        services.AddSingleton<IOutgoingMessageQueue>(sp => sp.GetRequiredService<ChannelOutgoingMessageQueue>());
-        services.AddHostedService<OutgoingMessageDispatcher>();
 
         if (configuration.GetValue<bool>("Notifications:UseDevelopmentSenders"))
         {

@@ -1,7 +1,11 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Infrastructure.Persistence;
+using SouqSharm.SharedServices.NotificationCenter.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
 namespace SouqSharm.Api.IntegrationTests;
@@ -33,6 +37,10 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             await using var scope = Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreatedAsync();
+
+            // EnsureCreated does nothing once the database has tables: the second schema needs CreateTables.
+            await scope.ServiceProvider.GetRequiredService<NotificationCenterDbContext>().Database
+                .GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
         }
     }
 

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notification engine HTTP surface and wiring: NotificationCenterModule (host: AddModule<NotificationCenterModule>())
+    and the in-app notification center endpoints. Rule: endpoints only translate HTTP ↔ queries/commands.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedServices.NotificationCenter.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.SharedServices.NotificationCenter.Infrastructure\SouqSharm.SharedServices.NotificationCenter.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Hosting\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

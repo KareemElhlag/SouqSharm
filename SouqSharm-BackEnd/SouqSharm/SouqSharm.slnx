@@ -36,6 +36,12 @@
     <Project Path="src/SharedServices/SouqSharm.SharedServices.Contracts/SouqSharm.SharedServices.Contracts.csproj" />
     <Project Path="src/SharedServices/SouqSharm.SharedServices.Notifications/SouqSharm.SharedServices.Notifications.csproj" />
   </Folder>
+  <Folder Name="/src/SharedServices/NotificationCenter/">
+    <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Domain/SouqSharm.SharedServices.NotificationCenter.Domain.csproj" />
+    <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Application/SouqSharm.SharedServices.NotificationCenter.Application.csproj" />
+    <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/SouqSharm.SharedServices.NotificationCenter.Infrastructure.csproj" />
+    <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Api/SouqSharm.SharedServices.NotificationCenter.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Identity/">
     <Project Path="src/Modules/Identity/SouqSharm.Identity.Domain/SouqSharm.Identity.Domain.csproj" />
@@ -54,5 +60,6 @@
     <Project Path="tests/SouqSharm.ArchitectureTests/SouqSharm.ArchitectureTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Domain.UnitTests/SouqSharm.Identity.Domain.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Infrastructure.Tests/SouqSharm.Identity.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SouqSharm.SharedServices.NotificationCenter.Tests/SouqSharm.SharedServices.NotificationCenter.Tests.csproj" />
   </Folder>
 </Solution>

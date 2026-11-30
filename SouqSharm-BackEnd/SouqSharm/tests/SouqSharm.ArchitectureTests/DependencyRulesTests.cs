@@ -7,6 +7,10 @@ using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Providers;
+using SouqSharm.SharedServices.NotificationCenter.Api;
+using SouqSharm.SharedServices.NotificationCenter.Application.Sending;
+using SouqSharm.SharedServices.NotificationCenter.Domain.Outbox;
+using SouqSharm.SharedServices.NotificationCenter.Infrastructure.Persistence;
 
 namespace SouqSharm.ArchitectureTests;
 
@@ -25,6 +29,10 @@ public sealed class DependencyRulesTests
     private static readonly Assembly IdentityInfrastructure = typeof(IdentityDbContext).Assembly;
     private static readonly Assembly IdentityApi = typeof(IdentityModule).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
+    private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
+    private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
+    private static readonly Assembly CenterInfrastructure = typeof(NotificationCenterDbContext).Assembly;
+    private static readonly Assembly CenterApi = typeof(NotificationCenterModule).Assembly;
 
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string AspNetCore = "Microsoft.AspNetCore";
@@ -103,6 +111,24 @@ public sealed class DependencyRulesTests
 
         // Identity.Application talks to notifications through the contract only.
         { IdentityApplication.GetName().Name!, "SouqSharm.SharedServices.Notifications" },
+        { IdentityApplication.GetName().Name!, "SouqSharm.SharedServices.NotificationCenter" },
+        { IdentityInfrastructure.GetName().Name!, "SouqSharm.SharedServices.NotificationCenter" },
+
+        // NotificationCenter (shared engine): layered like a module, and never depends on a business module.
+        { CenterDomain.GetName().Name!, EfCore },
+        { CenterDomain.GetName().Name!, AspNetCore },
+        { CenterDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { CenterDomain.GetName().Name!, "SouqSharm.Identity" },
+        { CenterApplication.GetName().Name!, EfCore },
+        { CenterApplication.GetName().Name!, Npgsql },
+        { CenterApplication.GetName().Name!, AspNetCore },
+        { CenterApplication.GetName().Name!, "SouqSharm.SharedServices.NotificationCenter.Infrastructure" },
+        { CenterApplication.GetName().Name!, "SouqSharm.Identity" },
+        { CenterInfrastructure.GetName().Name!, AspNetCore },
+        { CenterInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { CenterInfrastructure.GetName().Name!, "SouqSharm.Identity" },
+        { CenterApi.GetName().Name!, Npgsql },
+        { CenterApi.GetName().Name!, "SouqSharm.Identity" },
     };
 
     [Theory]
@@ -142,7 +168,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, Notifications, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0
