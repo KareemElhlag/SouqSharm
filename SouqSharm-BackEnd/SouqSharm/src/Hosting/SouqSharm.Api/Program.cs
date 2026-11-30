@@ -25,6 +25,7 @@ app.UsePlatform();
 app.MapPlatformEndpoints();
 
 app.MapGet("/", () => TypedResults.Ok(new { name = "SouqSharm API", status = "running" }))
-   .WithName("Root");
+   .WithName("Root")
+   .AllowAnonymous();
 
 app.Run();

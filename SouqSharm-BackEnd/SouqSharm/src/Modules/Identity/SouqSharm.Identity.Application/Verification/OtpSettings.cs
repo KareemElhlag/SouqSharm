@@ -17,6 +17,16 @@ public sealed class OtpSettings
 
     public int MaxCodesPerHour { get; set; } = 5;
 
+    /// <summary>Codes per destination and purpose in 24 hours: caps how many codes an attacker can make the system issue.</summary>
+    public int MaxCodesPerDay { get; set; } = 10;
+
+    /// <summary>
+    /// Wrong guesses per account and purpose in 24 hours, across all its codes. When reached, every further guess is
+    /// refused with the same "invalid code" answer (even a right one) until the window moves: without this, 5 codes an
+    /// hour × 5 guesses each gave an attacker ~600 guesses a day against a 6-digit code.
+    /// </summary>
+    public int MaxFailedVerificationsPerDay { get; set; } = 10;
+
     /// <summary>Last SMS line "@domain #code" lets Android/iOS/Chrome fill the code in automatically (WebOTP).</summary>
     public string WebOtpDomain { get; set; } = "souqsharm.com";
 

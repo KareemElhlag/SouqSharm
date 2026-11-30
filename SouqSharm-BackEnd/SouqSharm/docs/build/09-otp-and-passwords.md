@@ -30,7 +30,8 @@
 | رمز واحد شغال | لما يطلع رمز جديد، اللي قبله بيتلغي |
 | المحاولات | 5 محاولات غلط والرمز بيموت (`ID.Otp.TooManyAttempts`)، وبعد كده لازم رمز جديد |
 | محاولات في نفس اللحظة | فيه Concurrency token على `failed_attempts` و `consumed_at`، فالتخمين المتوازي ميعديش الحد |
-| إعادة الإرسال | 60 ثانية بين كل رمز ورمز لنفس العنوان (`ID.Otp.TooSoon {seconds}`)، وأقصى 5 في الساعة (`ID.Otp.LimitReached`) |
+| إعادة الإرسال | 60 ثانية بين كل رمز ورمز لنفس العنوان (`ID.Otp.TooSoon {seconds}`)، وأقصى 5 في الساعة و **10 في اليوم** لنفس العنوان والغرض (`ID.Otp.LimitReached`؛ في الـ Forgot الرد بيفضل 202) |
+| ميزانية التخمين | أقصى **10 محاولات غلط في 24 ساعة** لكل حساب وغرض (على كل الرموز). بعدها أي رمز، حتى الصح، بياخد نفس الرد `ID.Otp.Invalid`. قبل كده كان المهاجم يقدر ~600 تخمين في اليوم |
 | الأخطاء | رمز غلط أو منتهي أو مستخدم أو مش موجود ← نفس الرد: `ID.Otp.Invalid` |
 
 ## استرجاع الباسورد
@@ -82,7 +83,7 @@ sequenceDiagram
 
 ```json
 "Identity": { "Otp": { "CodeLength": 6, "LifetimeMinutes": 10, "MaxAttempts": 5, "ResendCooldownSeconds": 60,
-                        "MaxCodesPerHour": 5, "WebOtpDomain": "souqsharm.com", "Pepper": "<base64 ≥ 32 bytes من الـ Secrets>" } },
+                        "MaxCodesPerHour": 5, "MaxCodesPerDay": 10, "MaxFailedVerificationsPerDay": 10, "WebOtpDomain": "souqsharm.com", "Pepper": "<base64 ≥ 32 bytes من الـ Secrets>" } },
 "Notifications": { "UseDevelopmentSenders": false,
                    "Smtp": { "Host": "smtp.example.com", "Port": 587, "EnableSsl": true, "UserName": "…", "Password": "<secret>",
                              "FromAddress": "no-reply@souqsharm.com", "FromName": "SouqSharm" } }

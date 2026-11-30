@@ -10,6 +10,26 @@ public sealed class PlatformOptions
     public RateLimitSettings RateLimiting { get; set; } = new();
 
     public CompressionSettings Compression { get; set; } = new();
+
+    public ForwardedHeadersSettings ForwardedHeaders { get; set; } = new();
+}
+
+/// <summary>
+/// Reverse proxy / load balancer in front of the API. Only the listed proxies are trusted to set X-Forwarded-For and
+/// X-Forwarded-Proto; everyone else's headers are ignored. Without this, behind a proxy every client has the proxy's IP:
+/// the per-client rate limits become one shared bucket and session devices record the wrong address.
+/// Loopback is always trusted (a proxy on the same machine).
+/// </summary>
+public sealed class ForwardedHeadersSettings
+{
+    /// <summary>Exact proxy IPs, e.g. "10.0.0.5".</summary>
+    public string[] KnownProxies { get; set; } = [];
+
+    /// <summary>Proxy networks in CIDR form, e.g. "10.0.0.0/8" (container or cloud load-balancer subnets).</summary>
+    public string[] KnownNetworks { get; set; } = [];
+
+    /// <summary>How many proxy hops to unwrap from X-Forwarded-For.</summary>
+    public int ForwardLimit { get; set; } = 1;
 }
 
 public sealed class CorsSettings
@@ -21,7 +41,7 @@ public sealed class CorsSettings
 /// <summary>All values must be &gt; 0 (validated at startup).</summary>
 public sealed class RateLimitSettings
 {
-    /// <summary>Requests per client per window for every endpoint.</summary>
+    /// <summary>Requests per client per window for every endpoint (client = signed-in user, otherwise the IP).</summary>
     public int PermitLimit { get; set; } = 100;
 
     public int WindowSeconds { get; set; } = 60;

@@ -1,6 +1,6 @@
 {
   "module": "SharedKernel",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "prefixes": [
     "GEN",
     "SK",
@@ -133,6 +133,15 @@
         "en": "One or more languages are not supported.",
         "ar": "لغة واحدة أو أكثر غير مدعومة.",
         "ru": "Один или несколько языков не поддерживаются."
+      }
+    },
+    "GEN.Conflict": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This data was changed by another request. Reload and try again.",
+        "ar": "تم تعديل هذه البيانات بواسطة طلب آخر. أعد التحميل وحاول مرة أخرى.",
+        "ru": "Эти данные изменил другой запрос. Обновите и повторите попытку."
       }
     },
     "GEN.TooManyRequests": {

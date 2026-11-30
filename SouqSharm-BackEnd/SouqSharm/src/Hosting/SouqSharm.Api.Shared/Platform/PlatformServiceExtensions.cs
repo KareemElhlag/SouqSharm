@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.Net;
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpLogging;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.ResponseCompression;
@@ -33,6 +36,11 @@ public static class PlatformServiceExtensions
             .Validate(
                 options => options.RateLimiting is { PermitLimit: > 0, WindowSeconds: > 0, StrictPermitLimit: > 0, StrictWindowSeconds: > 0, RegistrationPermitLimit: > 0, RegistrationWindowSeconds: > 0 },
                 "Platform:RateLimiting limits and windows must be greater than zero.")
+            .Validate(
+                options => options.ForwardedHeaders.ForwardLimit > 0
+                    && options.ForwardedHeaders.KnownProxies.All(proxy => IPAddress.TryParse(proxy, out _))
+                    && options.ForwardedHeaders.KnownNetworks.All(network => System.Net.IPNetwork.TryParse(network, out _)),
+                "Platform:ForwardedHeaders: ForwardLimit must be > 0, KnownProxies must be IP addresses and KnownNetworks CIDR ranges (e.g. 10.0.0.0/8).")
             .ValidateOnStart();
 
         services.TryAddSingleton(TimeProvider.System);
@@ -48,8 +56,28 @@ public static class PlatformServiceExtensions
             options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 
         // Authentication schemes are added by the Identity module; authorization policies by any module.
+        // Fail closed: an endpoint without [Authorize] or [AllowAnonymous] requires a signed-in user.
         services.AddAuthentication();
-        services.AddAuthorization();
+        services.AddAuthorization(options =>
+            options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+        // Client IP and scheme from trusted proxies only (Platform:ForwardedHeaders).
+        services.AddOptions<ForwardedHeadersOptions>()
+            .Configure<IOptions<PlatformOptions>>((forwarded, platform) =>
+            {
+                var settings = platform.Value.ForwardedHeaders;
+                forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                forwarded.ForwardLimit = settings.ForwardLimit;
+                foreach (var proxy in settings.KnownProxies)
+                {
+                    forwarded.KnownProxies.Add(IPAddress.Parse(proxy));
+                }
+
+                foreach (var network in settings.KnownNetworks)
+                {
+                    forwarded.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+                }
+            });
 
         // Who is calling (from the access token claims). Anonymous requests get an empty user.
         services.AddHttpContextAccessor();
@@ -152,7 +180,12 @@ public static class PlatformServiceExtensions
         return builder;
     }
 
-    /// <summary>Partition key per client. Uses the IP until authentication exists; then the user id should win.</summary>
+    /// <summary>
+    /// Partition key per client: the signed-in user (one person on a shared network does not use up everyone's budget),
+    /// otherwise the IP (already corrected by the forwarded headers of trusted proxies).
+    /// </summary>
     private static string ClientKey(HttpContext context) =>
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        context.User.FindFirst(SouqClaimTypes.Subject)?.Value is { Length: > 0 } subject
+            ? "user:" + subject
+            : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
 }

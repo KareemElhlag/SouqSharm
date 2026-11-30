@@ -39,7 +39,8 @@ public sealed class OtpService(
             }
         }
 
-        if (await codes.CountIssuedSinceAsync(destination, purpose, now.AddHours(-1), cancellationToken).ConfigureAwait(false) >= settings.MaxCodesPerHour)
+        if (await codes.CountIssuedSinceAsync(destination, purpose, now.AddHours(-1), cancellationToken).ConfigureAwait(false) >= settings.MaxCodesPerHour
+            || await codes.CountIssuedSinceAsync(destination, purpose, now.AddDays(-1), cancellationToken).ConfigureAwait(false) >= settings.MaxCodesPerDay)
         {
             return OtpErrors.LimitReached;
         }
@@ -81,6 +82,13 @@ public sealed class OtpService(
         }
 
         var now = clock.UtcNow;
+
+        // Guess budget per account (all codes of this purpose in 24 h). Same answer as a wrong code: no hint either way.
+        if (await codes.CountFailedAttemptsSinceAsync(user.Id, purpose, now.AddDays(-1), cancellationToken).ConfigureAwait(false) >= settings.MaxFailedVerificationsPerDay)
+        {
+            return OtpErrors.Invalid;
+        }
+
         var current = await codes.GetLatestUsableAsync(user.Id, purpose, now, cancellationToken).ConfigureAwait(false);
         if (current is null)
         {

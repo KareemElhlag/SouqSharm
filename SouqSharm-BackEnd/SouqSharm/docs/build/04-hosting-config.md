@@ -37,6 +37,7 @@
 
 - `appsettings.json` — الافتراضي.
 - `appsettings.Development.json` — Logging أعلى.
+- **ورا Reverse proxy / Load balancer:** حط عنوان البروكسي في `Platform:ForwardedHeaders` (`KnownProxies` عناوين IP، أو `KnownNetworks` بصيغة CIDR زي `10.0.0.0/8`، و `ForwardLimit`). الـ API بيصدّق `X-Forwarded-For/Proto` من البروكسيات دي بس (والـ loopback دايماً). من غيرها كل العملاء هيبانوا IP واحد (حدود الـ Rate limit تبقى مشتركة)، ولو البروكسي بيقفل الـ TLS ممكن يحصل لف في الـ HTTPS redirection. القيم الغلط بتوقف التشغيل.
 - الأسرار (Connection strings، مفاتيح المزودين) **ممنوع** تتكتب في الملفات دي: استخدم `dotnet user-secrets` محلياً، و Environment Variables / Secret Store في السيرفر.
 
 ## معالجة الأخطاء
@@ -46,7 +47,7 @@
 | الملف | الدور |
 |---|---|
 | `ErrorHandlingExtensions.cs` | `AddErrorHandling()`: يقرا كل `*.errors.json` من فولدر التطبيق، ويتحقق منها (**الـ Api يرفض يشتغل لو الكتالوج فيه مخالفة**)، ويسجل الخدمات. `UseErrorHandling()`: أول Middleware — Exception handler + ردود 401/403/404 الموحدة. |
-| `GlobalExceptionHandler.cs` | يمسك أي Exception: يسجل التفاصيل في الـ Log بالـ traceId، ويرجع `GEN.Unexpected` (500). `BadHttpRequestException` (400) ← `GEN.Validation`. لو العميل قفل الطلب: Log بس من غير رد. |
+| `GlobalExceptionHandler.cs` | يمسك أي Exception: يسجل التفاصيل في الـ Log بالـ traceId، ويرجع `GEN.Unexpected` (500). `BadHttpRequestException` (400) ← `GEN.Validation`. `ConcurrencyConflictException` ← `GEN.Conflict` (409: طلب تاني حفظ نفس البيانات الأول، العميل يحدّث ويحاول تاني). لو العميل قفل الطلب: Log بس من غير رد. |
 | `ErrorResponseFactory.cs` | المكان الوحيد اللي بيحوّل `Error` لرد HTTP: النوع والـ Status والرسالة من الكتالوج. مفتاح مش موجود في الكتالوج ← Log + `GEN.Unexpected`. `GetTraceId` بيضمن إن الـ traceId في الرد هو نفسه اللي في الـ Log. |
 | `ErrorLanguageResolver.cs` | لغة الرسالة: لغة المستخدم المسجل ← `Accept-Language` ← English. |
 | `ErrorResponse.cs` | شكل الرد: `status, code, title, message, traceId, timestamp, errors?`. |

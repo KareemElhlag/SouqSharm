@@ -26,6 +26,12 @@ internal sealed class OneTimeCodeRepository(IdentityDbContext context) : IOneTim
         context.OneTimeCodes.AsNoTracking()
             .CountAsync(c => c.Destination == destination && c.Purpose == purpose && c.CreatedAtUtc >= since, cancellationToken);
 
+    public async Task<int> CountFailedAttemptsSinceAsync(UserId userId, OtpPurpose purpose, DateTimeOffset since, CancellationToken cancellationToken = default) =>
+        await context.OneTimeCodes.AsNoTracking()
+            .Where(c => c.UserId == userId && c.Purpose == purpose && c.CreatedAtUtc >= since)
+            .SumAsync(c => c.FailedAttempts, cancellationToken)
+            .ConfigureAwait(false);
+
     public void Add(OneTimeCode code)
     {
         ArgumentNullException.ThrowIfNull(code);

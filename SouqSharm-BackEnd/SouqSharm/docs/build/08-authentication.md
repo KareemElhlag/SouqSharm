@@ -59,6 +59,7 @@ sequenceDiagram
 1. `identifier` فيه `@` يبقى إيميل، وغير كده رقم موبايل (أي صيغة، والافتراضي مصر).
 2. حساب مش موجود **أو** باسورد غلط: نفس الرد `401 ID.User.InvalidCredentials` وفي نفس الوقت تقريباً (فيه Hash وهمي).
 3. حساب مقفول: `403 ID.User.LockedOut` **قبل** ما الباسورد يتراجع. القفل بيحصل بعد 5 محاولات غلط ولمدة 15 دقيقة.
+   العداد محمي من الطلبات المتوازية: جدول `users` عليه row version (`xmin`)، و `FailedLogins` لو الحفظ خسر السباق بيعمل `ReloadAsync` ويعدّ المحاولة فوق القيمة الجديدة (لحد 5 مرات، وبعدها `409 GEN.Conflict`).
 4. موقوف أو مقفول نهائي: بيبان بس بعد باسورد صح.
 5. لو الـ Hash قديم بيتحدث (`UpgradePasswordHash`) من غير ما الـ SecurityStamp يتغير.
 
@@ -76,6 +77,8 @@ sequenceDiagram
 - **الفرونت:** `fetch(url, { credentials: "include", headers: { "X-CSRF-Token": readCookie("__Host-ss_csrf") } })`. الفرونت والـ API لازم يبقوا same-site (مثلاً `app.souqsharm.com` و `api.souqsharm.com`) والـ Origin لازم يكون متسجل في `Platform:Cors:AllowedOrigins` (الـ CORS بقى بيسمح بالـ Credentials).
 
 ## Policies و ICurrentUser
+- **Fail-closed:** فيه `FallbackPolicy` = مستخدم داخل. أي Endpoint من غير `[Authorize]` أو `[AllowAnonymous]` بيطلب تسجيل دخول، والاختبار المعماري `ControllerSecurityTests` بيتأكد إن كل Action كاتب واحدة منهم صراحة. الـ Health و الجذر `/` و OpenAPI (Development) و الـ Diagnostics مفتوحين صراحة. طلب مجهول لمسار مش موجود بيرجع 401 (مايبانش إيه المسارات الموجودة)، والمستخدم الداخل بياخد 404.
+- **Rate limiting:** المستخدم الداخل له حصته (`user:<sub>`)، والمجهول بالـ IP (اللي بييجي صح من البروكسي الموثوق، شوف `04-hosting-config.md`).
 - `[Authorize(Policy = AuthPolicies.Individual)]` و `AuthPolicies.Store` و `AuthPolicies.Verified` (لأي حاجة فيها فلوس).
 - `ICurrentUser` (UserId و PreferredLanguage) و `ICurrentBusiness` (الاستور = الحساب) بيقروا من الـ Claims (`ClaimsCurrentUser` في Api.Shared). رسايل الأخطاء بتطلع بلغة المستخدم المسجل.
 

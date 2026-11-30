@@ -1,0 +1,58 @@
+{
+  "skill_version": "2.5.0",
+  "onboarded_at": "2026-11-30 15:10:17",
+  "answers": {
+    "kind": "Full-stack / mixed",
+    "architecture": "Modular monolith",
+    "isolation": "Per user id and store id (normal accounts, no tenants)",
+    "money": "Planned",
+    "docs_home": "SouqSharm-BackEnd/SouqSharm/docs",
+    "git_flow": "Gitflow",
+    "git_authority": "Commit and push",
+    "test_gate": "Focused then full",
+    "language": "Egyptian Arabic",
+    "protected_paths": [
+      "**/Migrations/**",
+      ".github/workflows/**",
+      "azure-pipelines.yml",
+      ".gitlab-ci.yml",
+      "**/appsettings*.json",
+      "**/.env",
+      "**/*.env",
+      "Directory.*.props",
+      "global.json",
+      "*.slnx",
+      "*.sln"
+    ],
+    "security_review": "Auth, money, personal data",
+    "strictness": "strict",
+    "protected_paths_labels": [
+      "Migrations",
+      "CI/CD files",
+      "Config & secrets",
+      "Solution & package props"
+    ]
+  },
+  "detected": {
+    "stacks": [
+      "dotnet"
+    ],
+    "solution": "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "modules": [
+      "Identity"
+    ],
+    "style_guess": "modular-monolith",
+    "ci": [],
+    "flags": {
+      "docker_compose": true,
+      "editorconfig": true,
+      "global_json": true,
+      "central_packages": true,
+      "treat_warnings_as_errors": false,
+      "copilot_instructions": false,
+      "has_tests": true
+    },
+    "git_remote": "https://github.com/KareemElhlag/SouqSharm.git",
+    "changelog": "SouqSharm-BackEnd/SouqSharm/docs/build/build-log.md"
+  }
+}
