@@ -19,7 +19,7 @@
 | الإطار | .NET 11 / C# 15 | ADR-0002 |
 | الأخطاء | Result + Error Catalog | ADR-0003 |
 | الـ Validation | FluentValidation 12 | مفاتيح الكتالوج عن طريق `WithErrorCode` |
-| الوقت | `IClock` (`UtcNow` و `TodayUtc`) في الـ Handlers والخدمات | فوق `TimeProvider`، فلما نغيّر `TimeProvider` في الاختبارات بيتغير الاتنين. ممنوع `DateTime.Now` و `DateTimeOffset.UtcNow` مباشرة |
+| الوقت | `IClock` (`UtcNow` و `TodayUtc`) في الـ Handlers والخدمات | فوق `TimeProvider`، فلما نغيّر `TimeProvider` في الاختبارات بيتغير الاتنين. ممنوع `DateTime.Now/UtcNow/Today` و `DateTimeOffset.Now/UtcNow` و حقن `TimeProvider` مباشرة (يتفحص بـ `kmg.py verify`) |
 | الـ IDs | Guid v7 + Strongly Typed | مش بنعمل `IIdGenerator` |
 | التتبع | W3C traceId (`Activity`) + `X-Trace-Id` | مش بنعمل `ICorrelationContext` |
 | الكاش | `HybridCache` لما نحتاجه | مش بنعمل `ICacheService` |

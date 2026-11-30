@@ -12,7 +12,7 @@
 |---|---|
 | `Entity<TId>` | كيان بيتعرف بالـ Id. المساواة = نفس النوع + نفس الـ Id. فيه constructor فاضي protected لـ EF Core. |
 | `AggregateRoot<TId>` | جذر الـ Aggregate. هو اللي بيعمل `Raise` للـ Domain Events، وهو بس اللي يتحمّل/يتحفظ من Repository. |
-| `IDomainEvent` / `DomainEvent` | حدث داخل الدومين. `EventId` من نوع Guid v7 (مرتب زمنياً)، والوقت **بيتبعت من بره** (من `TimeProvider`) عشان الاختبار. |
+| `IDomainEvent` / `DomainEvent` | حدث داخل الدومين. `EventId` من نوع Guid v7 (مرتب زمنياً)، والوقت **بيتبعت من بره** (من `IClock`) عشان الاختبار. |
 | `IHasDomainEvents` | تستخدمه الـ Infrastructure لتجميع الأحداث بعد الحفظ (وبعدين Outbox). |
 | `ValueObject` | قيمة تتقارن بمكوناتها. للحالات البسيطة استخدم `sealed record`. |
 | `IStronglyTypedId<T>` | للـ IDs المميزة، مثلاً `BusinessId` بدل `Guid`. |
@@ -67,7 +67,7 @@ public Result<Money> Add(Money other)
 | `ICurrentBusiness` | الشركة اللي الطلب شغال باسمها (المستخدم ممكن يكون عضو في أكتر من شركة). |
 | `IDomainEventDispatcher` / `IDomainEventHandler<T>` | نشر الأحداث بعد الحفظ. التنفيذ في `SharedKernel.Infrastructure`. |
 | `IErrorCatalog` | قراءة كتالوجات الأخطاء (`All`، `TryGet`). التنفيذ `ErrorCatalog` في `Errors/`. |
-| الوقت | **نستخدم `TimeProvider` المدمج في .NET** بدل `IDateTimeProvider` مخصص. مسجل في Api كـ `TimeProvider.System`. |
+| الوقت | **الكل بيستخدم `IClock`** (`SharedKernel.Abstractions`)، وهو فوق `TimeProvider` المدمج في .NET (`SystemClock` هو الوحيد اللي بيلمسه، ومسجل كـ `TimeProvider.System`). ممنوع حقن `TimeProvider` أو استخدام `DateTime`/`DateTimeOffset` `Now/UtcNow/Today` في أي كود تاني: `kmg.py verify` بيفشل لو حصل. |
 
 ### `Primitives/`
 

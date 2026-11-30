@@ -70,7 +70,7 @@ sequenceDiagram
 | `AuditableInterceptor` | في الإضافة بيملا `CreatedAtUtc` و `CreatedBy`، وفي التعديل `ModifiedAtUtc` و `ModifiedBy`، وبيمنع تغيير الـ Created* | `IAuditable` بنفس الشرط |
 | `DomainEventsInterceptor` | بعد الـ Commit: يجمع الأحداث، ويمسحها، وينشرها | `AggregateRoot<TId>` |
 
-- الوقت جاي من `TimeProvider`، والمستخدم من `ICurrentUser` لو متسجل.
+- الوقت جاي من `IClock` (فوق `TimeProvider`، ومسجل مرة واحدة)، والمستخدم من `ICurrentUser` لو متسجل.
 - **`SaveChanges` العادية (sync) مرفوضة** لو فيه أحداث مستنية، لأن الـ handlers async.
 - **DbContext pooling مش مدعوم**، لأن الـ interceptors بتعيش جوه الـ scope.
 

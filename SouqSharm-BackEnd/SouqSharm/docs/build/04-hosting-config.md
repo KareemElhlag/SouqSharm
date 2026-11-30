@@ -13,7 +13,7 @@
 | `AddErrorHandling` + `UseErrorHandling` | مركز الأخطاء: تحميل الكتالوجات، الـ Global Exception Handler، و 401/403/404 — راجع القسم اللي تحت. |
 | `AddOpenApi` / `MapOpenApi` | مستند OpenAPI على `/openapi/v1.json` (في Development بس). |
 | `AddHealthChecks` / `MapHealthChecks("/health")` | فحص الحالة للمراقبة والـ Load Balancer. |
-| `TimeProvider.System` | الساعة الموحدة لكل الموديولز. |
+| `TimeProvider.System` ← `IClock` | الساعة الموحدة لكل الموديولز. الكود بيحقن `IClock` بس. |
 
 ### الـ Endpoints
 

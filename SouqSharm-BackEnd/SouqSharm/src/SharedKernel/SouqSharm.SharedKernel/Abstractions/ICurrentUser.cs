@@ -4,7 +4,7 @@ namespace SouqSharm.SharedKernel.Abstractions;
 
 /// <summary>
 /// The caller of the current request. Implemented in Hosting from the auth token.
-/// For time, inject <see cref="TimeProvider"/> (built into .NET) instead of a custom clock.
+/// For time, inject <see cref="IClock"/>: it is the only allowed source of "now".
 /// </summary>
 public interface ICurrentUser
 {

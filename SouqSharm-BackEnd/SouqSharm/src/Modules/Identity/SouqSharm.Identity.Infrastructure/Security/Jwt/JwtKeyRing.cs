@@ -40,7 +40,7 @@ public sealed class JwtKeyRing : IDisposable
             }
 
             var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            ring.Add($"dev-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}", ecdsa, active: true);
+            ring.Add($"dev-{Guid.NewGuid():N}", ecdsa, active: true);
             return ring;
         }
 

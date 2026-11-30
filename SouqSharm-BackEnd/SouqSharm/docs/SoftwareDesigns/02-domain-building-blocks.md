@@ -40,7 +40,7 @@ public sealed class Product : AggregateRoot<ProductId>, IAuditable, ISoftDeletab
 | Constructor private، والإنشاء عن طريق `Create` بيرجّع `Result` | محدش يقدر يعمل كيان في حالة غلط |
 | Setters private، والتغيير عن طريق دوال بأسماء Business | الحالة بتتغير بس من خلال قواعد الدومين |
 | Strongly Typed IDs بـ Guid v7 | مينفعش تبعت `UserId` مكان `ProductId`، والـ v7 مرتبة زمنياً فالـ Index بيبقى أسرع |
-| الوقت بييجي parameter (من `TimeProvider`) | الاختبارات بتبقى ثابتة |
+| الوقت بييجي parameter (من `IClock`) | الاختبارات بتبقى ثابتة |
 
 ## Value Objects
 
@@ -75,4 +75,4 @@ internal sealed class NotifyFollowersOnProductCreated(INotificationService notif
 | `IUnitOfWork` | الـ DbContext بتاع الموديول |
 | `IDomainEventDispatcher` | `SharedKernel.Infrastructure` |
 | `IErrorCatalog` | `ErrorCatalog` |
-| الوقت | `TimeProvider` (جاي مع .NET) |
+| الوقت | `IClock` (فوق `TimeProvider` اللي جاي مع .NET) |

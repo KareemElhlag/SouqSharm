@@ -2,7 +2,7 @@ namespace SouqSharm.SharedKernel.Domain;
 
 /// <summary>
 /// Convenience base record for domain events.
-/// The time is passed in (from <see cref="TimeProvider"/>) so events stay testable.
+/// The time is passed in (from <see cref="SouqSharm.SharedKernel.Abstractions.IClock"/>) so events stay testable.
 /// </summary>
 public abstract record DomainEvent : IDomainEvent
 {

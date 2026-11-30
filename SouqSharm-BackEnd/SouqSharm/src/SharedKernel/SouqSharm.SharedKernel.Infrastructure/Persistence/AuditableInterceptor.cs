@@ -11,7 +11,7 @@ namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
 /// (Created* is protected from being overwritten). The user comes from <see cref="ICurrentUser"/> when registered.
 /// Entities must expose these properties with a (private) setter so EF Core maps them.
 /// </summary>
-public sealed class AuditableInterceptor(TimeProvider timeProvider, IServiceProvider services) : SaveChangesInterceptor
+public sealed class AuditableInterceptor(IClock clock, IServiceProvider services) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -37,7 +37,7 @@ public sealed class AuditableInterceptor(TimeProvider timeProvider, IServiceProv
             return;
         }
 
-        var now = timeProvider.GetUtcNow();
+        var now = clock.UtcNow;
         var userId = services.GetService<ICurrentUser>()?.UserId;
 
         foreach (var entry in context.ChangeTracker.Entries<IAuditable>())

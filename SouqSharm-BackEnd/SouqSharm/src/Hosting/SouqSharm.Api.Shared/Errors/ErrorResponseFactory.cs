@@ -11,7 +11,7 @@ namespace SouqSharm.Api.Shared.Errors;
 /// </summary>
 public sealed partial class ErrorResponseFactory(
     IErrorCatalog catalog,
-    TimeProvider timeProvider,
+    IClock clock,
     ILogger<ErrorResponseFactory> logger)
 {
     private const string ContentType = "application/problem+json";
@@ -45,7 +45,7 @@ public sealed partial class ErrorResponseFactory(
             definition.Type.ToString(),
             definition.FormatMessage(language, error.Parameters),
             RequestTrace.GetTraceId(context),
-            timeProvider.GetUtcNow(),
+            clock.UtcNow,
             fields);
     }
 

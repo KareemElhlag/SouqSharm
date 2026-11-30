@@ -16,7 +16,7 @@
 1. **كل قاعدة Business لها اختبار.** أي `Error` جديد له اختبار يثبت إنه بيطلع.
 2. **اسم الاختبار يوصف السلوك:** `Method_Condition_ExpectedResult` (مثال: `Add_DifferentCurrencies_Fails`).
 3. **ترتيب Arrange / Act / Assert** بسطر فاضي بينهم.
-4. **لا وقت حقيقي:** استخدم تاريخ ثابت أو `FakeTimeProvider`، مش `DateTime.Now`.
+4. **لا وقت حقيقي:** استخدم تاريخ ثابت أو `FakeTimeProvider` (اللي بيحرّك `IClock` معاه)، مش `DateTime.Now`.
 5. **التحقق من `Error.Code`** وليس من نص الرسالة.
 6. الاختبارات تشتغل في الـ CI قبل أي Merge (لما الـ CI يتعمل).
 

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
@@ -9,7 +10,7 @@ namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
 /// Must run before <see cref="AuditableInterceptor"/> so the update is audited.
 /// Pair with <see cref="ModelBuilderExtensions.ApplySoftDeleteQueryFilters"/> to hide deleted rows.
 /// </summary>
-public sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChangesInterceptor
+public sealed class SoftDeleteInterceptor(IClock clock) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
@@ -35,7 +36,7 @@ public sealed class SoftDeleteInterceptor(TimeProvider timeProvider) : SaveChang
             return;
         }
 
-        var now = timeProvider.GetUtcNow();
+        var now = clock.UtcNow;
         var deleted = context.ChangeTracker.Entries<ISoftDeletable>()
             .Where(entry => entry.State == EntityState.Deleted)
             .ToList();
