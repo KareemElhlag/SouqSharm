@@ -1,0 +1,27 @@
+{
+  "module": "NotificationCenter",
+  "version": "1.0.0",
+  "prefixes": [
+    "NTF"
+  ],
+  "errors": {
+    "NTF.Notification.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Notification not found.",
+        "ar": "الإشعار غير موجود.",
+        "ru": "Уведомление не найдено."
+      }
+    },
+    "NTF.Recipient.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The recipient of the notification was not found.",
+        "ar": "مستلم الإشعار غير موجود.",
+        "ru": "Получатель уведомления не найден."
+      }
+    }
+  }
+}

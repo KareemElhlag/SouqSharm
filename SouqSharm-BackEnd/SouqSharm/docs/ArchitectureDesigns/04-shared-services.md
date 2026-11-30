@@ -32,7 +32,9 @@ flowchart LR
 | `IFileStorage` | ✅ العقد | التنفيذ الأول هيبقى `local`. في قاعدة البيانات بيتحفظ `StoredFile.Key`، مش المسار ولا الـ URL |
 | `INotificationService` | ✅ العقد | ده **الوحيد** اللي الموديولز بتكلمه. بيختار القالب واللغة والقنوات |
 | `IEmailSender` / `ISmsSender` / `IWhatsAppSender` | ✅ العقود · ✅ `log` (Dev) و `smtp` | قنوات جوه Notifications. الـ WhatsApp بالقوالب المعتمدة مسبقاً. مزود SMS للإنتاج لسه محتاج قرار |
-| `IOutgoingMessageQueue` | ✅ `SharedServices.Notifications` | Queue في الخلفية + Dispatcher بيحاول تاني. الموديولز بتحط الرسالة وترجع على طول ([09](../build/09-otp-and-passwords.md)) |
+| `IOutgoingMessageQueue` | ✅ `NotificationCenter` (Outbox دائم) | الرسالة بتتحفظ في PostgreSQL والـ Dispatcher بيبعتها ويعيد ويسجل التسليم ([10](../build/10-notifications.md)) |
+| `INotificationService` | ✅ `NotificationCenter` | قوالب بالتلات لغات ← In-App + Email. الموديولز بتنادي العقد بس ([10](../build/10-notifications.md)، ADR-0010) |
+| `INotificationRecipientDirectory` | ✅ Identity | الإيميل والموبايل واللغة للمحرك، من غير ما المحرك يعتمد على Identity |
 | `IPaymentGateway` | ✅ العقد | Hosted checkout، وبيانات الكارت مبتعديش على سيرفراتنا. الـ `Reference` بيتستخدم كـ idempotency key |
 | `IMapsProvider` | ✅ العقد | Geocoding + Route |
 | `IDocumentGenerator` | ✅ العقد | PDF أو Excel أو CSV من قالب بلغة معينة |

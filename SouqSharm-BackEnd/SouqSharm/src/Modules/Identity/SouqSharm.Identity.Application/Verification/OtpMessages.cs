@@ -46,22 +46,6 @@ internal static class OtpMessages
         return new SmsMessage(to, $"{text}\n\n@{webOtpDomain} #{code}");
     }
 
-    public static EmailMessage PasswordChanged(LanguageCode language, string to, DateTimeOffset at)
-    {
-        var time = at.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-        var (subject, line) = language switch
-        {
-            LanguageCode.Arabic => ("تم تغيير كلمة مرور حسابك في سوق شرم",
-                $"تم تغيير كلمة المرور في {time} بتوقيت UTC. إذا لم تكن أنت، أعد تعيين كلمة المرور فوراً وتواصل مع الدعم."),
-            LanguageCode.Russian => ("Пароль SouqSharm изменён",
-                $"Ваш пароль был изменён {time} UTC. Если это были не вы, немедленно сбросьте пароль и обратитесь в поддержку."),
-            _ => ("Your SouqSharm password was changed",
-                $"Your password was changed on {time} UTC. If this wasn't you, reset your password now and contact support."),
-        };
-
-        return new EmailMessage(to, subject, Html(language, subject, line, code: null), line);
-    }
-
     private static string Html(LanguageCode language, string title, string line, string? code)
     {
         var direction = language == LanguageCode.Arabic ? "rtl" : "ltr";

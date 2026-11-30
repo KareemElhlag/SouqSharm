@@ -1,0 +1,66 @@
+using System.Text.Json;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
+using SouqSharm.SharedServices.NotificationCenter.Application.Abstractions;
+using SouqSharm.SharedServices.NotificationCenter.Application.Templates;
+using SouqSharm.SharedServices.NotificationCenter.Domain.Errors;
+using SouqSharm.SharedServices.NotificationCenter.Domain.Notifications;
+using SouqSharm.SharedServices.NotificationCenter.Domain.Outbox;
+
+namespace SouqSharm.SharedServices.NotificationCenter.Application.Sending;
+
+/// <summary>
+/// The one entry point modules use: template + recipient + parameters → in-app notification and/or outbox messages,
+/// saved together. Unknown templates and missing parameters are programming errors (exceptions); an unknown recipient is
+/// a <see cref="NotificationCenterErrors.RecipientNotFound"/> failure.
+/// </summary>
+public sealed class NotificationService(
+    TemplateCatalog templates,
+    INotificationRecipientDirectory recipients,
+    INotificationRepository notifications,
+    IOutboxRepository outbox,
+    INotificationCenterUnitOfWork unitOfWork,
+    IOutboxSignal signal,
+    IClock clock) : INotificationService
+{
+    public async Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!templates.TryGet(request.TemplateKey, out var template))
+        {
+            throw new InvalidOperationException($"Unknown notification template {request.TemplateKey}.");
+        }
+
+        var recipient = await recipients.FindAsync(request.RecipientUserId, cancellationToken).ConfigureAwait(false);
+        if (recipient is null)
+        {
+            return NotificationCenterErrors.RecipientNotFound;
+        }
+
+        var message = TemplateCatalog.Render(template, recipient.Language, request.Parameters);
+        var channels = request.Channels is null ? template.Channels : template.Channels.Intersect(request.Channels).ToArray();
+        var now = clock.UtcNow;
+        var queued = false;
+
+        if (channels.Contains(NotificationChannel.InApp))
+        {
+            notifications.Add(Notification.Create(recipient.UserId, template.Key, message.Title, message.Body, data: null, now));
+        }
+
+        if (channels.Contains(NotificationChannel.Email) && !string.IsNullOrWhiteSpace(recipient.Email))
+        {
+            var email = new EmailMessage(recipient.Email, message.Title, EmailLayout.Html(recipient.Language, message.Title, message.Body), message.Body);
+            outbox.Add(OutboxMessage.Create(DeliveryChannel.Email, recipient.Email, JsonSerializer.Serialize(email), now, templateKey: template.Key));
+            queued = true;
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        if (queued)
+        {
+            signal.Notify();
+        }
+
+        return Result.Success();
+    }
+}

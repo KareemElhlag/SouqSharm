@@ -66,7 +66,8 @@ sequenceDiagram
 ## الرسايل
 - النصوص بلغة المستخدم (ar/en/ru)، والإيميل HTML بالاتجاه الصح (RTL للعربي) + نسخة Text.
 - (جاهز للمستقبل) قالب الـ SMS بالـ 3 لغات، وآخر سطر فيه `@souqsharm.com #123456` عشان الملء التلقائي (WebOTP). مش بيتبعت دلوقتي.
-- الإرسال **في الخلفية** (`IOutgoingMessageQueue` ← `OutgoingMessageDispatcher`، وبيحاول 3 مرات). الطلب مبيستناش الـ Provider ولا بيفشل بسببه، والوقت ثابت سواء اتبعتت رسالة أو لأ.
+- الإرسال **في الخلفية** من خلال الـ Outbox الدائم (`IOutgoingMessageQueue` ← `OutboxDispatcher`، [10](10-notifications.md)): الرسالة متعلّمة إنها سر (الكود بيتمسح من الجدول بعد الإرسال) ولها وقت انتهاء = مدة الكود. الطلب مبيستناش الـ Provider ولا بيفشل بسببه.
+- رسالة "تم تغيير كلمة المرور" بقت قالب `ID.Password.Changed` (In-App + Email) من خلال `INotificationService`.
 - الـ Logs مفيهاش نص الرسالة، والمستلم متخبي جزء منه (`mo***@example.com` و `+2010*****567`).
 
 ## الـ Providers (`SouqSharm.SharedServices.Notifications`)
@@ -77,7 +78,7 @@ sequenceDiagram
 | `Notifications:Smtp:Host` موجود | `smtp` للإيميل (أي SMTP: Microsoft 365 أو Google Workspace أو Amazon SES أو Mailgun) |
 | SMS | **اختياري دلوقتي** (تأكيد الموبايل مؤجل). لما نشغله: Class بتطبق `ISmsSender` + `AddProvider<ISmsSender, …>()` |
 
-**لو مفيش Provider للإيميل، التشغيل بيوقف** (`OutgoingMessageDispatcher.StartAsync`)، أحسن من إن الرموز تضيع من غير ما حد ياخد باله. ولو اتبعتت رسالة SMS ومفيش Provider، بتتسجل في الـ Log وتتشال.
+**لو مفيش Provider للإيميل، التشغيل بيوقف** (`OutboxDispatcher`)، أحسن من إن الرموز تضيع من غير ما حد ياخد باله. ولو اتبعتت رسالة SMS ومفيش Provider، بتفشل لحد ما تبقى `Dead` في الـ Outbox.
 
 ## الإعدادات
 

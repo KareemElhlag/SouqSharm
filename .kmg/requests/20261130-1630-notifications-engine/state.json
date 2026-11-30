@@ -1,0 +1,124 @@
+{
+  "id": "20261130-1630-notifications-engine",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-11-30 16:30:24",
+  "text": "محتاجين نعمل النوتيفيكيشنز في الشيرد (المرحلة الأولى: محرك إشعارات + In-App + نقل الإيميل لطابور دائم، القوالب ملفات مع الكود)",
+  "class": "MAJOR",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/*",
+    "SouqSharm-BackEnd/SouqSharm/tests/*",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "api",
+    "host",
+    "contracts"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "1bce219d9ae7b4cc",
+    "full": false
+  },
+  "plan": "plan.md (5957 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "71e0fa7be6785fae",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Docs-only changes after the Visual Studio run on feature/notifications-engine: Rebuild All 21/21, 0 errors 0 warnings; Test Explorer 349 passed 0 failed 0 skipped. dotnet format and vulnerable-package scan NOT run."
+    },
+    "at": "2026-11-30 20:48:15",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "Karim: موافق بس تحت src/SharedServices",
+      "at": "2026-11-30 20:05:59"
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the plan (موافق بس تحت src/SharedServices): new projects in SouqSharm.slnx and the Notifications:Outbox section in appsettings.json, no secrets",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [
+    "migrations warning now also lists NotificationCenterDbContext (C1), owner Karim, next request"
+  ],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-11-30 16:30:24"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-11-30 16:30:35"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-11-30 20:05:38"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-11-30 20:05:58"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-11-30 20:05:59"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-11-30 20:06:03"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-11-30 20:46:07"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-11-30 20:46:45"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-11-30 20:48:26"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-11-30 20:48:52"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-11-30 20:49:03"
+    }
+  ],
+  "trigger": "New shared engine with its own schema (notifications), background dispatcher, public endpoints and a contract other modules depend on",
+  "start_fingerprint": "1bce219d9ae7b4cc",
+  "start_head": "e0aff22475835ecafdf548562debd77d6a048daa",
+  "review": "review.md complete",
+  "security": "Endpoints [Authorize] + user from token, other users' notifications answer 404 (tested); one-time codes wiped from the outbox in every final state (tested); recipients masked in logs; email text HTML-encoded (tested); no endpoint creates notifications; engine has no dependency on Identity (architecture test).",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "NotificationCenter (4 projects under src/SharedServices): in-app center + durable outbox + file templates + daily clean-up; OTP and password-changed moved onto it; H3 closed",
+    "improved": "Delivery log per message, secrets wiped, SKIP LOCKED multi-instance safety, 38 new tests, architecture rules for the engine",
+    "remaining": "C1 migrations (now 2 DbContexts); Push/SMS/WhatsApp, user preferences, Data field, SignalR; cleanup job test; dotnet format + vulnerable-package scan not run"
+  }
+}

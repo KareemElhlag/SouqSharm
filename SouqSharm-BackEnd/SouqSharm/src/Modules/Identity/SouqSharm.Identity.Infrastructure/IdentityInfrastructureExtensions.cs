@@ -11,6 +11,7 @@ using SouqSharm.Identity.Infrastructure.Security.Jwt;
 using SouqSharm.Identity.Infrastructure.Sessions;
 using SouqSharm.Identity.Infrastructure.Verification;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedServices.Contracts.Notifications;
 
 namespace SouqSharm.Identity.Infrastructure;
 
@@ -77,6 +78,7 @@ public static class IdentityInfrastructureExtensions
     {
         services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IActivityTypeReader, ActivityTypeReader>();

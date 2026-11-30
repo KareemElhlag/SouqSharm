@@ -1,0 +1,77 @@
+# 10 — محرك الإشعارات (NotificationCenter)
+
+> القرار: [ADR-0010](adr/0010-notifications-engine.md). المرحلة الأولى: In-App + طابور دائم (Outbox) + قوالب ملفات. الطلب: `.kmg/requests/20261130-1630-notifications-engine`.
+
+## الفكرة
+أي موديول عايز يبلّغ مستخدم بيكلم عقد واحد مشترك، ومحدش بيكلم مزود الإيميل/SMS مباشرة:
+
+| العقد (`SharedServices.Contracts`) | امتى |
+|---|---|
+| `INotificationService.NotifyAsync(new NotificationRequest(userId, "ID.Password.Changed", params))` | أي إشعار ليه قالب: المحرك بيختار اللغة والقنوات ويحفظ |
+| `IOutgoingMessageQueue.QueueEmailAsync(message, new OutgoingMessageOptions(expiresAt, ContainsSecret: true))` | رسالة جاهزة (أكواد OTP): بتدخل الـ Outbox على طول |
+| `INotificationRecipientDirectory` | الموديول اللي بيملك الحسابات (Identity) بيقول الإيميل والموبايل واللغة |
+
+**استدعي المحرك بعد ما بياناتك تتحفظ** (زي `ChangePasswordHandler` بعد `SaveChangesAsync`): المحرك ليه DbContext خاص بيه.
+
+## المشاريع (`src/SharedServices/NotificationCenter`)
+| المشروع | فيه |
+|---|---|
+| `….NotificationCenter.Domain` | `Notification` (عنصر في مركز الإشعارات)، `OutboxMessage` (رسالة خارجة + سجل تسليمها)، الأخطاء `NTF.*` |
+| `….NotificationCenter.Application` | `NotificationService`، `OutboxMessageQueue`، `TemplateCatalog` + `EmailLayout`، أوامر واستعلامات المركز، `OutboxSettings` |
+| `….NotificationCenter.Infrastructure` | `NotificationCenterDbContext` (schema `notifications`)، المستودعات، `OutboxDispatcher`، `NotificationCleanup` |
+| `….NotificationCenter.Api` | `NotificationCenterModule` (`AddModule<NotificationCenterModule>()`)، `NotificationsController` |
+| `SharedServices.Notifications` (موجود) | المزودين بس: `smtp` و `log` (Development) |
+
+## مركز الإشعارات (In-App)
+كل الـ Endpoints `[Authorize]`، والمستخدم من التوكن بس:
+
+| Endpoint | الرد |
+|---|---|
+| `GET /api/notifications?unreadOnly=&page=&pageSize=` | `PagedList` (أحدث الأول، أقصى 50 في الصفحة): `id, type, title, body, data, createdAtUtc, readAtUtc` |
+| `GET /api/notifications/unread-count` | `{ "count": n }` |
+| `POST /api/notifications/{id}/read` | 204؛ إشعار حد تاني أو مش موجود ← `404 NTF.Notification.NotFound` |
+| `POST /api/notifications/read-all` | 204 |
+
+العنوان والنص بيتحفظوا مترجمين بلغة المستخدم وقت الإنشاء. العميل بيسأل عن العداد (مفيش SignalR في المرحلة دي).
+
+## الـ Outbox (طابور دائم + سجل تسليم)
+جدول `notifications.outbox_messages`: `channel, recipient, payload, status, attempts, next_attempt_at_utc, expires_at_utc, completed_at_utc, provider, last_error, template_key`.
+
+| الحالة | معناها |
+|---|---|
+| `Pending` | مستنية دورها (أو إعادة بعد فشل) |
+| `Sent` | اتبعتت (والمزود متسجل) |
+| `Dead` | فشلت `MaxAttempts` مرات (Log بمستوى Error) |
+| `Expired` | فات وقتها (كود OTP انتهى) فمبتتبعتش |
+
+- `OutboxDispatcher`: كل جولة بتحجز لحد 20 رسالة بـ `FOR UPDATE SKIP LOCKED` (لو فيه أكتر من نسخة من الـ API، محدش بيبعت نفس الرسالة مرتين)، وكل رسالة لوحدها. بيصحى على طول لما رسالة تتحفظ، أو كل ثانيتين.
+- الإعادة بعد 1، 5، 15، 60، 240 دقيقة، وبعدها `Dead`.
+- **الأسرار:** أي رسالة `ContainsSecret` (أكواد OTP) بيتمسح محتواها (`{}`) أول ما توصل لحالة نهائية.
+- التسليم **at-least-once**: لو السيرفر وقع بين الإرسال والحفظ ممكن الرسالة تتبعت مرتين (أحسن من إنها تضيع).
+- **لازم مزود إيميل:** من غيره التشغيل بيوقف. SMS اختياري (من غير مزود الرسالة بتفشل لحد ما تبقى `Dead`).
+- `NotificationCleanup` كل يوم: المقروء أقدم من 90 يوم، والـ Outbox النهائي أقدم من 30 يوم.
+
+## القوالب (`*.notifications.json`)
+كل موديول عنده ملف (Identity: `src/Modules/Identity/SouqSharm.Identity.Domain/Notifications/Identity.notifications.json`) بيتنسخ للـ output:
+```json
+{ "module": "Identity", "version": "1.0.0", "templates": {
+  "ID.Password.Changed": { "channels": [ "InApp", "Email" ],
+    "title": { "en": "…", "ar": "…", "ru": "…" },
+    "body":  { "en": "… {time} …", "ar": "… {time} …", "ru": "… {time} …" } } } }
+```
+بيتراجع وقت التشغيل، و**التشغيل بيوقف** لو: لغة ناقصة، أو `{متغير}` مختلف بين اللغات، أو قناة مش مدعومة، أو مفتاح متكرر. قالب مش موجود أو متغير ناقص وقت الإرسال = خطأ برمجة (Exception). الإيميل بيتبني من العنوان والنص في `EmailLayout` (RTL للعربي، وكل النص HTML-encoded). المفاتيح ثابتة في كود الموديول (`IdentityNotifications.PasswordChanged`).
+
+## الإعدادات
+```json
+"Notifications": { "Outbox": { "BatchSize": 20, "PollSeconds": 2, "MaxAttempts": 5, "RetryMinutes": [1, 5, 15, 60, 240],
+                               "ReadNotificationRetentionDays": 90, "CompletedMessageRetentionDays": 30 } }
+```
+أي قيمة صفر أو سالبة بتوقف التشغيل.
+
+## إضافة إشعار جديد
+1. مفتاح في كود الموديول (`XxxNotifications.Something`) + نص بالتلات لغات في `Xxx.notifications.json`.
+2. بعد حفظ البيانات: `await notifications.NotifyAsync(new NotificationRequest(userId, key, params), ct)`.
+3. اختبار يتأكد إن الإشعار وصل (زي `NotificationsApiTests`).
+
+## مؤجل
+Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، و SignalR، والأولويات والجدولة وتتبع التكلفة، واختبار لـ `NotificationCleanup`. الـ Migration مع C1.
