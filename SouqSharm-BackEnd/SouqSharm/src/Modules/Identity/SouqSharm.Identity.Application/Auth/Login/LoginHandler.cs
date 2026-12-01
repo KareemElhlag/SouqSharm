@@ -16,7 +16,6 @@ namespace SouqSharm.Identity.Application.Auth.Login;
 /// </summary>
 internal sealed class LoginHandler(
     AccountLookup accounts,
-    IUserRepository users,
     IIdentityUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     SessionIssuer sessionIssuer,
@@ -51,33 +50,71 @@ internal sealed class LoginHandler(
             return Result.Failure<AuthResult>(UserErrors.LockedOut(user.LockoutEndUtc!.Value));
         }
 
-        var check = passwordHasher.Verify(user.PasswordHash, command.Password);
+        // PBKDF2 (slow) runs here, before any lock or transaction.
+        var checkedHash = user.PasswordHash;
+        var check = passwordHasher.Verify(checkedHash, command.Password);
         if (check == PasswordCheck.Failed)
         {
-            await FailedLogins.RecordAsync(user, users, unitOfWork, now, cancellationToken).ConfigureAwait(false);
-            var locked = user.IsLockedOut(now);
-            await RecordAsync(locked ? AuditActions.LoginLockedOut : AuditActions.LoginFailed, user.Id.Value, "wrong_password", command.Identifier, cancellationToken).ConfigureAwait(false);
-            return Result.Failure<AuthResult>(locked
-                ? UserErrors.LockedOut(user.LockoutEndUtc!.Value)
-                : UserErrors.InvalidCredentials);
+            // Row lock + re-read inside (C2): every wrong password counts once, the lockout cannot be skipped.
+            var recorded = await FailedLogins.RecordAsync(user, unitOfWork, now, cancellationToken).ConfigureAwait(false);
+            if (recorded.IsFailure)
+            {
+                return Result.Failure<AuthResult>(recorded.Error);
+            }
+
+            var (action, reason) = recorded.Value switch
+            {
+                FailedLogins.Outcome.LockedNow => (AuditActions.LoginLockedOut, "wrong_password"),
+                FailedLogins.Outcome.AlreadyLocked => (AuditActions.LoginRefusedLocked, "locked_out"),
+                _ => (AuditActions.LoginFailed, "wrong_password"),
+            };
+            await RecordAsync(action, user.Id.Value, reason, command.Identifier, cancellationToken).ConfigureAwait(false);
+            return Result.Failure<AuthResult>(recorded.Value == FailedLogins.Outcome.Counted
+                ? UserErrors.InvalidCredentials
+                : UserErrors.LockedOut(user.LockoutEndUtc!.Value));
         }
 
-        var allowed = user.EnsureCanSignIn(now);
-        if (allowed.IsFailure)
-        {
-            return Result.Failure<AuthResult>(allowed.Error);
-        }
-
-        if (check == PasswordCheck.SuccessRehashNeeded)
-        {
-            user.UpgradePasswordHash(passwordHasher.Hash(command.Password));
-        }
-
-        user.RecordSuccessfulLogin(now);
+        var upgradedHash = check == PasswordCheck.SuccessRehashNeeded ? passwordHasher.Hash(command.Password) : null;
         var device = command.Device with { DeviceName = command.DeviceName };
-        var result = await sessionIssuer.StartAsync(user, clientType, device, now, cancellationToken).ConfigureAwait(false);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await RecordAsync(AuditActions.LoginSucceeded, user.Id.Value, clientType.ToString(), command.Identifier, cancellationToken).ConfigureAwait(false);
+        var attempt = 0;
+
+        // Optimistic (row version on the account): if a parallel request locked the account or changed the password after
+        // we read it, this save conflicts, the retry re-reads the account and decides again (no lockout bypass).
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                if (attempt++ > 0)
+                {
+                    await unitOfWork.ReloadAsync(user, ct).ConfigureAwait(false);
+                    if (!string.Equals(user.PasswordHash, checkedHash, StringComparison.Ordinal))
+                    {
+                        return Result.Failure<AuthResult>(UserErrors.InvalidCredentials);
+                    }
+                }
+
+                var allowed = user.EnsureCanSignIn(now);
+                if (allowed.IsFailure)
+                {
+                    return Result.Failure<AuthResult>(allowed.Error);
+                }
+
+                if (upgradedHash is not null)
+                {
+                    user.UpgradePasswordHash(upgradedHash);
+                }
+
+                user.RecordSuccessfulLogin(now);
+                var started = await sessionIssuer.StartAsync(user, clientType, device, now, ct).ConfigureAwait(false);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success(started);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (result.IsSuccess)
+        {
+            await RecordAsync(AuditActions.LoginSucceeded, user.Id.Value, clientType.ToString(), command.Identifier, cancellationToken).ConfigureAwait(false);
+        }
+
         return result;
     }
 

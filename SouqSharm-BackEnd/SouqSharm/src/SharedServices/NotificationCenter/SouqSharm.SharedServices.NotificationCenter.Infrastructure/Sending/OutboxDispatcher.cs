@@ -87,7 +87,10 @@ internal sealed partial class OutboxDispatcher(
                 await db.SaveChangesAsync(ct).ConfigureAwait(false);
                 return messages.Count;
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+            // Sending is a side effect: never re-run this batch on a conflict (the claimed rows are locked anyway).
+            new TransactionOptions { RetryOnConflict = false },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private async Task SendAsync(IServiceProvider services, OutboxMessage message, DateTimeOffset now, CancellationToken cancellationToken)

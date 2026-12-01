@@ -6,6 +6,7 @@ using SouqSharm.SharedKernel.Infrastructure.Auditing;
 using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Time;
+using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.SharedKernel.Infrastructure;
 
@@ -23,6 +24,21 @@ public static class SharedKernelInfrastructureExtensions
         services.TryAddScoped<AuditableInterceptor>();
         services.TryAddScoped<AuditTrailInterceptor>();
         services.TryAddScoped<DomainEventsInterceptor>();
+        services.TryAddSingleton(PersistenceSettings.Default);
+        services.TryAddSingleton<IUniqueConstraintErrors, UniqueConstraintErrors>();
+        return services;
+    }
+
+    /// <summary>
+    /// Maps a unique index/constraint of the module to its own error (e.g. "ux_users_email" → ID.User.EmailTaken on "email").
+    /// Unmapped violations become GEN.Duplicate. Modules never catch unique violations themselves.
+    /// </summary>
+    public static IServiceCollection AddUniqueConstraintError(this IServiceCollection services, string constraintName, Error error)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(constraintName);
+        ArgumentNullException.ThrowIfNull(error);
+        services.AddSingleton(new UniqueConstraintError(constraintName, error));
         return services;
     }
 

@@ -46,6 +46,8 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
 
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<Counter> Counters => Set<Counter>();
+
     protected override string Schema => SchemaName;
 
     protected override void ConfigureModel(ModelBuilder modelBuilder)
@@ -54,6 +56,11 @@ internal sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> option
         {
             product.HasKey(p => p.Id);
             product.Ignore(p => p.DomainEvents);
+        });
+        modelBuilder.Entity<Counter>(counter =>
+        {
+            counter.HasKey(c => c.Id);
+            counter.Ignore(c => c.DomainEvents);
         });
     }
 }
@@ -79,7 +86,7 @@ public sealed class PostgresTests(PostgresFixture fixture) : IClassFixture<Postg
             var tables = await db.Database
                 .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = {CatalogDbContext.SchemaName}")
                 .SingleAsync(Ct);
-            Assert.Equal(1, tables);
+            Assert.Equal(2, tables); // products + counters (the concurrency tests' hot row)
 
             for (var i = 1; i <= 3; i++)
             {

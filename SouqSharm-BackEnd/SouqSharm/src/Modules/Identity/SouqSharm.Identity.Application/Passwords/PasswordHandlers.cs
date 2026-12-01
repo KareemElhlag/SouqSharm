@@ -66,31 +66,52 @@ internal sealed class ResetPasswordHandler(
             return OtpErrors.Invalid.ForField("code");
         }
 
-        var verified = await otp.VerifyAsync(user, OtpPurpose.PasswordReset, command.Code, cancellationToken).ConfigureAwait(false);
-        if (verified.IsFailure)
-        {
-            return verified.Error.ForField("code");
-        }
-
+        // PBKDF2 before the transaction. Then ONE transaction (M3): the code check (advisory lock per account, joins this
+        // transaction), the new password and the session ends commit together, so a failure can no longer burn the code
+        // and leave the old password. A wrong code is still saved and committed (RollbackOnFailure = false): nothing else
+        // is written before the code is checked.
+        var newHash = passwordHasher.Hash(command.NewPassword);
         var now = clock.UtcNow;
-        user.ResetPassword(passwordHasher.Hash(command.NewPassword), now);
-        user.ConfirmEmail();
+        var ended = new List<SessionId>();
+        var attempt = 0;
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                ended.Clear();
+                if (attempt++ > 0)
+                {
+                    await unitOfWork.ReloadAsync(user, ct).ConfigureAwait(false);
+                }
 
-        var active = await sessions.ListActiveAsync(user.Id, now, cancellationToken).ConfigureAwait(false);
-        foreach (var session in active)
+                var verified = await otp.VerifyAsync(user, OtpPurpose.PasswordReset, command.Code, ct).ConfigureAwait(false);
+                if (verified.IsFailure)
+                {
+                    return Result.Failure(verified.Error.ForField("code"));
+                }
+
+                user.ResetPassword(newHash, now);
+                user.ConfirmEmail();
+                foreach (var session in await sessions.ListActiveAsync(user.Id, now, ct).ConfigureAwait(false))
+                {
+                    session.Revoke(SessionRevokeReason.SecurityStampChanged, now);
+                    ended.Add(session.Id);
+                }
+
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RollbackOnFailure = false },
+            cancellationToken).ConfigureAwait(false);
+
+        if (result.IsFailure)
         {
-            session.Revoke(SessionRevokeReason.SecurityStampChanged, now);
+            return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var session in active)
-        {
-            sessionValidator.Forget(session.Id);
-        }
-
+        ended.ForEach(sessionValidator.Forget);
         await audit.RecordAsync(
             AuditActions.PasswordReset, "User", user.Id.Value.ToString(),
-            new Dictionary<string, string?> { ["sessionsEnded"] = active.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            new Dictionary<string, string?> { ["sessionsEnded"] = ended.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             actorUserId: user.Id.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
         await otp.NotifyPasswordChangedAsync(user, cancellationToken).ConfigureAwait(false);
         return Result.Success();
@@ -127,12 +148,19 @@ internal sealed class ChangePasswordHandler(
             return UserErrors.LockedOut(user.LockoutEndUtc!.Value);
         }
 
-        if (passwordHasher.Verify(user.PasswordHash, command.CurrentPassword) == PasswordCheck.Failed)
+        // PBKDF2 before any lock. A wrong current password counts towards the lockout exactly like a wrong login (C2).
+        var checkedHash = user.PasswordHash;
+        if (passwordHasher.Verify(checkedHash, command.CurrentPassword) == PasswordCheck.Failed)
         {
-            await FailedLogins.RecordAsync(user, users, unitOfWork, now, cancellationToken).ConfigureAwait(false);
-            return user.IsLockedOut(now)
-                ? UserErrors.LockedOut(user.LockoutEndUtc!.Value)
-                : new Error(IdentityErrorCodes.Password.CurrentIncorrect).ForField("currentPassword");
+            var recorded = await FailedLogins.RecordAsync(user, unitOfWork, now, cancellationToken).ConfigureAwait(false);
+            if (recorded.IsFailure)
+            {
+                return recorded.Error;
+            }
+
+            return recorded.Value == FailedLogins.Outcome.Counted
+                ? new Error(IdentityErrorCodes.Password.CurrentIncorrect).ForField("currentPassword")
+                : UserErrors.LockedOut(user.LockoutEndUtc!.Value);
         }
 
         if (string.Equals(command.CurrentPassword, command.NewPassword, StringComparison.Ordinal))
@@ -146,23 +174,54 @@ internal sealed class ChangePasswordHandler(
             return policy.Error.ForField("newPassword");
         }
 
-        user.ChangePassword(passwordHasher.Hash(command.NewPassword), now);
-
+        var newHash = passwordHasher.Hash(command.NewPassword);
         var ended = new List<SessionId>();
-        foreach (var session in await sessions.ListActiveAsync(user.Id, now, cancellationToken).ConfigureAwait(false))
+        var attempt = 0;
+
+        // Optimistic (row version): a parallel change, reset or lockout makes this save conflict; the retry re-reads the
+        // account and decides again on the current values.
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                ended.Clear();
+                if (attempt++ > 0)
+                {
+                    await unitOfWork.ReloadAsync(user, ct).ConfigureAwait(false);
+                    if (!string.Equals(user.PasswordHash, checkedHash, StringComparison.Ordinal))
+                    {
+                        return Result.Failure(new Error(IdentityErrorCodes.Password.CurrentIncorrect).ForField("currentPassword"));
+                    }
+
+                    if (user.IsLockedOut(now))
+                    {
+                        return Result.Failure(UserErrors.LockedOut(user.LockoutEndUtc!.Value));
+                    }
+                }
+
+                user.ChangePassword(newHash, now);
+                foreach (var session in await sessions.ListActiveAsync(user.Id, now, ct).ConfigureAwait(false))
+                {
+                    if (session.Id.Value == command.SessionId)
+                    {
+                        session.AdoptSecurityStamp(user);
+                    }
+                    else
+                    {
+                        session.Revoke(SessionRevokeReason.SecurityStampChanged, now);
+                        ended.Add(session.Id);
+                    }
+                }
+
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (result.IsFailure)
         {
-            if (session.Id.Value == command.SessionId)
-            {
-                session.AdoptSecurityStamp(user);
-            }
-            else
-            {
-                session.Revoke(SessionRevokeReason.SecurityStampChanged, now);
-                ended.Add(session.Id);
-            }
+            return result;
         }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         ended.ForEach(sessionValidator.Forget);
         await audit.RecordAsync(
             AuditActions.PasswordChanged, "User", user.Id.Value.ToString(),

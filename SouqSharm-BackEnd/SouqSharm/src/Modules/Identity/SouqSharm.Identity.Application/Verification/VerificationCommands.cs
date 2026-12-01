@@ -1,6 +1,7 @@
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Domain.Verification;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
 
@@ -58,15 +59,32 @@ internal sealed class ConfirmEmailHandler(IUserRepository users, IIdentityUnitOf
             return OtpErrors.AlreadyVerified;
         }
 
-        var verified = await otp.VerifyAsync(user, OtpPurpose.EmailVerification, command.Code, cancellationToken).ConfigureAwait(false);
-        if (verified.IsFailure)
-        {
-            return verified.Error.ForField("code");
-        }
+        // One transaction: the consumed code and the confirmed email commit together (same fix as M3). A wrong code is
+        // still committed as a counted guess (RollbackOnFailure = false; nothing else is written before the check).
+        var attempt = 0;
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                if (attempt++ > 0)
+                {
+                    await unitOfWork.ReloadAsync(user, ct).ConfigureAwait(false);
+                    if (user.EmailConfirmed)
+                    {
+                        return OtpErrors.AlreadyVerified;
+                    }
+                }
 
-        user.ConfirmEmail();
+                var verified = await otp.VerifyAsync(user, OtpPurpose.EmailVerification, command.Code, ct).ConfigureAwait(false);
+                if (verified.IsFailure)
+                {
+                    return verified.Error.ForField("code");
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                user.ConfirmEmail();
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RollbackOnFailure = false },
+            cancellationToken).ConfigureAwait(false);
     }
 }

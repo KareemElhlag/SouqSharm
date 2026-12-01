@@ -85,7 +85,9 @@
 | H2 | ✅ قرار: [ADR-0009](../build/adr/0009-store-ownership-and-staff.md) (متجر واحد للمالك دلوقتي، موظفين بعدين) |
 | H3 | ✅ اتقفل 2026-11-30 بالـ Outbox الدائم (فرع `feature/notifications-engine`، [10-notifications](../build/10-notifications.md)) |
 | H4 | ◐ جزئياً: تنظيف الإشعارات والـ Outbox اتعمل؛ `one_time_codes` و `refresh_tokens` و `user_sessions` لسه |
-| C1 | ⏳ محتاج أمر `dotnet ef migrations add` على جهاز Karim (دلوقتي لـ `IdentityDbContext` و `NotificationCenterDbContext`) |
+| C2 (تكملة)، M3، M4 | ✅ 2026-12-01 (فرع `feature/concurrency-platform`، [ADR-0011](../build/adr/0011-concurrency-and-transactions.md)، 390/390): C2 بقى Row lock + إعادة قراءة (الطريقة القديمة كانت بتضيّع عدات تحت هجوم متوازي)؛ M3 Transaction واحدة (ونفس الإصلاح لتأكيد الإيميل)؛ M4 Advisory lock. **ملاحظة جديدة اتصلحت:** التخمين المتوازي لرمز OTP مكانش بيتعد |
+| L3 | ✅ 2026-12-01: Serilog + OpenTelemetry + Seq + Audit trail ([11](../build/11-observability-and-audit.md)) |
+| C1 | ⏳ بعد دمج `feature/concurrency-platform` (قرار Karim): `dotnet ef migrations add` على جهاز Karim لـ `AccountsDbContext` و `NotificationCenterDbContext` و `AuditDbContext` (الـ Design-time factories جاهزة) |
 | الباقي | ⏳ |
 
 ## ترتيب التنفيذ المقترح

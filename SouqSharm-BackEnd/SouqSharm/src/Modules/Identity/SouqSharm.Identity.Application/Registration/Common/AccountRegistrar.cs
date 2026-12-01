@@ -121,38 +121,28 @@ public sealed class AccountRegistrar(
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(createAccount);
 
-        Result<TAccount> created;
-        try
-        {
-            created = await unitOfWork.ExecuteInTransactionAsync(
-                async ct =>
+        // Two parallel registrations with the same email/phone: the unique index decides, and the shared unit of work turns
+        // the violation into ID.User.EmailTaken / PhoneTaken (registered in AddIdentityInfrastructure). No catch here.
+        var created = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var free = await EnsureFreeAsync(credentials, ct).ConfigureAwait(false);
+                if (free.IsFailure)
                 {
-                    var free = await EnsureFreeAsync(credentials, ct).ConfigureAwait(false);
-                    if (free.IsFailure)
-                    {
-                        return Result.Failure<TAccount>(free.Error);
-                    }
+                    return Result.Failure<TAccount>(free.Error);
+                }
 
-                    var account = await createAccount(ct).ConfigureAwait(false);
-                    if (account.IsFailure)
-                    {
-                        return account;
-                    }
-
-                    account.Value.AcceptTerms(settings.TermsVersion, clock.UtcNow);
-                    await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                var account = await createAccount(ct).ConfigureAwait(false);
+                if (account.IsFailure)
+                {
                     return account;
-                },
-                cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-        catch (UniqueConstraintException exception) when (exception.ConstraintName == IdentityConstraints.UniqueEmail)
-        {
-            return Result.Failure<TAccount>(UserErrors.EmailTaken.ForField("email"));
-        }
-        catch (UniqueConstraintException exception) when (exception.ConstraintName == IdentityConstraints.UniquePhone)
-        {
-            return Result.Failure<TAccount>(UserErrors.PhoneTaken.ForField("phone"));
-        }
+                }
+
+                account.Value.AcceptTerms(settings.TermsVersion, clock.UtcNow);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return account;
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (created.IsSuccess)
         {

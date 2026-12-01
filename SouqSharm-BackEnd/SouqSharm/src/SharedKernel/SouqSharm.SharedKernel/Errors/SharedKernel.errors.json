@@ -1,6 +1,6 @@
 {
   "module": "SharedKernel",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "prefixes": [
     "GEN",
     "SK",
@@ -142,6 +142,24 @@
         "en": "This data was changed by another request. Reload and try again.",
         "ar": "تم تعديل هذه البيانات بواسطة طلب آخر. أعد التحميل وحاول مرة أخرى.",
         "ru": "Эти данные изменил другой запрос. Обновите и повторите попытку."
+      }
+    },
+    "GEN.Duplicate": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This item already exists.",
+        "ar": "هذا العنصر موجود بالفعل.",
+        "ru": "Такая запись уже существует."
+      }
+    },
+    "GEN.Busy": {
+      "type": "Unavailable",
+      "httpStatus": 503,
+      "messages": {
+        "en": "This item is busy right now. Please try again in a moment.",
+        "ar": "العنصر مشغول حالياً. حاول مرة أخرى بعد لحظات.",
+        "ru": "Объект сейчас занят. Повторите попытку через несколько секунд."
       }
     },
     "GEN.TooManyRequests": {

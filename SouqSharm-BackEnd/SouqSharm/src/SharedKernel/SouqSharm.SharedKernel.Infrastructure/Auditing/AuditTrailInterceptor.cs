@@ -19,7 +19,7 @@ public sealed class AuditTrailInterceptor(IClock clock, IServiceProvider service
     /// <summary>Technical columns that only add noise to the trail.</summary>
     private static readonly HashSet<string> Ignored = new(StringComparer.Ordinal)
     {
-        "RowVersion", nameof(IAuditable.ModifiedAtUtc), nameof(IAuditable.ModifiedBy),
+        nameof(AggregateRoot<int>.Version), nameof(IAuditable.ModifiedAtUtc), nameof(IAuditable.ModifiedBy),
     };
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)

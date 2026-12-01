@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
@@ -29,6 +30,12 @@ public static class PostgresModuleExtensions
             throw new InvalidOperationException($"Connection string '{connectionStringName}' is not configured.");
         }
 
+        // Persistence:MaxRetries (optional). Read without the binder package: one integer.
+        if (int.TryParse(configuration[$"{PersistenceSettings.SectionName}:{nameof(PersistenceSettings.MaxRetries)}"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var maxRetries) && maxRetries >= 0)
+        {
+            services.Replace(ServiceDescriptor.Singleton(new PersistenceSettings { MaxRetries = maxRetries }));
+        }
+
         return services.AddModuleDbContext<TContext>(connectionString, schema);
     }
 
@@ -50,7 +57,10 @@ public static class PostgresModuleExtensions
         services.AddDbContext<TContext>((sp, options) => options
             .UseNpgsql(connectionString, npgsql => npgsql
                 .MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema)
-                .EnableRetryOnFailure())
+                .EnableRetryOnFailure(
+                    maxRetryCount: (sp.GetService<PersistenceSettings>() ?? PersistenceSettings.Default).MaxRetries,
+                    maxRetryDelay: TimeSpan.FromSeconds(1),
+                    errorCodesToAdd: null))
             .UseSnakeCaseNamingConvention()
             .AddSharedKernelInterceptors(sp));
 
