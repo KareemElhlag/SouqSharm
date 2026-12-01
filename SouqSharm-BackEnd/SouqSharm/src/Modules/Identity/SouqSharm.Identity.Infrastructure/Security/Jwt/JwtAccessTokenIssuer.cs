@@ -3,6 +3,7 @@ using Microsoft.IdentityModel.Tokens;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Domain.Sessions;
+using SouqSharm.Identity.Domain.Staff;
 using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
@@ -35,7 +36,12 @@ internal sealed class JwtAccessTokenIssuer(JwtKeyRing keys, AuthSettings setting
             [SouqClaimTypes.TokenId] = tokenId,
             [SouqClaimTypes.AuthenticationTime] = session.AuthenticatedAtUtc.ToUnixTimeSeconds(),
             [SouqClaimTypes.AuthenticationMethods] = PasswordMethod,
-            [SouqClaimTypes.AccountType] = user is Store ? SouqClaimTypes.AccountTypeStore : SouqClaimTypes.AccountTypeIndividual,
+            [SouqClaimTypes.AccountType] = user switch
+            {
+                Store => SouqClaimTypes.AccountTypeStore,
+                StaffMember => SouqClaimTypes.AccountTypeStaff,
+                _ => SouqClaimTypes.AccountTypeIndividual,
+            },
             [SouqClaimTypes.Verified] = user.IsVerified,
             [SouqClaimTypes.Language] = user.PreferredLanguage.ToIsoCode(),
         };

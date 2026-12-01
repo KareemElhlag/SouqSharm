@@ -27,7 +27,7 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
             .ToListAsync(Ct);
 
         Assert.Equal(
-            ["activity_types", "individual_addresses", "individuals", "job_seeker_profiles", "one_time_codes", "refresh_tokens", "store_activities", "stores", "user_sessions", "users"],
+            ["activity_types", "individual_addresses", "individuals", "job_seeker_profiles", "one_time_codes", "refresh_tokens", "staff_members", "store_activities", "stores", "user_sessions", "users"],
             tables.Order());
     }
 

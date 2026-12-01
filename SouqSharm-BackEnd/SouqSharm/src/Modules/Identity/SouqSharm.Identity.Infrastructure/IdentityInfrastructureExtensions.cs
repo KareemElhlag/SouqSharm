@@ -11,6 +11,7 @@ using SouqSharm.Identity.Infrastructure.Repositories;
 using SouqSharm.Identity.Infrastructure.Security;
 using SouqSharm.Identity.Infrastructure.Security.Jwt;
 using SouqSharm.Identity.Infrastructure.Sessions;
+using SouqSharm.Identity.Infrastructure.Staff;
 using SouqSharm.Identity.Infrastructure.Verification;
 using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
@@ -91,6 +92,17 @@ public static class IdentityInfrastructureExtensions
         return services;
     }
 
+    /// <summary>Creates the first staff admin at startup when none exists (S1). Without an email it does nothing.</summary>
+    public static IServiceCollection AddIdentityStaffBootstrap(this IServiceCollection services, StaffBootstrapSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        services.AddSingleton(settings);
+        services.AddHostedService<StaffBootstrap>();
+        return services;
+    }
+
     private static IServiceCollection AddIdentityServices(this IServiceCollection services)
     {
         services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<AccountsDbContext>());
@@ -109,6 +121,8 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<IOneTimeCodeRepository, OneTimeCodeRepository>();
         services.AddMemoryCache();
         services.AddScoped<ISessionValidator, CachedSessionValidator>();
+        services.AddScoped<IStaffRepository, StaffRepository>();
+        services.AddScoped<IStaffPermissionReader, CachedStaffPermissionReader>();
         services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
         services.AddSingleton<IPhoneNumberParser, LibPhoneNumberParser>();
         services.TryAddSingleton<ICaptchaVerifier, DisabledCaptchaVerifier>();

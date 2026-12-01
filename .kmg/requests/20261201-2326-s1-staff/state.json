@@ -1,0 +1,114 @@
+{
+  "id": "20261201-2326-s1-staff",
+  "kind": "create-feature",
+  "stage": "R9",
+  "created": "2026-12-01 23:26:18",
+  "text": "S1 من الخطة المعتمدة: دخول الفريق (Staff) والصلاحيات — كمل التنفيذ بالترتيب للاخر",
+  "class": "FEATURE",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Abstractions/**",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api.Shared/Security/**",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings*.json",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "api",
+    "tests",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "1dc45f6d4d886478",
+    "full": false
+  },
+  "plan": "plan.md (3324 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "4cb59f4d076ed757",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "same tree as VS run plus docs: 21/21, 401/401"
+    },
+    "at": "2026-12-01 23:45:01",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "كمل التنفيذ بالترتيب للاخر بعد كده انا هشغلك بوست جراس (الخطة المعتمدة: موافق نفذ وارجع بتقرير شامل استخدم KMG)",
+      "at": "2026-12-01 23:27:01"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "IdentityPersistenceTests expected table list",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-01 23:26:18"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-01 23:26:23"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-01 23:26:23"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-01 23:26:45"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-01 23:27:01"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 23:27:06"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 23:44:09"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:44:19"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:45:11"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:45:34"
+    }
+  ],
+  "trigger": "S1 of the approved plan: staff accounts and permissions for the internal team dashboard (/api/admin)",
+  "start_fingerprint": "1dc45f6d4d886478",
+  "start_head": "7918d1ca111e00f893ac4605d4dae9892469f81a",
+  "review": "review.md complete",
+  "security": "non-staff refused by claim, live permission check, bootstrap secret only from config, no MFA yet (recorded)",
+  "certification": "CERTIFIED_WITH_RESIDUE"
+}

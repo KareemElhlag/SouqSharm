@@ -8,4 +8,7 @@ public enum AccountType
 
     /// <summary>Sells, offers services, rents — through its activities.</summary>
     Store = 2,
+
+    /// <summary>Internal team: works on /api/admin with the permissions it was given.</summary>
+    Staff = 3,
 }
