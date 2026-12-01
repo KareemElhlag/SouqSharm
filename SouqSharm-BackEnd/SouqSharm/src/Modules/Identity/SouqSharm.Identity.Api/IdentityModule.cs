@@ -12,6 +12,7 @@ using SouqSharm.Identity.Application.Registration.Common;
 using SouqSharm.Identity.Application.Registration.RegisterIndividual;
 using SouqSharm.Identity.Application.Registration.RegisterStore;
 using SouqSharm.Identity.Infrastructure;
+using SouqSharm.Identity.Infrastructure.Maintenance;
 using SouqSharm.Identity.Infrastructure.Security.Jwt;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 
@@ -34,6 +35,7 @@ public sealed class IdentityModule : IModule
         services.AddHandlersFromAssembly(typeof(AccountRegistrar).Assembly);
 
         services.AddSingleton(Bind<RegistrationSettings>(configuration, RegistrationSettings.SectionName));
+        services.AddIdentityCleanup(Bind<IdentityCleanupSettings>(configuration, IdentityCleanupSettings.SectionName));
         services.AddSingleton(Bind<AuthSettings>(configuration, AuthSettings.SectionName));
         var jwt = Bind<JwtSettings>(configuration, JwtSettings.SectionName);
         services.AddIdentityTokens(jwt);

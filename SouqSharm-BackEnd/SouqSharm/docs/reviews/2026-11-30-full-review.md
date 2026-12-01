@@ -81,6 +81,7 @@
 ## حالة التنفيذ (تتحدث مع كل طلب)
 | البند | الحالة |
 |---|---|
+| L2، H4 | 🟡 اتنفذوا 2026-12-02 (فرع `feature/s0-ci-and-cleanup`، [13-maintenance-jobs](../build/13-maintenance-jobs.md)) — Build 21/21 و 392/392 اختبار؛ مستنيين أول تشغيل للـ CI |
 | C2، C3، C4، H1، M8 | ✅ اتصلحوا 2026-11-30 (فرع `feature/critical-review-fixes`، 311/311 اختبار) |
 | H2 | ✅ قرار: [ADR-0009](../build/adr/0009-store-ownership-and-staff.md) (متجر واحد للمالك دلوقتي، موظفين بعدين) |
 | H3 | ✅ اتقفل 2026-11-30 بالـ Outbox الدائم (فرع `feature/notifications-engine`، [10-notifications](../build/10-notifications.md)) |

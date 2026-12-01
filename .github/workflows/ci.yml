@@ -1,0 +1,82 @@
+# CI for the SouqSharm backend (review L2). Runs on every push and pull request that touches the backend.
+name: backend-ci
+
+on:
+  push:
+    branches: [ main, develop, 'feature/**' ]
+    paths: [ 'SouqSharm-BackEnd/**', '.github/workflows/ci.yml' ]
+  pull_request:
+    paths: [ 'SouqSharm-BackEnd/**', '.github/workflows/ci.yml' ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: SouqSharm-BackEnd/SouqSharm
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET (version from global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: SouqSharm-BackEnd/SouqSharm/global.json
+          dotnet-quality: preview
+
+      - name: Restore
+        run: |
+          dotnet tool restore
+          dotnet restore SouqSharm.slnx
+
+      - name: Build (warnings are errors)
+        run: dotnet build SouqSharm.slnx -c Release --no-restore -nologo -v minimal
+
+      # Testcontainers starts PostgreSQL on the runner's Docker.
+      - name: Test
+        run: dotnet test SouqSharm.slnx -c Release --no-build -nologo -v minimal --logger trx --results-directory TestResults
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: SouqSharm-BackEnd/SouqSharm/TestResults/**/*.trx
+          if-no-files-found: ignore
+
+      - name: Format check
+        run: dotnet format SouqSharm.slnx --verify-no-changes --no-restore -v minimal
+
+      - name: Vulnerable packages (fail on any)
+        run: |
+          dotnet list SouqSharm.slnx package --vulnerable --include-transitive | tee vulnerable.txt
+          if grep -q "has the following vulnerable packages" vulnerable.txt; then
+            echo "::error::Vulnerable packages found"
+            exit 1
+          fi
+
+      # Skipped until the first migrations are merged (review C1); then every context must match its model.
+      - name: No pending model changes
+        run: |
+          check() {
+            local context=$1 project=$2 dir=$3
+            if [ ! -d "$project/$dir" ]; then
+              echo "::notice::$context has no migrations yet; skipped"
+              return 0
+            fi
+            dotnet ef migrations has-pending-model-changes --context "$context" --project "$project" --startup-project "$project" --configuration Release --no-build
+          }
+          check AccountsDbContext src/Modules/Identity/SouqSharm.Identity.Infrastructure Persistence/Migrations
+          check NotificationCenterDbContext src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure Persistence/Migrations
+          check AuditDbContext src/SharedKernel/SouqSharm.SharedKernel.Infrastructure Auditing/Migrations
