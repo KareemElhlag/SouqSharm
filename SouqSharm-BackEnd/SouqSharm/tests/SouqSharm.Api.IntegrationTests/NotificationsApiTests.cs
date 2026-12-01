@@ -115,8 +115,14 @@ public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixtur
         var national = $"12{(DateTime.UtcNow.Ticks / 10 + n) % 100_000_000:D8}";
         using (var register = await SendAsync(HttpMethod.Post, "/api/identity/register/individual", null, new
         {
-            email, phone = "0" + national, password = Password, firstName = "Mona", lastName = "Hassan",
-            preferredLanguage = "ar", acceptTerms = true, termsVersion = "2026-11",
+            email,
+            phone = "0" + national,
+            password = Password,
+            firstName = "Mona",
+            lastName = "Hassan",
+            preferredLanguage = "ar",
+            acceptTerms = true,
+            termsVersion = "2026-11",
         }))
         {
             Assert.Equal(HttpStatusCode.Created, register.StatusCode);

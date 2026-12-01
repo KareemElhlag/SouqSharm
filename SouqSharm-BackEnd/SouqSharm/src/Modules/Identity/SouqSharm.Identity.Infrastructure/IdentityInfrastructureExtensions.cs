@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Infrastructure.ActivityTypes;
+using SouqSharm.Identity.Infrastructure.Maintenance;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.Identity.Infrastructure.Phones;
 using SouqSharm.Identity.Infrastructure.Repositories;
@@ -73,6 +74,20 @@ public static class IdentityInfrastructureExtensions
         }
 
         services.AddSingleton<IOtpHasher>(new HmacOtpHasher(key));
+        return services;
+    }
+
+    /// <summary>
+    /// Daily clean-up of expired codes, sessions, refresh tokens and abandoned registrations (review H4).
+    /// Needs <c>RegistrationSettings</c> registered.
+    /// </summary>
+    public static IServiceCollection AddIdentityCleanup(this IServiceCollection services, IdentityCleanupSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        services.AddSingleton(settings);
+        services.AddHostedService<IdentityCleanup>();
         return services;
     }
 

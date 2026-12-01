@@ -115,26 +115,26 @@ internal sealed partial class OutboxDispatcher(
             switch (message.Channel)
             {
                 case DeliveryChannel.Email:
-                {
-                    var provider = emailProviders.Default;
-                    providerName = provider.Name;
-                    result = await provider.SendAsync(Read<EmailMessage>(message), cancellationToken).ConfigureAwait(false);
-                    break;
-                }
-
-                case DeliveryChannel.Sms:
-                {
-                    var registry = services.GetService<IProviderRegistry<ISmsSender>>();
-                    if (registry is null)
                     {
-                        result = Result.Failure(new Error("NTF.Provider.NotConfigured"));
+                        var provider = emailProviders.Default;
+                        providerName = provider.Name;
+                        result = await provider.SendAsync(Read<EmailMessage>(message), cancellationToken).ConfigureAwait(false);
                         break;
                     }
 
-                    providerName = registry.Default.Name;
-                    result = await registry.Default.SendAsync(Read<SmsMessage>(message), cancellationToken).ConfigureAwait(false);
-                    break;
-                }
+                case DeliveryChannel.Sms:
+                    {
+                        var registry = services.GetService<IProviderRegistry<ISmsSender>>();
+                        if (registry is null)
+                        {
+                            result = Result.Failure(new Error("NTF.Provider.NotConfigured"));
+                            break;
+                        }
+
+                        providerName = registry.Default.Name;
+                        result = await registry.Default.SendAsync(Read<SmsMessage>(message), cancellationToken).ConfigureAwait(false);
+                        break;
+                    }
 
                 default:
                     result = Result.Failure(new Error("NTF.Channel.Unsupported"));

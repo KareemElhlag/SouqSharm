@@ -1,0 +1,228 @@
+{
+  "id": "20261201-2236-s0-l2-github-actions-ci-h4-kmg",
+  "kind": "create-feature",
+  "stage": "R9",
+  "created": "2026-12-01 22:36:30",
+  "text": "S0 من الخطة المعتمدة: L2 (GitHub Actions CI) و H4 (تنظيف الجداول القديمة) — موافق نفذ وارجع بتقرير شامل استخدم KMG",
+  "class": "FEATURE",
+  "scope": [
+    ".github/workflows/ci.yml",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Maintenance/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Api/IdentityModule.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Identity.Infrastructure.Tests/IdentityCleanupTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/IdentityInfrastructureExtensions.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Sending/OutboxDispatcher.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/AuthTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ConcurrencyApiTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/NotificationsApiTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ObservabilityTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpLimitsTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpTests.cs"
+  ],
+  "layers": [
+    "infrastructure",
+    "api",
+    "tests",
+    "docs",
+    "ci"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "92ec4772007ec860",
+    "full": false
+  },
+  "plan": "plan.md (3692 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "59f267e2b4372186",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "same as R6 (VS 21/21, 392/392)"
+    },
+    "at": "2026-12-01 23:12:38",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "at": "2026-12-01 22:37:19"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "IdentityInfrastructureExtensions.cs: registers the cleanup job (AddIdentityCleanup), missed in R2. scripts/verify-local.ps1: untracked file carried from the C1 work, not part of this request and will not be committed with it",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/IdentityInfrastructureExtensions.cs"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan (CI workflow L2 + Identity:Cleanup settings): موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "IdentityInfrastructureExtensions.cs: registers the cleanup job (AddIdentityCleanup), missed in R2. scripts/verify-local.ps1: untracked file carried from the C1 work, not part of this request and will not be committed with it",
+      "files": []
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan (CI workflow L2 + Identity:Cleanup settings): موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "scripts/verify-local.ps1: untracked C1 file, not committed with this request",
+      "files": []
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan incl. the CI workflow: موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "dotnet format fixes reported by CI run 2 in 6 integration test files and OutboxDispatcher.cs (whitespace only); scripts/verify-local.ps1 is the untracked C1 file, not committed here",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Sending/OutboxDispatcher.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/AuthTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ConcurrencyApiTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/NotificationsApiTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ObservabilityTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpLimitsTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpTests.cs"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan incl. the CI workflow: موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-01 22:36:30"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-01 22:36:34"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-01 22:36:38"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-01 22:36:53"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-01 22:37:19"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 22:39:48"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 22:50:24"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 22:50:35",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 22:51:35"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 22:52:02"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 22:54:04"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 22:54:30"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 22:58:54",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 22:59:49"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:00:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:00:47"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:01:05"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 23:06:32",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 23:11:49"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:11:57"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:12:47"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:13:06"
+    }
+  ],
+  "trigger": "S0 prerequisites of the approved plan: CI workflow (review L2) and a daily cleanup job for identity tables (review H4)",
+  "start_fingerprint": "87594f4139ae9775",
+  "start_head": "ead3b32d07ec2b5da547d9fa148dee2a0b9fa107",
+  "review": "review.md complete",
+  "security": "no endpoint, counts-only logs, no secrets, CI read-only permissions",
+  "certification": "CERTIFIED_WITH_RESIDUE"
+}

@@ -345,8 +345,14 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
         var (email, phone) = NewIdentity();
         using var response = await PostAsync("/api/identity/register/individual", new
         {
-            email, phone, password = Password, firstName = "Mona", lastName = "Hassan",
-            preferredLanguage = "ar", acceptTerms = true, termsVersion = "2026-11",
+            email,
+            phone,
+            password = Password,
+            firstName = "Mona",
+            lastName = "Hassan",
+            preferredLanguage = "ar",
+            acceptTerms = true,
+            termsVersion = "2026-11",
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return new Account((await Json(response)).GetProperty("userId").GetGuid(), email, phone, null);
@@ -357,10 +363,15 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
         var (email, phone) = NewIdentity();
         using var response = await PostAsync("/api/identity/register/store", new
         {
-            email, phone, password = Password,
+            email,
+            phone,
+            password = Password,
             storeName = new Dictionary<string, string> { ["ar"] = "مطعم منى" },
-            ownerName = "Mona Hassan", activity = "restaurant",
-            preferredLanguage = "ar", acceptTerms = true, termsVersion = "2026-11",
+            ownerName = "Mona Hassan",
+            activity = "restaurant",
+            preferredLanguage = "ar",
+            acceptTerms = true,
+            termsVersion = "2026-11",
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await Json(response);
