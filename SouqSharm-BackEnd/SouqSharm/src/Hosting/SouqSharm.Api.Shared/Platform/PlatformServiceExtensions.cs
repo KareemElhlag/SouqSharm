@@ -3,7 +3,6 @@ using System.Net;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
-using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,6 +10,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using SouqSharm.Api.Shared.Errors;
+using SouqSharm.Api.Shared.Observability;
 using SouqSharm.Api.Shared.Security;
 using SouqSharm.Api.Shared.Validation;
 using SouqSharm.SharedKernel.Abstractions;
@@ -88,15 +88,9 @@ public static class PlatformServiceExtensions
         services.AddHealthChecks();
         services.AddOpenApi();
 
-        // Request logging: method, path, status, duration in one line. No headers/bodies (privacy).
-        services.AddHttpLogging(options =>
-        {
-            options.LoggingFields = HttpLoggingFields.RequestMethod
-                | HttpLoggingFields.RequestPath
-                | HttpLoggingFields.ResponseStatusCode
-                | HttpLoggingFields.Duration;
-            options.CombineLogs = true;
-        });
+        // Logs (Serilog → console + Seq, secrets masked), traces and metrics (OpenTelemetry). One line per request,
+        // no headers or bodies (privacy).
+        builder.AddObservability();
 
         // Languages come from LanguageCode, so adding a language there is enough.
         services.Configure<RequestLocalizationOptions>(options =>

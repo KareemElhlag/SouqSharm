@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Auditing;
 using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Time;
@@ -20,6 +21,7 @@ public static class SharedKernelInfrastructureExtensions
         services.TryAddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.TryAddScoped<SoftDeleteInterceptor>();
         services.TryAddScoped<AuditableInterceptor>();
+        services.TryAddScoped<AuditTrailInterceptor>();
         services.TryAddScoped<DomainEventsInterceptor>();
         return services;
     }
@@ -37,6 +39,7 @@ public static class SharedKernelInfrastructureExtensions
         return options.AddInterceptors(
             services.GetRequiredService<SoftDeleteInterceptor>(),
             services.GetRequiredService<AuditableInterceptor>(),
+            services.GetRequiredService<AuditTrailInterceptor>(),
             services.GetRequiredService<DomainEventsInterceptor>());
     }
 }

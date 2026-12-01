@@ -11,6 +11,7 @@ namespace SouqSharm.Identity.Domain.Users;
 /// <see cref="Individuals.Individual"/> and <see cref="Stores.Store"/> inherit from it (EF Core TPT).
 /// Password hashing happens outside the domain; the domain only stores the hash.
 /// </summary>
+[Audited]
 public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
 {
     public const int MaxFailedLoginAttempts = 5;

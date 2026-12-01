@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Infrastructure.Auditing;
 using SouqSharm.SharedServices.NotificationCenter.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 
@@ -41,6 +42,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             // EnsureCreated does nothing once the database has tables: the second schema needs CreateTables.
             await scope.ServiceProvider.GetRequiredService<NotificationCenterDbContext>().Database
                 .GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+            await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database
+                .GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
         }
     }
 
@@ -71,6 +74,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Tests register many accounts from one client: lift the per-client limits (the strict policy stays as configured).
         builder.UseSetting("Platform:RateLimiting:PermitLimit", "100000");
         builder.UseSetting("Platform:RateLimiting:RegistrationPermitLimit", "100000");
+
+        // Tests never ship logs or traces anywhere (no Seq needed to run them).
+        builder.UseSetting("Observability:Seq:Url", string.Empty);
+        builder.UseSetting("Observability:Otlp:TracesEndpoint", string.Empty);
+        builder.UseSetting("Observability:Otlp:MetricsEndpoint", string.Empty);
 
         foreach (var (key, value) in ExtraSettings())
         {

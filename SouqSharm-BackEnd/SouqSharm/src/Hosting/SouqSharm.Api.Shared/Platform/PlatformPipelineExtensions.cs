@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using SouqSharm.Api.Shared.Errors;
 using SouqSharm.Api.Shared.Modules;
+using SouqSharm.Api.Shared.Observability;
 
 namespace SouqSharm.Api.Shared.Platform;
 
@@ -28,10 +29,11 @@ public static class PlatformPipelineExtensions
 
         app.UseResponseCompression();
         app.UseErrorHandling();
-        app.UseHttpLogging();
+        app.UseRequestLogging();
         app.UseRequestLocalization();
         app.UseCors();
         app.UseAuthentication();
+        app.UseUserLogContext();
         app.UseAuthorization();
         app.UseRateLimiter();
         return app;
