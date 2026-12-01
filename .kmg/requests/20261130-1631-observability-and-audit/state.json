@@ -1,16 +1,74 @@
 {
   "id": "20261130-1631-observability-and-audit",
   "kind": "create-feature",
-  "stage": "R1",
+  "stage": "R10",
   "created": "2026-11-30 16:30:34",
   "text": "محتاجين نعمل اللوجز في الشيرد: Structured logging + Audit trail + Tracing/metrics + Provider logs، والتخزين في Seq",
   "class": "FEATURE",
-  "scope": [],
-  "layers": [],
-  "baseline": null,
-  "plan": null,
-  "verify": null,
-  "approvals": [],
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/*",
+    "SouqSharm-BackEnd/SouqSharm/tests/*",
+    "SouqSharm-BackEnd/SouqSharm/Directory.Packages.props",
+    "SouqSharm-BackEnd/SouqSharm/docker-compose.yml"
+  ],
+  "layers": [
+    "kernel",
+    "infrastructure",
+    "api",
+    "host",
+    "application"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "528ebd9dfe8fdc6d",
+    "full": false
+  },
+  "plan": "plan.md (4221 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "bb0f244a3367a32c",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Visual Studio 2026 on Karim's PC, 2026-12-01 10:47: Rebuild All 21/21, Test Explorer 367 passed 0 failed 0 skipped; docs-only edits since. dotnet format and vulnerable-package scan NOT run."
+    },
+    "at": "2026-12-01 08:50:51",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "Karim: موافق زي ما هي (خطة اللوجز)، وبعدها: موافق شغل الاصدارات المتوافقه مع دوت نت 11",
+      "at": "2026-12-01 08:29:25"
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the logs plan ('موافق زي ما هي') and the .NET 11 compatible package versions ('موافق شغل الاصدارات المتوافقه مع دوت نت 11'): Directory.Packages.props (6 Serilog/OpenTelemetry packages), appsettings*.json Observability section with empty secrets, docker-compose Seq service",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/Directory.Packages.props",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.Development.json",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the logs plan ('موافق زي ما هي') and the .NET 11 compatible package versions ('موافق شغل الاصدارات المتوافقه مع دوت نت 11'): Directory.Packages.props, appsettings*.json Observability section with empty secrets, docker-compose Seq service",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/Directory.Packages.props",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.Development.json",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
   "residue": [],
   "history": [
     {
@@ -20,7 +78,62 @@
     {
       "stage": "R1",
       "at": "2026-11-30 16:30:35"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-01 08:29:02"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-01 08:29:25"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-01 08:29:25"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 08:29:30"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 08:43:58"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 08:48:09",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 08:49:07"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 08:49:36"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 08:51:00"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 08:51:20"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-01 08:51:41"
     }
   ],
-  "trigger": "New audit schema, logging/tracing pipeline and docker-compose service; touches the host and SharedKernel.Infrastructure"
+  "trigger": "New audit schema, logging/tracing pipeline and docker-compose service; touches the host and SharedKernel.Infrastructure",
+  "start_fingerprint": "528ebd9dfe8fdc6d",
+  "start_head": "112c66df5c0920aa03199a28abf327a728992967",
+  "review": "review.md complete",
+  "security": "Secrets masked in logs and audit (nested values included, tested); no secrets in config; Seq bound to localhost; audit IP behind trusted proxies only",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Serilog+Seq logs with masking, OpenTelemetry traces/metrics, audit trail (interceptor + IAuditLog), provider spans/metrics; 367/367",
+    "improved": "enricher masks nested values",
+    "remaining": "audit retention (with H4); AuditDbContext migration (C1); dotnet format + vulnerable scan not run"
+  }
 }

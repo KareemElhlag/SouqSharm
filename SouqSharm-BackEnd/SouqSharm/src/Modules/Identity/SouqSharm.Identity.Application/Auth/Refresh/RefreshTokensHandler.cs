@@ -25,6 +25,7 @@ internal sealed class RefreshTokensHandler(
     ISessionValidator sessionValidator,
     SessionIssuer sessionIssuer,
     AuthSettings settings,
+    IAuditLog audit,
     IClock clock) : ICommandHandler<RefreshTokensCommand, AuthResult>
 {
     public async Task<Result<AuthResult>> HandleAsync(RefreshTokensCommand command, CancellationToken cancellationToken)
@@ -101,6 +102,11 @@ internal sealed class RefreshTokensHandler(
         session.Revoke(reason, now);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         sessionValidator.Forget(session.Id);
+        await audit.RecordAsync(
+            reason == SessionRevokeReason.RefreshTokenReused ? AuditActions.RefreshTokenReused : AuditActions.SessionRevoked,
+            "UserSession", session.Id.Value.ToString(),
+            new Dictionary<string, string?> { ["reason"] = reason.ToString() },
+            actorUserId: session.UserId.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Result.Failure<AuthResult>(error);
     }
 }

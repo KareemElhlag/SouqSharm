@@ -4,6 +4,7 @@ using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
+using SouqSharm.SharedKernel.Observability;
 using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Identity.Application.Auth.Login;
@@ -19,6 +20,7 @@ internal sealed class LoginHandler(
     IIdentityUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
     SessionIssuer sessionIssuer,
+    IAuditLog audit,
     IClock clock) : ICommandHandler<LoginCommand, AuthResult>
 {
     private static string? _timingHash;
@@ -39,11 +41,13 @@ internal sealed class LoginHandler(
             // Spend the same time as a real check.
             _timingHash ??= passwordHasher.Hash("timing-equaliser-not-a-password");
             passwordHasher.Verify(_timingHash, command.Password);
+            await RecordAsync(AuditActions.LoginFailed, null, "unknown_account", command.Identifier, cancellationToken).ConfigureAwait(false);
             return Result.Failure<AuthResult>(UserErrors.InvalidCredentials);
         }
 
         if (user.IsLockedOut(now))
         {
+            await RecordAsync(AuditActions.LoginRefusedLocked, user.Id.Value, "locked_out", command.Identifier, cancellationToken).ConfigureAwait(false);
             return Result.Failure<AuthResult>(UserErrors.LockedOut(user.LockoutEndUtc!.Value));
         }
 
@@ -51,7 +55,9 @@ internal sealed class LoginHandler(
         if (check == PasswordCheck.Failed)
         {
             await FailedLogins.RecordAsync(user, users, unitOfWork, now, cancellationToken).ConfigureAwait(false);
-            return Result.Failure<AuthResult>(user.IsLockedOut(now)
+            var locked = user.IsLockedOut(now);
+            await RecordAsync(locked ? AuditActions.LoginLockedOut : AuditActions.LoginFailed, user.Id.Value, "wrong_password", command.Identifier, cancellationToken).ConfigureAwait(false);
+            return Result.Failure<AuthResult>(locked
                 ? UserErrors.LockedOut(user.LockoutEndUtc!.Value)
                 : UserErrors.InvalidCredentials);
         }
@@ -71,6 +77,20 @@ internal sealed class LoginHandler(
         var device = command.Device with { DeviceName = command.DeviceName };
         var result = await sessionIssuer.StartAsync(user, clientType, device, now, cancellationToken).ConfigureAwait(false);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await RecordAsync(AuditActions.LoginSucceeded, user.Id.Value, clientType.ToString(), command.Identifier, cancellationToken).ConfigureAwait(false);
         return result;
+    }
+
+    /// <summary>Audit row + metric for every sign-in attempt (the identifier is partly hidden by the audit log).</summary>
+    private Task RecordAsync(string action, Guid? userId, string reason, string? identifier, CancellationToken cancellationToken)
+    {
+        SouqTelemetry.Logins.Add(1, new KeyValuePair<string, object?>("outcome", action[(action.LastIndexOf('.') + 1)..]));
+        return audit.RecordAsync(
+            action,
+            "User",
+            userId?.ToString(),
+            new Dictionary<string, string?> { ["reason"] = reason, ["identifier"] = identifier },
+            actorUserId: userId,
+            cancellationToken: cancellationToken);
     }
 }

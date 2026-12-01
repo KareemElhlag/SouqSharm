@@ -1,4 +1,5 @@
 using SouqSharm.Identity.Application.Abstractions;
+using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
@@ -20,6 +21,7 @@ internal sealed class EndSessionHandler(
     ISessionRepository sessions,
     IIdentityUnitOfWork unitOfWork,
     ISessionValidator sessionValidator,
+    IAuditLog audit,
     IClock clock) : ICommandHandler<EndSessionCommand>
 {
     public async Task<Result> HandleAsync(EndSessionCommand command, CancellationToken cancellationToken)
@@ -37,6 +39,10 @@ internal sealed class EndSessionHandler(
         session.Revoke(command.Reason, clock.UtcNow);
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         sessionValidator.Forget(session.Id);
+        await audit.RecordAsync(
+            AuditActions.SessionRevoked, "UserSession", session.Id.Value.ToString(),
+            new Dictionary<string, string?> { ["reason"] = command.Reason.ToString() },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }

@@ -36,7 +36,8 @@
 ### الإعدادات
 
 - `appsettings.json` — الافتراضي.
-- `appsettings.Development.json` — Logging أعلى.
+- `appsettings.Development.json` — Logging أعلى، و Seq/OTLP على `localhost:5341`.
+- **`Observability`** (اللوجز والتتبع — [11](11-observability-and-audit.md)): `Seq:Url`، `Seq:ApiKey` (سر)، `Otlp:TracesEndpoint`، `Otlp:MetricsEndpoint`، `Otlp:Headers` (سر)، `ServiceName`. كله اختياري: من غيره اللوجز بتروح Console بس.
 - **ورا Reverse proxy / Load balancer:** حط عنوان البروكسي في `Platform:ForwardedHeaders` (`KnownProxies` عناوين IP، أو `KnownNetworks` بصيغة CIDR زي `10.0.0.0/8`، و `ForwardLimit`). الـ API بيصدّق `X-Forwarded-For/Proto` من البروكسيات دي بس (والـ loopback دايماً). من غيرها كل العملاء هيبانوا IP واحد (حدود الـ Rate limit تبقى مشتركة)، ولو البروكسي بيقفل الـ TLS ممكن يحصل لف في الـ HTTPS redirection. القيم الغلط بتوقف التشغيل.
 - الأسرار (Connection strings، مفاتيح المزودين) **ممنوع** تتكتب في الملفات دي: استخدم `dotnet user-secrets` محلياً، و Environment Variables / Secret Store في السيرفر.
 
@@ -75,6 +76,6 @@ public IActionResult Prices(PriceRequest request) =>
 
 - تسجيل الموديولز (المرحلة 5).
 - Authentication / Authorization.
-- Structured Logging (Serilog أو OpenTelemetry — قرار مفتوح).
+- ~~Structured Logging~~ — اتعمل: Serilog + OpenTelemetry + Seq ([11](11-observability-and-audit.md)).
 - `SouqSharm.Workers` للـ Background Jobs عند الحاجة.
 - Aspire AppHost (قرار مفتوح).

@@ -45,6 +45,7 @@ internal sealed class ResetPasswordHandler(
     ISessionRepository sessions,
     ISessionValidator sessionValidator,
     IIdentityUnitOfWork unitOfWork,
+    IAuditLog audit,
     IClock clock) : ICommandHandler<ResetPasswordCommand>
 {
     public async Task<Result> HandleAsync(ResetPasswordCommand command, CancellationToken cancellationToken)
@@ -87,6 +88,10 @@ internal sealed class ResetPasswordHandler(
             sessionValidator.Forget(session.Id);
         }
 
+        await audit.RecordAsync(
+            AuditActions.PasswordReset, "User", user.Id.Value.ToString(),
+            new Dictionary<string, string?> { ["sessionsEnded"] = active.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            actorUserId: user.Id.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
         await otp.NotifyPasswordChangedAsync(user, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
@@ -103,6 +108,7 @@ internal sealed class ChangePasswordHandler(
     ISessionValidator sessionValidator,
     IIdentityUnitOfWork unitOfWork,
     OtpService otp,
+    IAuditLog audit,
     IClock clock) : ICommandHandler<ChangePasswordCommand>
 {
     public async Task<Result> HandleAsync(ChangePasswordCommand command, CancellationToken cancellationToken)
@@ -158,6 +164,10 @@ internal sealed class ChangePasswordHandler(
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         ended.ForEach(sessionValidator.Forget);
+        await audit.RecordAsync(
+            AuditActions.PasswordChanged, "User", user.Id.Value.ToString(),
+            new Dictionary<string, string?> { ["otherSessionsEnded"] = ended.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+            actorUserId: user.Id.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         await otp.NotifyPasswordChangedAsync(user, cancellationToken).ConfigureAwait(false);
         return Result.Success();

@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Observability;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Providers;
@@ -100,6 +102,11 @@ internal sealed partial class OutboxDispatcher(
 
         string? providerName = null;
         Result result;
+        var outcome = "failure";
+        var started = Stopwatch.GetTimestamp();
+        using var activity = SouqTelemetry.ActivitySource.StartActivity("outbox.send", ActivityKind.Client);
+        activity?.SetTag("souqsharm.channel", message.Channel.ToString());
+        activity?.SetTag("souqsharm.attempt", message.Attempts + 1);
         try
         {
             switch (message.Channel)
@@ -135,7 +142,21 @@ internal sealed partial class OutboxDispatcher(
         {
             LogSendException(logger, exception, message.Channel, recipient, message.Attempts + 1);
             result = Result.Failure(new Error(exception.GetType().Name));
+            outcome = "exception";
         }
+
+        // Provider log: one metric point per call (provider, channel, outcome, duration).
+        outcome = result.IsSuccess ? "success" : outcome;
+        var tags = new TagList
+        {
+            { "provider", providerName ?? "none" },
+            { "channel", message.Channel.ToString() },
+            { "outcome", outcome },
+        };
+        SouqTelemetry.ProviderCalls.Add(1, tags);
+        SouqTelemetry.ProviderCallDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, tags);
+        activity?.SetTag("souqsharm.provider", providerName);
+        activity?.SetStatus(result.IsSuccess ? ActivityStatusCode.Ok : ActivityStatusCode.Error, result.IsSuccess ? null : result.Error.Code);
 
         if (result.IsSuccess)
         {

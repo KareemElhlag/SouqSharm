@@ -2,6 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Auditing;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
 
@@ -52,6 +55,14 @@ public static class PostgresModuleExtensions
             .AddSharedKernelInterceptors(sp));
 
         services.AddHealthChecks().AddDbContextCheck<TContext>(name: $"db-{schema}", tags: ["ready"]);
+
+        // Every host with a module database also gets the audit trail (schema "audit") on the same database.
+        if (typeof(TContext) != typeof(AuditDbContext) && !services.Any(d => d.ServiceType == typeof(AuditDbContext)))
+        {
+            services.AddModuleDbContext<AuditDbContext>(connectionString, AuditDbContext.SchemaName);
+            services.TryAddScoped<IAuditLog, AuditLog>();
+        }
+
         return services;
     }
 }

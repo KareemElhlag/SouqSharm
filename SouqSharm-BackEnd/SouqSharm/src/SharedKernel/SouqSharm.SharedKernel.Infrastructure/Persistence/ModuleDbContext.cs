@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Auditing;
 using SouqSharm.SharedKernel.Infrastructure.Persistence.Converters;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
@@ -139,6 +140,9 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
 
         modelBuilder.HasDefaultSchema(Schema);
         modelBuilder.ApplyConfigurationsFromAssembly(GetType().Assembly);
+
+        // The shared audit trail: mapped everywhere (same-transaction auditing), created only by AuditDbContext.
+        modelBuilder.ApplyConfiguration(new AuditEntryConfiguration(ownsTable: this is AuditDbContext));
         ConfigureModel(modelBuilder);
         modelBuilder.ApplySoftDeleteQueryFilters();
     }

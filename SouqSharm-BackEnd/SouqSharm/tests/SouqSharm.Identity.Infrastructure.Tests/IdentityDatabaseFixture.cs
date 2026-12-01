@@ -1,6 +1,10 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Auditing;
 using SouqSharm.SharedKernel.Primitives;
 using Testcontainers.PostgreSql;
 
@@ -36,6 +40,9 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 
         await using var scope = Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreatedAsync();
+
+        // Users are [Audited]: the audit table (schema "audit") must exist too.
+        await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
 
     public async ValueTask DisposeAsync()
