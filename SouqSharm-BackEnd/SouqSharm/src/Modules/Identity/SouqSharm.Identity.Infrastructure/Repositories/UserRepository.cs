@@ -29,12 +29,6 @@ internal sealed class UserRepository(AccountsDbContext context) : IUserRepositor
     public Task<User?> GetByPhoneAsync(PhoneNumber phoneNumber, CancellationToken cancellationToken = default) =>
         Users.FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber, cancellationToken);
 
-    public Task ReloadAsync(User user, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-        return context.Entry(user).ReloadAsync(cancellationToken);
-    }
-
     public void Remove(User user)
     {
         ArgumentNullException.ThrowIfNull(user);

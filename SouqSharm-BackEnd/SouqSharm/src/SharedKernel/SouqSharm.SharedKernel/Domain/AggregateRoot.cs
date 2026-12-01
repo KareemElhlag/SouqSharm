@@ -19,6 +19,13 @@ public abstract class AggregateRoot<TId> : Entity<TId>, IHasDomainEvents
     {
     }
 
+    /// <summary>
+    /// Row version for optimistic concurrency. Set by the database on every save (PostgreSQL <c>xmin</c>, mapped once for
+    /// every aggregate by the shared model convention); a save based on an older version fails as a conflict.
+    /// See docs/build/12-concurrency-and-transactions.md.
+    /// </summary>
+    public uint Version { get; private set; }
+
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
 
     public void ClearDomainEvents() => _domainEvents.Clear();

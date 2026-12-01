@@ -1,0 +1,114 @@
+{
+  "id": "20261201-1251-feature-concurrency-control-and-transact",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-12-01 12:51:25",
+  "text": "Feature: concurrency control and transactions as a shared platform capability, then apply it to the existing code (row versioning via xmin convention, single exception->Result mapping, ExecuteInTransactionAsync isolation+retry, FOR UPDATE helper, atomic update helper, advisory lock helper, guide; fix C2, M3, M4; review read-then-write handlers; architecture test; parallel Testcontainers tests >=20 concurrent; migrations; docs). Plan first, wait for approval.",
+  "class": "FEATURE",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/**",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api.Shared/**",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings*.json",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**"
+  ],
+  "layers": [
+    "kernel",
+    "infrastructure",
+    "application",
+    "api",
+    "domain"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "8c63e5f46ddf7e3c",
+    "full": false
+  },
+  "plan": "plan.md (20298 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "35eed879c5af4d54",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Visual Studio 2026 on Karim's PC, 2026-12-01 15:30, Docker up: Rebuild All 21/21, 0 warnings; Test Explorer 390 passed 0 failed 0 skipped; docs-only edits since. dotnet format and vulnerable-package scan NOT run."
+    },
+    "at": "2026-12-01 13:35:43",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "Karim: row lock for C2 convincing (rule/event/audit stay in User.RecordFailedLogin); PBKDF2 before the lock and re-read after taking it; 503 for lock timeout OK, record victim-503 risk in ADR; run C1 migrations only after merge; Docker must be running for tests",
+      "at": "2026-12-01 12:58:44"
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-01 12:51:25"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-01 12:56:07"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-01 12:56:11"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-01 12:56:40"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-01 12:58:44"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 12:58:51"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 13:32:30"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 13:33:20"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 13:35:57"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 13:46:40"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-01 13:46:55"
+    }
+  ],
+  "trigger": "new shared platform capability + security fixes C2/M3/M4 across modules",
+  "start_fingerprint": "8c63e5f46ddf7e3c",
+  "start_head": "5a7520572e233424f30fd9b6d9f377ebf6f84640",
+  "review": "review.md complete",
+  "security": "Lockout and OTP budgets race-proof (parallel tests); victim-503 risk accepted in ADR-0011; lock SQL quoted identifiers + parameters; no PII logged",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Shared concurrency platform (Version->xmin convention, one exception->Result mapping, TransactionOptions retry, row/advisory locks, atomic update, unique mapping); C2 row lock, M3+ConfirmEmail one transaction, M4 + OTP guesses advisory lock; 390/390",
+    "improved": "parallel OTP guesses now counted; rollback after failed commit no longer hides the error",
+    "remaining": "C1 migrations after merge (Karim's machine); dotnet format + vulnerable scan not run; victim-503 risk accepted (ADR-0011)"
+  }
+}

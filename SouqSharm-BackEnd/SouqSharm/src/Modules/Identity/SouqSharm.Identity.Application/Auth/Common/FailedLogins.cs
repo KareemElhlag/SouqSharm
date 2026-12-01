@@ -1,42 +1,54 @@
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Users;
-using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Identity.Application.Auth.Common;
 
 /// <summary>
-/// Counts a wrong password even when other requests hit the same account at the same moment. The users row has a
-/// row version: a save that lost the race is retried on top of the fresh values, so every failure is counted and
-/// parallel guessing cannot skip the lockout. After <see cref="MaxSaveAttempts"/> lost races the conflict surfaces
-/// (409), which also gives the caller no answer.
+/// Counts a wrong password exactly once even when many requests hit the same account at the same moment (review C2).
+/// Tool: pessimistic row lock on the account row (docs/build/12-concurrency-and-transactions.md). The lockout rule, its
+/// event and the audit columns stay in <see cref="User.RecordFailedLogin"/>; an SQL "+1" would have to repeat them.
+/// The caller checks the password (PBKDF2, slow) BEFORE this runs, never while the lock is held. Under the lock the
+/// account is re-read, so a request that loaded it before a parallel lockout sees the lockout and does not count again.
 /// </summary>
 internal static class FailedLogins
 {
-    public const int MaxSaveAttempts = 5;
+    /// <summary>What happened to one wrong password.</summary>
+    public enum Outcome
+    {
+        /// <summary>Counted; the account is not locked.</summary>
+        Counted,
 
-    public static async Task RecordAsync(
+        /// <summary>Counted, and this failure locked the account.</summary>
+        LockedNow,
+
+        /// <summary>A parallel request locked the account first: not counted again.</summary>
+        AlreadyLocked,
+    }
+
+    /// <summary>Records one failure under the row lock (GEN.Busy if the lock is not granted in time).</summary>
+    public static async Task<Result<Outcome>> RecordAsync(
         User user,
-        IUserRepository users,
         IIdentityUnitOfWork unitOfWork,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
-        ArgumentNullException.ThrowIfNull(users);
         ArgumentNullException.ThrowIfNull(unitOfWork);
 
-        for (var attempt = 1; ; attempt++)
-        {
-            user.RecordFailedLogin(now);
-            try
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
             {
-                await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-                return;
-            }
-            catch (ConcurrencyConflictException) when (attempt < MaxSaveAttempts)
-            {
-                await users.ReloadAsync(user, cancellationToken).ConfigureAwait(false);
-            }
-        }
+                await unitOfWork.LockForUpdateAsync(user, cancellationToken: ct).ConfigureAwait(false);
+                if (user.IsLockedOut(now))
+                {
+                    return Result.Success(Outcome.AlreadyLocked);
+                }
+
+                user.RecordFailedLogin(now);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success(user.IsLockedOut(now) ? Outcome.LockedNow : Outcome.Counted);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

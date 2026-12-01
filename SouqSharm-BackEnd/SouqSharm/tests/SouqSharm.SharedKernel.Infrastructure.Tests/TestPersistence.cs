@@ -43,6 +43,23 @@ internal sealed class Product : AggregateRoot<Guid>, IAuditable, ISoftDeletable
 
 internal sealed record ProductPublished(Guid ProductId, DateTimeOffset At) : DomainEvent(At);
 
+/// <summary>A hot row for the concurrency tests: read, add one, save.</summary>
+internal sealed class Counter : AggregateRoot<Guid>
+{
+    public Counter(Guid id)
+        : base(id)
+    {
+    }
+
+    private Counter()
+    {
+    }
+
+    public int Value { get; private set; }
+
+    public void Increment() => Value++;
+}
+
 internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : DbContext(options)
 {
     public DbSet<Product> Products => Set<Product>();

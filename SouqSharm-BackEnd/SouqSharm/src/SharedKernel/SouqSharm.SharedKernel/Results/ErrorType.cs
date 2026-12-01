@@ -13,4 +13,7 @@ public enum ErrorType
     Unauthorized = 4,
     Forbidden = 5,
     TooManyRequests = 6,
+
+    /// <summary>Temporarily unavailable (e.g. a lock is held): retry shortly (503).</summary>
+    Unavailable = 7,
 }

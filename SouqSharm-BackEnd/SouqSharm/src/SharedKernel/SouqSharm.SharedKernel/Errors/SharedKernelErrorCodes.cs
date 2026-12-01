@@ -20,6 +20,12 @@ public static class SharedKernelErrorCodes
 
         /// <summary>Another request changed the same data first (optimistic concurrency): reload and try again.</summary>
         public const string Conflict = "GEN.Conflict";
+
+        /// <summary>The item already exists (a unique rule in the database) and the module did not map it to its own error.</summary>
+        public const string Duplicate = "GEN.Duplicate";
+
+        /// <summary>The item is locked by another request longer than the lock timeout: try again in a moment (503).</summary>
+        public const string Busy = "GEN.Busy";
     }
 
     /// <summary>Generic input-validation rules (prefix VAL), used by the validation filter.</summary>

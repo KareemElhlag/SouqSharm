@@ -56,19 +56,25 @@ internal sealed class MarkNotificationReadHandler(INotificationRepository notifi
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // Someone else's notification is answered exactly like a missing one.
-        var notification = await notifications.GetForUserAsync(command.NotificationId, command.UserId, cancellationToken).ConfigureAwait(false);
-        if (notification is null)
-        {
-            return NotificationCenterErrors.NotificationNotFound;
-        }
+        // Row version: parallel marks of one notification do not fail; the loser's retry finds it read already.
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                // Someone else's notification is answered exactly like a missing one.
+                var notification = await notifications.GetForUserAsync(command.NotificationId, command.UserId, ct).ConfigureAwait(false);
+                if (notification is null)
+                {
+                    return NotificationCenterErrors.NotificationNotFound;
+                }
 
-        if (notification.MarkRead(clock.UtcNow))
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
+                if (notification.MarkRead(clock.UtcNow))
+                {
+                    await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                }
 
-        return Result.Success();
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 

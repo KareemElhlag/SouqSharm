@@ -20,10 +20,7 @@ internal sealed class OneTimeCodeConfiguration : IEntityTypeConfiguration<OneTim
         builder.Property(c => c.Destination).HasMaxLength(OneTimeCode.MaxDestinationLength).IsRequired();
         builder.Property(c => c.CodeHash).HasMaxLength(64).IsRequired();
 
-        // Parallel guesses on one code: each save checks nobody changed the counter/consumption first,
-        // so N simultaneous wrong guesses cannot all slip under the attempt limit.
-        builder.Property(c => c.FailedAttempts).IsConcurrencyToken();
-        builder.Property(c => c.ConsumedAtUtc).IsConcurrencyToken();
+        // Row version (Version → xmin) comes from the shared convention; guesses are serialized by an advisory lock (OtpService).
 
         builder.HasIndex(c => new { c.UserId, c.Purpose, c.CreatedAtUtc });
         builder.HasIndex(c => new { c.Destination, c.Purpose, c.CreatedAtUtc });

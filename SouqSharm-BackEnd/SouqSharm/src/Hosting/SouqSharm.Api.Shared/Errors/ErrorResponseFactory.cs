@@ -55,6 +55,12 @@ public sealed partial class ErrorResponseFactory(
 
         var response = Create(error, context);
         context.Response.StatusCode = response.Status;
+        if (error.Code == SharedKernelErrorCodes.General.Busy)
+        {
+            // A lock is held for at most a couple of seconds: tell clients when to retry.
+            context.Response.Headers.RetryAfter = "1";
+        }
+
         return context.Response.WriteAsJsonAsync(response, options: null, contentType: ContentType, context.RequestAborted);
     }
 

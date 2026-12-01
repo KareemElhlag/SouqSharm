@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Identity.Application.Abstractions;
+using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Infrastructure.ActivityTypes;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.Identity.Infrastructure.Phones;
@@ -10,6 +11,7 @@ using SouqSharm.Identity.Infrastructure.Security;
 using SouqSharm.Identity.Infrastructure.Security.Jwt;
 using SouqSharm.Identity.Infrastructure.Sessions;
 using SouqSharm.Identity.Infrastructure.Verification;
+using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedServices.Contracts.Notifications;
 
@@ -77,6 +79,11 @@ public static class IdentityInfrastructureExtensions
     private static IServiceCollection AddIdentityServices(this IServiceCollection services)
     {
         services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<AccountsDbContext>());
+
+        // Unique indexes → Identity errors (the shared unit of work translates them; handlers never catch them).
+        services.AddUniqueConstraintError(IdentityConstraints.UniqueEmail, UserErrors.EmailTaken.ForField("email"));
+        services.AddUniqueConstraintError(IdentityConstraints.UniquePhone, UserErrors.PhoneTaken.ForField("phone"));
+
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();

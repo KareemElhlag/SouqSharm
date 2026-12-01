@@ -116,9 +116,14 @@ var page = await sorted.Value.ToPagedListAsync(request.Page, ct);
 
 | العضو | الاستخدام |
 |---|---|
-| `SaveChangesAsync` | الحالة العادية: Save واحد هو أصلاً Atomic |
-| `ExecuteInTransactionAsync(op, isolation)` | أكتر من Save لازم ينجحوا مع بعض، أو قراءة ثم كتابة من غير سباق (`Serializable`) |
-| `EnqueuePostCommitAction` | حاجة جانبية (إيميل، Cache) تتنفذ بعد الـ Commit بس |
+| `SaveChangesAsync` | الحالة العادية: Save واحد هو أصلاً Atomic (وعليه Row version: نسخة قديمة ← `ConcurrencyConflictException`) |
+| `ExecuteInTransactionAsync(op, options)` | أكتر من Save مع بعض، أو Retry تلقائي للتعارض، أو مع الـ Locks. `TransactionOptions`: Isolation، `MaxRetries`، `RetryOnConflict`، `ConflictError`، `RollbackOnFailure` |
+| `EnqueuePostCommitAction` | حاجة جانبية (إيميل، Cache) تتنفذ بعد الـ Commit بس، مرة واحدة حتى لو حصل Retry |
+| `LockForUpdateAsync(entity)` | Row lock (`FOR UPDATE`) + إعادة قراءة، Timeout 2 ث ← `GEN.Busy` |
+| `AcquireAdvisoryLockAsync(key)` | قفل بمفتاح نصي لحد آخر الـ Transaction |
+| `ReloadAsync(entity)` | قراءة القيم الحالية (أول خطوة في محاولة متعادة) |
+
+**التزامن:** كل Aggregate عليه `Version` ← `xmin` من Convention واحدة، والموديولز مبتعملش `catch` لأي استثناء تزامن أو Unique. إمتى تستخدم أنهي أداة: [build/12](../build/12-concurrency-and-transactions.md).
 
 ```mermaid
 sequenceDiagram
@@ -141,7 +146,7 @@ sequenceDiagram
 
 القواعد:
 - **Nested:** نداء جوه نداء بيدخل في نفس الـ Transaction، وممنوع يرفع الـ Isolation (Exception).
-- **الـ Retry:** الـ Transaction كلها بتتنفذ جوه الـ Execution strategy، فلو حصل خطأ مؤقت العملية كلها بتتعاد من الأول.
+- **الـ Retry:** الـ Transaction كلها بتتنفذ جوه الـ Execution strategy، فلو حصل خطأ مؤقت أو 40001/40P01 العملية كلها بتتعاد من الأول، والتعارض في الـ Row version بيتعاد من الـ Loop بتاع `ExecuteInTransactionAsync` (محدود بـ `Persistence:MaxRetries`). لذلك الـ op لازم يقرا اللي هيعدله جواه.
 - **الأحداث:** `DomainEventsInterceptor` بيبعت الأحداث فوراً بعد Save عادي، أما جوه Transaction فبيحطها Post-commit (عمرها ما بتتبعت لو حصل Rollback).
 
 ## الـ Repositories

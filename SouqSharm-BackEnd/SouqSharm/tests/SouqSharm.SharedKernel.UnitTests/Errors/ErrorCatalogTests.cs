@@ -15,6 +15,7 @@ public sealed class ErrorCatalogTests
         [ErrorType.NotFound] = 404,
         [ErrorType.Conflict] = 409,
         [ErrorType.TooManyRequests] = 429,
+        [ErrorType.Unavailable] = 503,
         [ErrorType.Failure] = 500,
     };
 

@@ -79,17 +79,16 @@ internal sealed class RefreshTokensHandler(
         session.Touch(command.Device, now);
         var result = sessionIssuer.Issue(user, session, now, replacing: stored);
 
-        try
-        {
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            // Another request used this token a moment ago.
-            return Result.Failure<AuthResult>(SessionErrors.RefreshTokenAlreadyUsed);
-        }
-
-        return result;
+        // One rotation per token: if a parallel request used it first, this save conflicts (row versions) and the answer
+        // is RefreshTokenAlreadyUsed, not a retry (a retry would see the used token and could end the session).
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success(result);
+            },
+            new TransactionOptions { RetryOnConflict = false, ConflictError = SessionErrors.RefreshTokenAlreadyUsed },
+            cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<Result<AuthResult>> EndAsync(
@@ -99,8 +98,25 @@ internal sealed class RefreshTokensHandler(
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        session.Revoke(reason, now);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var attempt = 0;
+        var ended = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                if (attempt++ > 0)
+                {
+                    await unitOfWork.ReloadAsync(session, ct).ConfigureAwait(false);
+                }
+
+                session.Revoke(reason, now);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (ended.IsFailure)
+        {
+            return Result.Failure<AuthResult>(ended.Error);
+        }
+
         sessionValidator.Forget(session.Id);
         await audit.RecordAsync(
             reason == SessionRevokeReason.RefreshTokenReused ? AuditActions.RefreshTokenReused : AuditActions.SessionRevoked,

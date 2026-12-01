@@ -28,19 +28,36 @@ internal sealed class EndSessionHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var session = await sessions.GetByIdAsync(new SessionId(command.SessionId), cancellationToken).ConfigureAwait(false);
+        // Row version on the session: two parallel ends of the same session do not fail; the loser's retry re-reads it,
+        // finds it already ended and succeeds without a second audit row.
+        var revokedNow = false;
+        var sessionId = new SessionId(command.SessionId);
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var session = await sessions.GetByIdAsync(sessionId, ct).ConfigureAwait(false);
 
-        // Another user's session id is answered exactly like an unknown one.
-        if (session is null || session.UserId != new UserId(command.UserId))
+                // Another user's session id is answered exactly like an unknown one.
+                if (session is null || session.UserId != new UserId(command.UserId))
+                {
+                    return SessionErrors.SessionNotFound;
+                }
+
+                revokedNow = session.RevokedAtUtc is null;
+                session.Revoke(command.Reason, clock.UtcNow);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        if (result.IsFailure || !revokedNow)
         {
-            return SessionErrors.SessionNotFound;
+            return result;
         }
 
-        session.Revoke(command.Reason, clock.UtcNow);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        sessionValidator.Forget(session.Id);
+        sessionValidator.Forget(sessionId);
         await audit.RecordAsync(
-            AuditActions.SessionRevoked, "UserSession", session.Id.Value.ToString(),
+            AuditActions.SessionRevoked, "UserSession", sessionId.Value.ToString(),
             new Dictionary<string, string?> { ["reason"] = command.Reason.ToString() },
             cancellationToken: cancellationToken).ConfigureAwait(false);
         return Result.Success();
@@ -58,18 +75,23 @@ internal sealed class EndAllSessionsHandler(
         ArgumentNullException.ThrowIfNull(command);
 
         var now = clock.UtcNow;
-        var active = await sessions.ListActiveAsync(new UserId(command.UserId), now, cancellationToken).ConfigureAwait(false);
-        foreach (var session in active)
-        {
-            session.Revoke(SessionRevokeReason.LogoutAll, now);
-        }
+        var ended = new List<SessionId>();
+        var result = await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                ended.Clear();
+                foreach (var session in await sessions.ListActiveAsync(new UserId(command.UserId), now, ct).ConfigureAwait(false))
+                {
+                    session.Revoke(SessionRevokeReason.LogoutAll, now);
+                    ended.Add(session.Id);
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var session in active)
-        {
-            sessionValidator.Forget(session.Id);
-        }
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        return Result.Success();
+        ended.ForEach(sessionValidator.Forget);
+        return result;
     }
 }

@@ -38,6 +38,19 @@ internal sealed partial class GlobalExceptionHandler(
             LogConflict(logger, httpContext.Request.Method, httpContext.Request.Path);
             error = new Error(SharedKernelErrorCodes.General.Conflict);
         }
+        else if (exception is UniqueConstraintException unique)
+        {
+            // A unique rule in the database: the module's own error when it mapped the constraint, else GEN.Duplicate.
+            LogDuplicate(logger, httpContext.Request.Method, httpContext.Request.Path, unique.ConstraintName);
+            error = httpContext.RequestServices.GetService<IUniqueConstraintErrors>()?.Find(unique.ConstraintName)
+                ?? new Error(SharedKernelErrorCodes.General.Duplicate);
+        }
+        else if (exception is LockTimeoutException)
+        {
+            // A row/advisory lock was held by another request longer than the lock timeout: retry shortly.
+            LogBusy(logger, httpContext.Request.Method, httpContext.Request.Path);
+            error = new Error(SharedKernelErrorCodes.General.Busy);
+        }
         else
         {
             LogUnhandled(logger, exception, httpContext.Request.Method, httpContext.Request.Path, RequestTrace.GetTraceId(httpContext));
@@ -53,6 +66,12 @@ internal sealed partial class GlobalExceptionHandler(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Concurrency conflict on {Method} {Path}.")]
     private static partial void LogConflict(ILogger logger, string method, string path);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Unique constraint {Constraint} violated on {Method} {Path}.")]
+    private static partial void LogDuplicate(ILogger logger, string method, string path, string constraint);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Lock timeout (busy) on {Method} {Path}.")]
+    private static partial void LogBusy(ILogger logger, string method, string path);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Bad request on {Method} {Path}.")]
     private static partial void LogBadRequest(ILogger logger, Exception exception, string method, string path);

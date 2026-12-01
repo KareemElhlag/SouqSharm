@@ -8,9 +8,6 @@ namespace SouqSharm.Identity.Infrastructure.Persistence.Configurations;
 
 internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 {
-    /// <summary>Shadow property mapped to xmin.</summary>
-    public const string RowVersion = "RowVersion";
-
     public void Configure(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("users");
@@ -34,10 +31,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.FailedLoginCount).HasDefaultValue(0);
 
-        // Optimistic concurrency on the account row: PostgreSQL's xmin system column (changes on every update, never
-        // created by EF). Two requests that read the same version cannot both save: the second gets
-        // ConcurrencyConflictException (e.g. parallel failed logins can no longer lose increments and skip the lockout).
-        builder.Property<uint>(RowVersion).HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
+        // Row version (Version → xmin) comes from the shared convention for every aggregate (ModuleDbContext).
         builder.Property(u => u.AcceptedTermsVersion).HasMaxLength(20);
         builder.Ignore(u => u.IsVerified);
     }
