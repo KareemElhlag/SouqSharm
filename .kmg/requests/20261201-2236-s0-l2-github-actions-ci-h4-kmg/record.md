@@ -37,3 +37,19 @@ docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجا�
 
 ### R9 Certify - 2026-12-01 22:54:30
 decision=CERTIFIED_WITH_RESIDUE
+
+### R5 Implement - 2026-12-01 22:58:54
+reopened to R5
+
+### R6 Verify - 2026-12-01 22:59:49
+verify ATTESTED (full) tree=827e8d627e19e178 warnings=1 (baseline 1)
+
+### R7 Review - 2026-12-01 23:00:06
+review: review.md complete
+security: no endpoint, counts-only logs, no secrets, CI read-only permissions
+
+### R8 Document - 2026-12-01 23:00:47
+docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجارة (المتاجر، الكتالوج، السلة، الطلبات، لوحات التحكم).md, SouqSharm-BackEnd/SouqSharm/docs/build/04-hosting-config.md, SouqSharm-BackEnd/SouqSharm/docs/build/13-maintenance-jobs.md, SouqSharm-BackEnd/SouqSharm/docs/build/build-log.md, SouqSharm-BackEnd/SouqSharm/docs/reviews/2026-11-30-full-review.md
+
+### R9 Certify - 2026-12-01 23:01:05
+decision=CERTIFIED_WITH_RESIDUE

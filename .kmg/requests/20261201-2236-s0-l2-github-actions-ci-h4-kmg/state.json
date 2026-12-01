@@ -32,7 +32,7 @@
   "plan": "plan.md (3692 chars)",
   "verify": {
     "status": "ATTESTED",
-    "fingerprint": "c4409988b79c5584",
+    "fingerprint": "827e8d627e19e178",
     "warnings": 1,
     "toolchain": {
       "requested": true,
@@ -42,9 +42,9 @@
         "format": "BLOCKED",
         "vulnerable-packages": "BLOCKED"
       },
-      "attestation": "Same tree as the Visual Studio run except Markdown docs and the plan's doc paths: Rebuild 21/21 0 warnings, 392/392 tests passed. format and vulnerable-packages not run (no dotnet CLI reachable)"
+      "attestation": "Docs-only/YAML tree; C# unchanged since VS run 21/21, 392/392"
     },
-    "at": "2026-12-01 22:53:56",
+    "at": "2026-12-01 23:00:39",
     "stage": "R8"
   },
   "approvals": [
@@ -78,6 +78,19 @@
     {
       "type": "protected-paths",
       "reason": "Karim approved the S0 plan (CI workflow L2 + Identity:Cleanup settings): موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "scripts/verify-local.ps1: untracked C1 file, not committed with this request",
+      "files": []
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan incl. the CI workflow: موافق نفذ وارجع بتقرير شامل استخدم KMG",
       "files": [
         ".github/workflows/ci.yml",
         "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
@@ -134,6 +147,27 @@
     {
       "stage": "R9",
       "at": "2026-12-01 22:54:30"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 22:58:54",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 22:59:49"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:00:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:00:47"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:01:05"
     }
   ],
   "trigger": "S0 prerequisites of the approved plan: CI workflow (review L2) and a daily cleanup job for identity tables (review H4)",

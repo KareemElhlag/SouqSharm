@@ -55,10 +55,23 @@ jobs:
           path: SouqSharm-BackEnd/SouqSharm/TestResults/**/*.trx
           if-no-files-found: ignore
 
+      # On failure every file is reported as an annotation (readable on the run page without signing in).
       - name: Format check
-        run: dotnet format SouqSharm.slnx --verify-no-changes --no-restore -v minimal
+        run: |
+          if dotnet format SouqSharm.slnx --verify-no-changes --no-restore -v minimal --report .; then
+            exit 0
+          fi
+          root="$(pwd)/"
+          jq -r --arg root "$root" '
+            group_by(.FilePath)[] |
+            (.[0].FilePath | sub($root; "")) as $file |
+            [ .[].FileChanges[] | "\(.LineNumber): \(.DiagnosticId) \(.FormatDescription)" ] | unique | .[:8] | join(" | ") as $what |
+            "::error file=SouqSharm-BackEnd/SouqSharm/\($file)::\($what)"' format-report.json | head -n 10
+          echo "::error::$(jq '[.[].FilePath] | unique | length' format-report.json) file(s) need dotnet format: $(jq -r '[.[].FilePath | split("/") | last] | unique | join(", ")' format-report.json)"
+          exit 1
 
       - name: Vulnerable packages (fail on any)
+        if: success() || failure()
         run: |
           dotnet list SouqSharm.slnx package --vulnerable --include-transitive | tee vulnerable.txt
           if grep -q "has the following vulnerable packages" vulnerable.txt; then
@@ -68,6 +81,7 @@ jobs:
 
       # Skipped until the first migrations are merged (review C1); then every context must match its model.
       - name: No pending model changes
+        if: success() || failure()
         run: |
           check() {
             local context=$1 project=$2 dir=$3
