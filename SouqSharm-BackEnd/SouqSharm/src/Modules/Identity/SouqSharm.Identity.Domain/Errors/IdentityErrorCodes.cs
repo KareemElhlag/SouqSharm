@@ -77,6 +77,12 @@ public static class IdentityErrorCodes
         public const string LanguageUnsupported = "ID.Registration.LanguageUnsupported";
     }
 
+    public static class Staff
+    {
+        public const string NotFound = "ID.Staff.NotFound";
+        public const string UnknownPermission = "ID.Staff.UnknownPermission";
+    }
+
     public static class User
     {
         public const string InvalidCredentials = "ID.User.InvalidCredentials";

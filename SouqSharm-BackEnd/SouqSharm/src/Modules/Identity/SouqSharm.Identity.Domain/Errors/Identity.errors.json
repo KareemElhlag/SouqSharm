@@ -1,6 +1,6 @@
 {
   "module": "Identity",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "prefixes": [
     "ID"
   ],
@@ -574,6 +574,27 @@
         "en": "The new password must be different from the current one.",
         "ar": "يجب أن تختلف كلمة المرور الجديدة عن الحالية.",
         "ru": "Новый пароль должен отличаться от текущего."
+      }
+    },
+    "ID.Staff.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Staff account not found.",
+        "ar": "حساب الموظف غير موجود.",
+        "ru": "Учётная запись сотрудника не найдена."
+      }
+    },
+    "ID.Staff.UnknownPermission": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "permission"
+      ],
+      "messages": {
+        "en": "Unknown permission: {permission}.",
+        "ar": "صلاحية غير معروفة: {permission}.",
+        "ru": "Неизвестное разрешение: {permission}."
       }
     }
   }

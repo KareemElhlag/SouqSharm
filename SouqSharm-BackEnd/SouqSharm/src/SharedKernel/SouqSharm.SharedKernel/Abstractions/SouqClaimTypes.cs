@@ -14,7 +14,7 @@ public static class SouqClaimTypes
 
     public const string TokenId = "jti";
 
-    /// <summary>"individual" or "store".</summary>
+    /// <summary>"individual", "store" or "staff".</summary>
     public const string AccountType = "account_type";
 
     /// <summary>Store number (SS-…), stores only.</summary>
@@ -35,4 +35,6 @@ public static class SouqClaimTypes
     public const string AccountTypeIndividual = "individual";
 
     public const string AccountTypeStore = "store";
+
+    public const string AccountTypeStaff = "staff";
 }

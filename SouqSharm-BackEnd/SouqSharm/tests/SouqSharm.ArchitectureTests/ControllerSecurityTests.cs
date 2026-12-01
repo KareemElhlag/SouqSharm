@@ -1,5 +1,9 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SouqSharm.Api.Shared.Security;
 using SouqSharm.Identity.Api;
+using SouqSharm.Identity.Api.Security;
 using SouqSharm.SharedServices.NotificationCenter.Api;
 
 namespace SouqSharm.ArchitectureTests;
@@ -29,6 +33,32 @@ public sealed class ControllerSecurityTests
         Assert.True(missing.Count == 0, "Actions without [Authorize]/[AllowAnonymous]: " + string.Join(", ", missing));
     }
 
+    /// <summary>
+    /// S1: everything under api/admin is for the internal team: a staff permission ([RequirePermission]) or, for the few
+    /// "who am I" endpoints, the staff policy. A plain [Authorize] would let any signed-in customer in.
+    /// </summary>
+    [Fact]
+    public void EveryAdminAction_RequiresStaff()
+    {
+        var missing = ControllerAssemblies
+            .SelectMany(assembly => assembly.GetTypes())
+            .Where(IsController)
+            .Where(controller => controller.GetCustomAttribute<RouteAttribute>()?.Template?.StartsWith("api/admin", StringComparison.Ordinal) == true)
+            .SelectMany(controller => controller
+                .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+                .Where(method => !method.IsSpecialName)
+                .Where(method => !RequiresStaff(method) && !RequiresStaff(controller))
+                .Select(method => $"{controller.Name}.{method.Name}"))
+            .ToList();
+
+        Assert.True(missing.Count == 0, "Admin actions without [RequirePermission] or the staff policy: " + string.Join(", ", missing));
+    }
+
+    private static bool RequiresStaff(MemberInfo member) =>
+        member.GetCustomAttributes(inherit: true).Any(attribute =>
+            attribute is RequirePermissionAttribute || (attribute is AuthorizeAttribute authorize && authorize.Policy == AuthPolicies.Staff))
+        && !member.GetCustomAttributes(inherit: true).Any(attribute => attribute is IAllowAnonymous);
+
     private static bool IsController(Type type)
     {
         if (!type.IsClass || type.IsAbstract)
@@ -49,5 +79,5 @@ public sealed class ControllerSecurityTests
 
     private static bool Declares(MemberInfo member) =>
         member.GetCustomAttributes(inherit: true)
-            .Any(attribute => attribute.GetType().Name is "AuthorizeAttribute" or "AllowAnonymousAttribute");
+            .Any(attribute => attribute is IAuthorizeData or IAllowAnonymous);
 }

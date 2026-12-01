@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using SouqSharm.Api.Shared.Security;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Domain.Sessions;
@@ -53,8 +55,19 @@ internal static class JwtAuthenticationSetup
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.Individual, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeIndividual))
             .AddPolicy(AuthPolicies.Store, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeStore))
-            .AddPolicy(AuthPolicies.Verified, p => p.RequireClaim(SouqClaimTypes.Verified, "true"));
+            .AddPolicy(AuthPolicies.Verified, p => p.RequireClaim(SouqClaimTypes.Verified, "true"))
+            .AddPolicy(AuthPolicies.Staff, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeStaff));
 
+        // One policy per staff permission: the staff claim first (no lookup for other accounts), then the live check.
+        var authorization = services.AddAuthorizationBuilder();
+        foreach (var permission in StaffPermissions.All)
+        {
+            authorization.AddPolicy(RequirePermissionAttribute.PolicyFor(permission), p => p
+                .RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeStaff)
+                .AddRequirements(new StaffPermissionRequirement(permission)));
+        }
+
+        services.AddScoped<IAuthorizationHandler, StaffPermissionHandler>();
         return services;
     }
 

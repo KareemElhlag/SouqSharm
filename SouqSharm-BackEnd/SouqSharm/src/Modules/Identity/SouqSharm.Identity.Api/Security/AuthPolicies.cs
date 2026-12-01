@@ -11,4 +11,7 @@ public static class AuthPolicies
 
     /// <summary>Email or phone confirmed — required for anything involving money.</summary>
     public const string Verified = "account:verified";
+
+    /// <summary>Internal team (any permission). Endpoints that need a specific one use [RequirePermission].</summary>
+    public const string Staff = "account:staff";
 }
