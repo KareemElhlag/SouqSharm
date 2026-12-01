@@ -30,3 +30,17 @@ docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجا�
 
 ### R9 Certify - 2026-12-01 23:45:34
 decision=CERTIFIED_WITH_RESIDUE
+
+### R7 Review - 2026-12-01 23:51:47
+reopened to R7
+
+### R8 Document - 2026-12-01 23:52:25
+docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجارة (المتاجر، الكتالوج، السلة، الطلبات، لوحات التحكم).md, SouqSharm-BackEnd/SouqSharm/docs/build/04-hosting-config.md, SouqSharm-BackEnd/SouqSharm/docs/build/14-staff-access.md, SouqSharm-BackEnd/SouqSharm/docs/build/build-log.md
+
+### R9 Certify - 2026-12-01 23:52:42
+decision=CERTIFIED_WITH_RESIDUE
+
+### R10 Close - 2026-12-01 23:52:48
+تم إنجازه: Staff account type, 8 permissions, [RequirePermission] with live cached check, /api/admin/me and /api/admin/staff, first-admin bootstrap, admin-route architecture rule; merged and CI green
+تم تحسينه: H1 controller rule now recognises any authorize attribute; table-list test updated
+المتبقي: staff MFA; staff-specific login limits; migrations for staff_members come with C1

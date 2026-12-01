@@ -1,7 +1,7 @@
 {
   "id": "20261201-2326-s1-staff",
   "kind": "create-feature",
-  "stage": "R9",
+  "stage": "R10",
   "created": "2026-12-01 23:26:18",
   "text": "S1 من الخطة المعتمدة: دخول الفريق (Staff) والصلاحيات — كمل التنفيذ بالترتيب للاخر",
   "class": "FEATURE",
@@ -32,7 +32,7 @@
   "plan": "plan.md (3324 chars)",
   "verify": {
     "status": "ATTESTED",
-    "fingerprint": "4cb59f4d076ed757",
+    "fingerprint": "3404658628373b93",
     "warnings": 1,
     "toolchain": {
       "requested": true,
@@ -42,9 +42,9 @@
         "format": "BLOCKED",
         "vulnerable-packages": "BLOCKED"
       },
-      "attestation": "same tree as VS run plus docs: 21/21, 401/401"
+      "attestation": "develop after merge (same code as 08daf01): VS 21/21 0 warnings, 401/401; CI run 46772908001 green incl. format and vulnerable"
     },
-    "at": "2026-12-01 23:45:01",
+    "at": "2026-12-01 23:52:18",
     "stage": "R8"
   },
   "approvals": [
@@ -103,6 +103,23 @@
     {
       "stage": "R9",
       "at": "2026-12-01 23:45:34"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:51:47",
+      "reopened": true
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:52:25"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:52:42"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-01 23:52:48"
     }
   ],
   "trigger": "S1 of the approved plan: staff accounts and permissions for the internal team dashboard (/api/admin)",
@@ -110,5 +127,10 @@
   "start_head": "7918d1ca111e00f893ac4605d4dae9892469f81a",
   "review": "review.md complete",
   "security": "non-staff refused by claim, live permission check, bootstrap secret only from config, no MFA yet (recorded)",
-  "certification": "CERTIFIED_WITH_RESIDUE"
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Staff account type, 8 permissions, [RequirePermission] with live cached check, /api/admin/me and /api/admin/staff, first-admin bootstrap, admin-route architecture rule; merged and CI green",
+    "improved": "H1 controller rule now recognises any authorize attribute; table-list test updated",
+    "remaining": "staff MFA; staff-specific login limits; migrations for staff_members come with C1"
+  }
 }
