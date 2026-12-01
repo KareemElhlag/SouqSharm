@@ -69,3 +69,23 @@ docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجا�
 
 ### R9 Certify - 2026-12-01 23:13:06
 decision=CERTIFIED_WITH_RESIDUE
+
+### R8 Document - 2026-12-01 23:18:35
+reopened to R8
+
+### R9 Certify - 2026-12-01 23:20:20
+decision=CERTIFIED_WITH_RESIDUE
+
+### R7 Review - 2026-12-01 23:20:57
+reopened to R7
+
+### R8 Document - 2026-12-01 23:21:46
+docs: SouqSharm-BackEnd/SouqSharm/docs/SouqSharm — خطة نواة التجارة (المتاجر، الكتالوج، السلة، الطلبات، لوحات التحكم).md, SouqSharm-BackEnd/SouqSharm/docs/build/04-hosting-config.md, SouqSharm-BackEnd/SouqSharm/docs/build/13-maintenance-jobs.md, SouqSharm-BackEnd/SouqSharm/docs/build/build-log.md, SouqSharm-BackEnd/SouqSharm/docs/reviews/2026-11-30-full-review.md
+
+### R9 Certify - 2026-12-01 23:22:05
+decision=CERTIFIED_WITH_RESIDUE
+
+### R10 Close - 2026-12-01 23:22:14
+تم إنجازه: L2 CI workflow green on run 46767715963; H4 IdentityCleanup daily job + Identity:Cleanup + 2 PostgreSQL tests; 7 older files reformatted; merged eded278 into develop and pushed
+تم تحسينه: format failures shown as annotations on the public run page; vulnerable and model checks run even when format fails; dotnet ef -c bug caught in review
+المتبقي: C1 migrations (verify-local.ps1 by Karim); pending-model-changes CI step activates after C1; Node 20 deprecation on v4 actions; audit retention undecided

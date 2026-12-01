@@ -1,7 +1,7 @@
 {
   "id": "20261201-2236-s0-l2-github-actions-ci-h4-kmg",
   "kind": "create-feature",
-  "stage": "R9",
+  "stage": "R10",
   "created": "2026-12-01 22:36:30",
   "text": "S0 من الخطة المعتمدة: L2 (GitHub Actions CI) و H4 (تنظيف الجداول القديمة) — موافق نفذ وارجع بتقرير شامل استخدم KMG",
   "class": "FEATURE",
@@ -39,7 +39,7 @@
   "plan": "plan.md (3692 chars)",
   "verify": {
     "status": "ATTESTED",
-    "fingerprint": "59f267e2b4372186",
+    "fingerprint": "e7f08626ea0e82ec",
     "warnings": 1,
     "toolchain": {
       "requested": true,
@@ -49,9 +49,9 @@
         "format": "BLOCKED",
         "vulnerable-packages": "BLOCKED"
       },
-      "attestation": "same as R6 (VS 21/21, 392/392)"
+      "attestation": "develop after merge eded278 (same code as feature b3555be): VS Rebuild 21/21 0 warnings, 392/392 tests; CI run 46767715963 green incl. format and vulnerable packages"
     },
-    "at": "2026-12-01 23:12:38",
+    "at": "2026-12-01 23:21:38",
     "stage": "R8"
   },
   "approvals": [
@@ -217,6 +217,32 @@
     {
       "stage": "R9",
       "at": "2026-12-01 23:13:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:18:35",
+      "reopened": true
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:20:20"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:20:57",
+      "reopened": true
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:21:46"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:22:05"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-01 23:22:14"
     }
   ],
   "trigger": "S0 prerequisites of the approved plan: CI workflow (review L2) and a daily cleanup job for identity tables (review H4)",
@@ -224,5 +250,10 @@
   "start_head": "ead3b32d07ec2b5da547d9fa148dee2a0b9fa107",
   "review": "review.md complete",
   "security": "no endpoint, counts-only logs, no secrets, CI read-only permissions",
-  "certification": "CERTIFIED_WITH_RESIDUE"
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "L2 CI workflow green on run 46767715963; H4 IdentityCleanup daily job + Identity:Cleanup + 2 PostgreSQL tests; 7 older files reformatted; merged eded278 into develop and pushed",
+    "improved": "format failures shown as annotations on the public run page; vulnerable and model checks run even when format fails; dotnet ef -c bug caught in review",
+    "remaining": "C1 migrations (verify-local.ps1 by Karim); pending-model-changes CI step activates after C1; Node 20 deprecation on v4 actions; audit retention undecided"
+  }
 }
