@@ -13,7 +13,14 @@
     "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Identity.Infrastructure.Tests/IdentityCleanupTests.cs",
     "SouqSharm-BackEnd/SouqSharm/docs/**",
     "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1",
-    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/IdentityInfrastructureExtensions.cs"
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/IdentityInfrastructureExtensions.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Sending/OutboxDispatcher.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/AuthTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ConcurrencyApiTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/NotificationsApiTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ObservabilityTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpLimitsTests.cs",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpTests.cs"
   ],
   "layers": [
     "infrastructure",
@@ -32,7 +39,7 @@
   "plan": "plan.md (3692 chars)",
   "verify": {
     "status": "ATTESTED",
-    "fingerprint": "827e8d627e19e178",
+    "fingerprint": "59f267e2b4372186",
     "warnings": 1,
     "toolchain": {
       "requested": true,
@@ -42,9 +49,9 @@
         "format": "BLOCKED",
         "vulnerable-packages": "BLOCKED"
       },
-      "attestation": "Docs-only/YAML tree; C# unchanged since VS run 21/21, 392/392"
+      "attestation": "same as R6 (VS 21/21, 392/392)"
     },
-    "at": "2026-12-01 23:00:39",
+    "at": "2026-12-01 23:12:38",
     "stage": "R8"
   },
   "approvals": [
@@ -87,6 +94,27 @@
       "type": "scope-expansion",
       "reason": "scripts/verify-local.ps1: untracked C1 file, not committed with this request",
       "files": []
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the S0 plan incl. the CI workflow: موافق نفذ وارجع بتقرير شامل استخدم KMG",
+      "files": [
+        ".github/workflows/ci.yml",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "dotnet format fixes reported by CI run 2 in 6 integration test files and OutboxDispatcher.cs (whitespace only); scripts/verify-local.ps1 is the untracked C1 file, not committed here",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Sending/OutboxDispatcher.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/AuthTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ConcurrencyApiTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/NotificationsApiTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/ObservabilityTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpLimitsTests.cs",
+        "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Api.IntegrationTests/OtpTests.cs"
+      ]
     },
     {
       "type": "protected-paths",
@@ -168,6 +196,27 @@
     {
       "stage": "R9",
       "at": "2026-12-01 23:01:05"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 23:06:32",
+      "reopened": true
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 23:11:49"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 23:11:57"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 23:12:47"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 23:13:06"
     }
   ],
   "trigger": "S0 prerequisites of the approved plan: CI workflow (review L2) and a daily cleanup job for identity tables (review H4)",

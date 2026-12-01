@@ -94,8 +94,14 @@ public sealed partial class OtpLimitsTests(OtpLimitsApiFactory factory) : IClass
         var national = $"11{(DateTime.UtcNow.Ticks / 10 + n) % 100_000_000:D8}";
         using var register = await SendAsync("/api/identity/register/individual", new
         {
-            email, phone = "0" + national, password = Password, firstName = "Mona", lastName = "Hassan",
-            preferredLanguage = "ar", acceptTerms = true, termsVersion = "2026-11",
+            email,
+            phone = "0" + national,
+            password = Password,
+            firstName = "Mona",
+            lastName = "Hassan",
+            preferredLanguage = "ar",
+            acceptTerms = true,
+            termsVersion = "2026-11",
         });
         Assert.Equal(HttpStatusCode.Created, register.StatusCode);
         return email;

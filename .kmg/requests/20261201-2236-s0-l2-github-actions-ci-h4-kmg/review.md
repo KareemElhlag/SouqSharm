@@ -44,6 +44,9 @@ and retried next day; Enabled=false switch.
 - Finding (first CI run 46764717419): restore, build and tests passed on ubuntu; `dotnet format --verify-no-changes`
   failed (exit 2 = files need formatting). Logs need a sign-in, so ci.yml now writes each file as an annotation and
   runs the vulnerable and pending-model steps even when format fails. Format fix follows from the annotations.
+- Defect (fixed, pre-existing): CI run 2 (46765842117) listed whitespace problems in 7 older files (6 integration tests:
+  one anonymous-object member per line; OutboxDispatcher: case blocks one indent deeper). Fixed exactly those lines;
+  Rebuild 21/21, 392/392 again. Vulnerable-packages step passed in run 2 (no annotation).
 - Gap (deferred to C1 run): format + vulnerable scan run by scripts/verify-local.ps1 and by CI on first push.
 - Decision: audit_entries keep forever until a retention policy is decided (not in H4 scope).
 - Decision: soft-deleted abandoned users stay as rows (unique email/phone index filters is_deleted, so they free the
