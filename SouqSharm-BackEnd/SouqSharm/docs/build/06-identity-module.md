@@ -104,7 +104,7 @@ src/Modules/Identity/
 
 | الجزء | التفاصيل |
 |---|---|
-| `IdentityDbContext` | Schema `identity`، وارث `ModuleDbContext`، وبيطبق `IIdentityUnitOfWork`. Converters للـ Value objects عن طريق Conventions. Extension `citext`. Sequence `store_number_seq` بتبدأ من 100001 (`SS-100001`) |
+| `AccountsDbContext` (كان `IdentityDbContext`، اتغير 2026-12-01 عشان ميتلخبطش مع ASP.NET Core Identity اللي مش بنستخدمه) | Schema `identity`، وارث `ModuleDbContext`، وبيطبق `IIdentityUnitOfWork`. Converters للـ Value objects عن طريق Conventions. Extension `citext`. Sequence `store_number_seq` بتبدأ من 100001 (`SS-100001`) |
 | TPT | `users` (بيانات الدخول المشتركة) + `individuals` + `stores`، كل واحد صف بنفس الـ id |
 | `users` | `email` من نوع `citext` (البحث والتفرد من غير ما الحروف تفرق)، و Unique لـ email و phone بين الحسابات غير المحذوفة (`is_deleted = false`) |
 | `individual_addresses` | جدول أبناء، والحذف Cascade |
@@ -126,7 +126,7 @@ dotnet ef migrations add InitialIdentity \
 docker compose up -d
 dotnet ef database update --project src/Modules/Identity/SouqSharm.Identity.Infrastructure
 ```
-الـ `IdentityDbContextFactory` بيستخدم `SOUQSHARM_CONNECTION` لو موجود، وإلا قاعدة الـ docker-compose المحلية.
+الـ `AccountsDbContextFactory` بيستخدم `SOUQSHARM_CONNECTION` لو موجود، وإلا قاعدة الـ docker-compose المحلية.
 
 **مؤجل:** الـ Optimistic concurrency (مع TPT، الـ `xmin` بتاع جدول `users` مش بيتغير لما يتعدل جدول `stores` لوحده؛ هنحطها بعمود Version يدوي لما نحتاجها). والحالات اللي فيها سباق بتستخدم `Serializable` دلوقتي.
 
@@ -135,7 +135,7 @@ dotnet ef database update --project src/Modules/Identity/SouqSharm.Identity.Infr
 | # | المرحلة | الحالة |
 |---|---|---|
 | 1 | Domain: الكيانات، والـ Value objects، ودورات الحياة، والأحداث، وكتالوج أخطاء `ID.*` + Unit tests | ✅ 2026-11-29 |
-| 2 | Persistence: `IdentityDbContext` (TPT)، والإعدادات، والـ Repositories، و Seed لـ `activity_types`، و Sequence لرقم الاستور. الـ Migration الأولى بتتعمل بالأمر اللي تحت | ✅ 2026-11-29 |
+| 2 | Persistence: `AccountsDbContext` (TPT)، والإعدادات، والـ Repositories، و Seed لـ `activity_types`، و Sequence لرقم الاستور. الـ Migration الأولى بتتعمل بالأمر اللي تحت | ✅ 2026-11-29 |
 | 3 | الكتابة: Register ✅، و Login ✅، و Refresh ✅، و Logout ✅ (والـ Sessions ✅)، و و Refresh، و Logout، و ChangePassword، والبروفايلات، والعناوين، والأنشطة، وإرسال الاستور للمراجعة | |
 | 4 | القراءة: GetMe، وبروفايل الاستور الكامل، وبحث الباحثين عن عمل (Paging) | |
 | 5 | Hosting: JWT، و `ICurrentUser`، و `ICurrentBusiness`، و Policies (`IndividualOnly` و `ActiveStoreOnly`)، و Rate limit | |

@@ -9,8 +9,8 @@ using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
-internal sealed class StoreRepository(IdentityDbContext context)
-    : EfRepository<IdentityDbContext, Store, UserId>(context), IStoreRepository
+internal sealed class StoreRepository(AccountsDbContext context)
+    : EfRepository<AccountsDbContext, Store, UserId>(context), IStoreRepository
 {
     protected override IQueryable<Store> QueryForLoad => Set.Include(s => s.Activities);
 
@@ -29,7 +29,7 @@ internal sealed class StoreRepository(IdentityDbContext context)
         try
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = $"SELECT nextval('{IdentityDbContext.SchemaName}.{IdentityDbContext.StoreNumberSequence}')";
+            command.CommandText = $"SELECT nextval('{AccountsDbContext.SchemaName}.{AccountsDbContext.StoreNumberSequence}')";
             command.Transaction = Context.Database.CurrentTransaction?.GetDbTransaction();
 
             var value = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);

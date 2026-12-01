@@ -15,8 +15,10 @@ namespace SouqSharm.Identity.Infrastructure.Persistence;
 /// <summary>
 /// Identity tables in schema "identity". Users use table-per-type: users (shared login data) +
 /// individuals / stores (one row each, same id). See docs/build/06-identity-module.md for the schema.
+/// Named "Accounts" so it is not mistaken for ASP.NET Core Identity's IdentityDbContext: we do not use that framework.
+/// Same PostgreSQL database as every module; one DbContext and schema per module.
 /// </summary>
-public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> options) : ModuleDbContext(options), IIdentityUnitOfWork
+public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options) : ModuleDbContext(options), IIdentityUnitOfWork
 {
     public const string SchemaName = "identity";
     public const string StoreNumberSequence = "store_number_seq";

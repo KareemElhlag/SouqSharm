@@ -37,7 +37,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         if (_database is not null)
         {
             await using var scope = Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreatedAsync();
+            await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.EnsureCreatedAsync();
 
             // EnsureCreated does nothing once the database has tables: the second schema needs CreateTables.
             await scope.ServiceProvider.GetRequiredService<NotificationCenterDbContext>().Database

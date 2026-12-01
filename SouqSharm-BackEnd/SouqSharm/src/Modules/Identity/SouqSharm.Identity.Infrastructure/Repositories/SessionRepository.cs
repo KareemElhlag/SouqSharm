@@ -7,8 +7,8 @@ using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
-internal sealed class SessionRepository(IdentityDbContext context)
-    : EfRepository<IdentityDbContext, UserSession, SessionId>(context), ISessionRepository
+internal sealed class SessionRepository(AccountsDbContext context)
+    : EfRepository<AccountsDbContext, UserSession, SessionId>(context), ISessionRepository
 {
     public async Task<IReadOnlyList<UserSession>> ListActiveAsync(UserId userId, DateTimeOffset now, CancellationToken cancellationToken = default) =>
         await Set
@@ -18,7 +18,7 @@ internal sealed class SessionRepository(IdentityDbContext context)
             .ConfigureAwait(false);
 }
 
-internal sealed class RefreshTokenRepository(IdentityDbContext context) : IRefreshTokenRepository
+internal sealed class RefreshTokenRepository(AccountsDbContext context) : IRefreshTokenRepository
 {
     public Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken = default) =>
         context.RefreshTokens.FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);

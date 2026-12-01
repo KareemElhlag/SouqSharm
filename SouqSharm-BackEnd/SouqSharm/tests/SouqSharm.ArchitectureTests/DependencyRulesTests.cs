@@ -26,7 +26,7 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ApiShared = typeof(ErrorResponseFactory).Assembly;
     private static readonly Assembly IdentityDomain = typeof(User).Assembly;
     private static readonly Assembly IdentityApplication = typeof(IIdentityUnitOfWork).Assembly;
-    private static readonly Assembly IdentityInfrastructure = typeof(IdentityDbContext).Assembly;
+    private static readonly Assembly IdentityInfrastructure = typeof(AccountsDbContext).Assembly;
     private static readonly Assembly IdentityApi = typeof(IdentityModule).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;

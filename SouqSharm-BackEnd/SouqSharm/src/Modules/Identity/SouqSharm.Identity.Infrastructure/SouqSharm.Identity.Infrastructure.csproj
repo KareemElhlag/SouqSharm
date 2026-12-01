@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Identity persistence on PostgreSQL (schema "identity"): IdentityDbContext (TPT), configurations,
+    Identity persistence on PostgreSQL (schema "identity"): AccountsDbContext (TPT), configurations,
     repositories, activity types, migrations. Rule: no ASP.NET Core, no other module.
   -->
   <PropertyGroup>

@@ -21,7 +21,7 @@ public static class IdentityInfrastructureExtensions
     public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleDbContext<IdentityDbContext>(configuration, IdentityDbContext.SchemaName);
+        services.AddModuleDbContext<AccountsDbContext>(configuration, AccountsDbContext.SchemaName);
 
         return services.AddIdentityServices();
     }
@@ -30,7 +30,7 @@ public static class IdentityInfrastructureExtensions
     public static IServiceCollection AddIdentityInfrastructure(this IServiceCollection services, string connectionString)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleDbContext<IdentityDbContext>(connectionString, IdentityDbContext.SchemaName);
+        services.AddModuleDbContext<AccountsDbContext>(connectionString, AccountsDbContext.SchemaName);
         return services.AddIdentityServices();
     }
 
@@ -76,7 +76,7 @@ public static class IdentityInfrastructureExtensions
 
     private static IServiceCollection AddIdentityServices(this IServiceCollection services)
     {
-        services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
+        services.AddScoped<IIdentityUnitOfWork>(sp => sp.GetRequiredService<AccountsDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();

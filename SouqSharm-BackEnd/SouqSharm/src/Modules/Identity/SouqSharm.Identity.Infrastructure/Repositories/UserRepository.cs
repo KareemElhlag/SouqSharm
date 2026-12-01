@@ -8,7 +8,7 @@ using SouqSharm.Identity.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
-internal sealed class UserRepository(IdentityDbContext context) : IUserRepository
+internal sealed class UserRepository(AccountsDbContext context) : IUserRepository
 {
     // Polymorphic: EF returns Individual or Store, with that type's children.
     private IQueryable<User> Users => context.Users

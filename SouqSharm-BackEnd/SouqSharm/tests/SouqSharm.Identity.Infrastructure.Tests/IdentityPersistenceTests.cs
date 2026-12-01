@@ -20,10 +20,10 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
     public async Task Schema_HasOneTablePerType()
     {
         await using var scope = Scope();
-        var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
 
         var tables = await db.Database
-            .SqlQuery<string>($"SELECT table_name::text AS \"Value\" FROM information_schema.tables WHERE table_schema = {IdentityDbContext.SchemaName}")
+            .SqlQuery<string>($"SELECT table_name::text AS \"Value\" FROM information_schema.tables WHERE table_schema = {AccountsDbContext.SchemaName}")
             .ToListAsync(Ct);
 
         Assert.Equal(

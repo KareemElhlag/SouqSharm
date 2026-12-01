@@ -5,7 +5,7 @@ using SouqSharm.Identity.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.ActivityTypes;
 
-internal sealed class ActivityTypeReader(IdentityDbContext context) : IActivityTypeReader
+internal sealed class ActivityTypeReader(AccountsDbContext context) : IActivityTypeReader
 {
     public Task<ActivityTypeInfo?> GetActiveAsync(ActivityCode code, CancellationToken cancellationToken = default) =>
         context.ActivityTypes.AsNoTracking()

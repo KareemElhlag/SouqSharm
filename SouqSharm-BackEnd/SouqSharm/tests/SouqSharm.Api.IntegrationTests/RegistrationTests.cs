@@ -144,7 +144,7 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
         // 8 days later, still unverified and never logged in.
         await using (var scope = factory.Services.CreateAsyncScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
             await db.Database.ExecuteSqlAsync($"UPDATE identity.users SET created_at_utc = now() - interval '8 days' WHERE id = {oldId}", Ct);
         }
 
@@ -152,7 +152,7 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
 
         Assert.Equal(HttpStatusCode.Created, second.StatusCode);
         await using var check = factory.Services.CreateAsyncScope();
-        var old = await check.ServiceProvider.GetRequiredService<IdentityDbContext>().Users
+        var old = await check.ServiceProvider.GetRequiredService<AccountsDbContext>().Users
             .IgnoreQueryFilters().SingleAsync(u => u.Id == new UserId(oldId), Ct);
         Assert.True(old.IsDeleted);
     }
@@ -389,7 +389,7 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
     private async Task<User?> LoadUserAsync(Guid id)
     {
         await using var scope = factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Users
+        return await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Users
             .Include(u => ((Store)u).Activities)
             .SingleOrDefaultAsync(u => u.Id == new UserId(id), Ct);
     }

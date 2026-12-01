@@ -81,7 +81,7 @@ Cross-module rule: a module may reference another module only through its `contr
 
 ## DbContexts
 
-- `SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/IdentityDbContext.cs`
+- `SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/AccountsDbContext.cs`
 - `SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Persistence/ModuleDbContext.cs`
 - `SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.SharedKernel.Infrastructure.Tests/PostgresTests.cs`
 - `SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.SharedKernel.Infrastructure.Tests/TestPersistence.cs`
