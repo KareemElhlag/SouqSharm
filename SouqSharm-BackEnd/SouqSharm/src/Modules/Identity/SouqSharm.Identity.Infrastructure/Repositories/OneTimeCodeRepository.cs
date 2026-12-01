@@ -6,7 +6,7 @@ using SouqSharm.Identity.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
-internal sealed class OneTimeCodeRepository(IdentityDbContext context) : IOneTimeCodeRepository
+internal sealed class OneTimeCodeRepository(AccountsDbContext context) : IOneTimeCodeRepository
 {
     public Task<OneTimeCode?> GetLatestUsableAsync(UserId userId, OtpPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken = default) =>
         Usable(userId, purpose, now).OrderByDescending(c => c.CreatedAtUtc).FirstOrDefaultAsync(cancellationToken);

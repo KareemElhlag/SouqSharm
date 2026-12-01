@@ -1,0 +1,100 @@
+{
+  "id": "20261201-1031-karim-keep-per-module-dbcontexts-rename",
+  "kind": "chore",
+  "stage": "R10",
+  "created": "2026-12-01 10:31:49",
+  "text": "Karim: ممكن الاسم المقترح عادى عشان يحصل فصل... احنا موناليتيك. اختيار: Keep per-module DbContexts, rename IdentityDbContext to AccountsDbContext",
+  "class": "PATCH",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    ".kmg/architecture.md"
+  ],
+  "layers": [
+    "infrastructure"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "50d16afa37d8a8d8",
+    "full": false
+  },
+  "plan": "Rename IdentityDbContext -> AccountsDbContext and IdentityDbContextFactory -> AccountsDbContextFactory (git mv), update all references in Identity.Infrastructure and tests, csproj description, .kmg/architecture.md, current docs (06-identity-module, ADR-0011 note). Schema 'identity', table names, IIdentityUnitOfWork and module name stay. No migrations exist yet, so no migration rename. Approved by Karim (option: Keep per-module, name AccountsDbContext).",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "a3d6177659df6172",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Visual Studio 2026 on Karim's PC, 2026-12-01 12:37: Rebuild All 21/21, 0 warnings; Test Explorer 367 passed 0 failed 0 skipped. dotnet format and vulnerable scan NOT run."
+    },
+    "at": "2026-12-01 10:39:50",
+    "stage": "R8"
+  },
+  "approvals": [],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-01 10:31:49"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-01 10:31:56"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-01 10:31:56"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-01 10:32:28"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-01 10:32:28"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-01 10:32:33"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-01 10:39:02"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-01 10:39:11"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-01 10:40:00"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-01 10:41:06"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-01 10:41:21"
+    }
+  ],
+  "trigger": "pure rename of a class and file, no behaviour or schema change",
+  "start_fingerprint": "50d16afa37d8a8d8",
+  "start_head": "4b143fef7a182cb094549da905807061d274614d",
+  "review": "pure rename; no IdentityDbContext left in src/tests; schema/tables unchanged",
+  "security": null,
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "IdentityDbContext renamed to AccountsDbContext (+factory), docs updated; 367/367",
+    "improved": "no confusion with ASP.NET Core Identity",
+    "remaining": "C1 migrations will be generated with the new name"
+  }
+}

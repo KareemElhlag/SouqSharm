@@ -39,7 +39,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
         Services = services.BuildServiceProvider(validateScopes: true);
 
         await using var scope = Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IdentityDbContext>().Database.EnsureCreatedAsync();
+        await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.EnsureCreatedAsync();
 
         // Users are [Audited]: the audit table (schema "audit") must exist too.
         await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();

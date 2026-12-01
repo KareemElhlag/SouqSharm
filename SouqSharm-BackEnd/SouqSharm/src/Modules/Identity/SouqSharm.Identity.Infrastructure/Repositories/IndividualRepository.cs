@@ -7,8 +7,8 @@ using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
-internal sealed class IndividualRepository(IdentityDbContext context)
-    : EfRepository<IdentityDbContext, Individual, UserId>(context), IIndividualRepository
+internal sealed class IndividualRepository(AccountsDbContext context)
+    : EfRepository<AccountsDbContext, Individual, UserId>(context), IIndividualRepository
 {
     protected override IQueryable<Individual> QueryForLoad => Set
         .Include(i => i.Addresses)

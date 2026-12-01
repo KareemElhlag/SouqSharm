@@ -6,7 +6,7 @@ using SouqSharm.SharedServices.Contracts.Notifications;
 namespace SouqSharm.Identity.Infrastructure.Repositories;
 
 /// <summary>Identity owns accounts, so it tells the notification engine where a user is reached and in which language.</summary>
-internal sealed class IdentityNotificationRecipients(IdentityDbContext context) : INotificationRecipientDirectory
+internal sealed class IdentityNotificationRecipients(AccountsDbContext context) : INotificationRecipientDirectory
 {
     public async Task<NotificationRecipient?> FindAsync(Guid userId, CancellationToken cancellationToken = default)
     {

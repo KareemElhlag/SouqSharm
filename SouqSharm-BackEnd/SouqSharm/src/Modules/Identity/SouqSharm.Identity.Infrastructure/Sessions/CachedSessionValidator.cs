@@ -12,7 +12,7 @@ namespace SouqSharm.Identity.Infrastructure.Sessions;
 /// One indexed lookup per session per <see cref="CacheFor"/> (not per request). A revoke on this server is visible
 /// at once (<see cref="Forget"/>); on other servers within <see cref="CacheFor"/>.
 /// </summary>
-internal sealed class CachedSessionValidator(IdentityDbContext context, IMemoryCache cache, IClock clock) : ISessionValidator
+internal sealed class CachedSessionValidator(AccountsDbContext context, IMemoryCache cache, IClock clock) : ISessionValidator
 {
     public static readonly TimeSpan CacheFor = TimeSpan.FromSeconds(30);
 
