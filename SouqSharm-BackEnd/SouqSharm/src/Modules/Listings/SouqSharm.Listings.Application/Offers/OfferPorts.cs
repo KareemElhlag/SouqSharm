@@ -1,0 +1,36 @@
+using SouqSharm.Listings.Domain.Offers;
+using SouqSharm.Listings.Domain.Products;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Paging;
+
+namespace SouqSharm.Listings.Application.Offers;
+
+public interface IProductOfferRepository : IRepository<ProductOffer, ProductOfferId>
+{
+    /// <summary>Every offer of one product that is not cancelled (to check overlaps).</summary>
+    Task<IReadOnlyList<ProductOffer>> ListOpenForProductAsync(ProductId productId, CancellationToken cancellationToken = default);
+
+    /// <summary>Approved, not cancelled offers whose period contains <paramref name="now"/>.</summary>
+    Task<IReadOnlyList<ProductOffer>> ListActiveAsync(IReadOnlyCollection<ProductId> productIds, DateTimeOffset now, CancellationToken cancellationToken = default);
+}
+
+/// <summary>The offers section: a query over active offers on visible products, never a stored list (decision 11).</summary>
+public interface IOfferQueries
+{
+    Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default);
+}
+
+/// <summary>One product in the offers section, prices in the store currency.</summary>
+public sealed record ActiveOfferItem(
+    Guid OfferId,
+    Guid ProductId,
+    Guid StoreId,
+    IReadOnlyDictionary<string, string> Name,
+    string? ImageKey,
+    decimal FullPrice,
+    decimal Discount,
+    decimal Price,
+    string Currency,
+    string Kind,
+    decimal Value,
+    DateTimeOffset EndsAtUtc);

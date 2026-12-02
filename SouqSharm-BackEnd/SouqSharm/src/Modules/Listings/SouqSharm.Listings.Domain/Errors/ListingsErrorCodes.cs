@@ -1,6 +1,6 @@
 namespace SouqSharm.Listings.Domain.Errors;
 
-/// <summary>The only place in code where Listings error keys are written (catalog: Listings.errors.json).</summary>
+/// <summary>The only place in code where these error keys are written (catalog: Listings.errors.json).</summary>
 public static class ListingsErrorCodes
 {
     public static class Product
@@ -80,5 +80,16 @@ public static class ListingsErrorCodes
     public static class Store
     {
         public const string NotLinked = "LST.Store.NotLinked";
+    }
+
+    public static class Offer
+    {
+        public const string NotFound = "LST.Offer.NotFound";
+        public const string ValueInvalid = "LST.Offer.ValueInvalid";
+        public const string FixedTooHigh = "LST.Offer.FixedTooHigh";
+        public const string PeriodInvalid = "LST.Offer.PeriodInvalid";
+        public const string Overlaps = "LST.Offer.Overlaps";
+        public const string Closed = "LST.Offer.Closed";
+        public const string StaleVersion = "LST.Offer.StaleVersion";
     }
 }

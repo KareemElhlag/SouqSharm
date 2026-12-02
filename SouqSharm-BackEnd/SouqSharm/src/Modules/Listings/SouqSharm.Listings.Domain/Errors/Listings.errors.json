@@ -1,6 +1,6 @@
 {
   "module": "Listings",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prefixes": [
     "LST"
   ],
@@ -400,6 +400,72 @@
         "en": "Your account is not linked to a store yet.",
         "ar": "حسابك لسه مش مربوط بمتجر.",
         "ru": "Ваш аккаунт ещё не привязан к магазину."
+      }
+    },
+    "LST.Offer.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The offer was not found.",
+        "ar": "العرض غير موجود.",
+        "ru": "Предложение не найдено."
+      }
+    },
+    "LST.Offer.ValueInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "A percentage discount must be between 1 and 99.",
+        "ar": "الخصم بالنسبة لازم يكون من 1 لـ 99.",
+        "ru": "Процентная скидка должна быть от 1 до 99."
+      }
+    },
+    "LST.Offer.FixedTooHigh": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "price"
+      ],
+      "messages": {
+        "en": "A fixed discount must be greater than zero and less than the price ({price}).",
+        "ar": "الخصم الثابت لازم يكون أكبر من صفر وأقل من السعر ({price}).",
+        "ru": "Фиксированная скидка должна быть больше нуля и меньше цены ({price})."
+      }
+    },
+    "LST.Offer.PeriodInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The offer must end after it starts, and in the future.",
+        "ar": "العرض لازم ينتهي بعد ما يبدأ، وفي المستقبل.",
+        "ru": "Предложение должно заканчиваться после начала и в будущем."
+      }
+    },
+    "LST.Offer.Overlaps": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This product already has an offer in that period (one offer at a time).",
+        "ar": "المنتج ده عليه عرض في نفس الفترة (عرض واحد في المرة).",
+        "ru": "У товара уже есть предложение в этот период (одно за раз)."
+      }
+    },
+    "LST.Offer.Closed": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This offer is cancelled or over and cannot be changed.",
+        "ar": "العرض ده ملغي أو خلص ومينفعش يتعدل.",
+        "ru": "Это предложение отменено или завершено и не может быть изменено."
+      }
+    },
+    "LST.Offer.StaleVersion": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The offer was changed after you opened it. Reload and review it again.",
+        "ar": "العرض اتعدل بعد ما فتحته. حمّله تاني وراجعه.",
+        "ru": "Предложение изменилось. Обновите и проверьте снова."
       }
     }
   }

@@ -31,6 +31,14 @@ public static class ListingErrors
     public static readonly Error CategoryInactive = new(ListingsErrorCodes.Category.Inactive);
     public static readonly Error CapabilityNotAllowed = new(ListingsErrorCodes.Capability.NotAllowed);
     public static readonly Error StoreNotLinked = new(ListingsErrorCodes.Store.NotLinked);
+    public static readonly Error OfferNotFound = new(ListingsErrorCodes.Offer.NotFound);
+    public static readonly Error OfferValueInvalid = new(ListingsErrorCodes.Offer.ValueInvalid);
+    public static readonly Error OfferPeriodInvalid = new(ListingsErrorCodes.Offer.PeriodInvalid);
+    public static readonly Error OfferOverlaps = new(ListingsErrorCodes.Offer.Overlaps);
+    public static readonly Error OfferClosed = new(ListingsErrorCodes.Offer.Closed);
+    public static readonly Error OfferStaleVersion = new(ListingsErrorCodes.Offer.StaleVersion);
+
+    public static Error OfferFixedTooHigh(Money price) => new(ListingsErrorCodes.Offer.FixedTooHigh, ("price", price.ToString()));
 
     public static Error NameInvalid(int max) => new(ListingsErrorCodes.Product.NameInvalid, ("max", Text(max)));
 
