@@ -1,0 +1,119 @@
+{
+  "id": "20261202-1436-create-the-initial-ef-core-migrations-fo",
+  "kind": "chore",
+  "stage": "R9",
+  "created": "2026-12-02 14:36:37",
+  "text": "Create the initial EF Core migrations for every DbContext on develop, on one small branch off develop. Do not change any domain or feature code. Do not merge. Wait for my confirmation.",
+  "class": "MAJOR",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/scripts/verify-local.ps1",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/**",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    ".env"
+  ],
+  "layers": [
+    "infrastructure",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "d041de61ae84a00b",
+    "full": false
+  },
+  "plan": "Karim runs verify-local.ps1 on feature/initial-migrations: migrations add InitialCreate x3, has-pending-model-changes x3, SQL scripts, update on empty DB twice (second no-op), schemas/tables, full tests, vulnerable, format. Then review the SQL, commit, no merge.",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "606361368c7e034a",
+    "warnings": 0,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "same tree as Karim's run"
+    },
+    "at": "2026-12-02 15:22:27",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "scope-expansion",
+      "reason": "kmg request files; .env is local, git-ignored on the docker branch and never committed",
+      "files": [
+        ".env"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim: only if all is fine, move the generated Migrations folders onto a new branch feature/initial-migrations off develop, make one commit (checklist passed)",
+      "files": [
+        ".env",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/AccountsDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/AuditDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/NotificationCenterDbContextModelSnapshot.cs"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-02 14:36:37"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-02 14:37:11"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-02 14:37:12"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-02 14:37:36"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-02 14:37:36"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-02 14:37:42"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-02 15:22:02"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-02 15:22:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-02 15:22:32"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-02 15:22:44"
+    }
+  ],
+  "trigger": "review C1: initial migrations for the 3 DbContexts",
+  "start_fingerprint": "d041de61ae84a00b",
+  "start_head": "e1c90ca5f11834680c20837aee414c54ef311531",
+  "review": "SQL reviewed against Karim's 7-point checklist: all pass; 3 notes recorded",
+  "security": "no secrets; .env not committed",
+  "certification": "CERTIFIED_WITH_RESIDUE"
+}
