@@ -14,10 +14,12 @@ namespace SouqSharm.Stores.Domain.Stores;
 public sealed class Store : AggregateRoot<StoreId>
 {
     public const int MaxReasonLength = 1000;
+    public const int MaxMedia = 30;
 
     private readonly List<StoreStatusChange> _statusHistory = [];
     private readonly List<StoreMembership> _members = [];
     private readonly List<ProfileRevision> _profileRevisions = [];
+    private readonly List<StoreMedia> _media = [];
 
     private Store(StoreId id, StoreNumber number, StoreCategoryId categoryId, StoreCapabilities capabilities, Currency currency,
         Guid createdBy, DateTimeOffset now)
@@ -69,6 +71,11 @@ public sealed class Store : AggregateRoot<StoreId>
     public IReadOnlyList<StoreMembership> Members => _members.AsReadOnly();
 
     public IReadOnlyList<ProfileRevision> ProfileRevisions => _profileRevisions.AsReadOnly();
+
+    public IReadOnlyList<StoreMedia> Media => _media.AsReadOnly();
+
+    /// <summary>What customers see: 360° items disappear (not deleted) while the store flag is off.</summary>
+    public IEnumerable<StoreMedia> VisibleMedia => _media.Where(m => Allows360Media || m.Item.Kind != MediaKind.Panorama360);
 
     public StoreMembership? Owner => _members.FirstOrDefault(m => m.Role == StoreRole.Owner);
 
@@ -407,6 +414,48 @@ public sealed class Store : AggregateRoot<StoreId>
 
         Allows360Media = allows;
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Adds a logo/cover/gallery photo. A 360° panorama needs <see cref="Allows360Media"/>. A new logo or cover
+    /// replaces the old one. Photos go live without approval (see the open question in docs/build/16).
+    /// </summary>
+    public Result AddMedia(MediaItem item, StoreMediaRole role, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (Status == StoreStatus.Closed)
+        {
+            return StoreErrors.StoreClosed;
+        }
+
+        if (item.Kind == MediaKind.Panorama360 && !Allows360Media)
+        {
+            return StoreErrors.Panorama360NotAllowed;
+        }
+
+        if (role != StoreMediaRole.Gallery)
+        {
+            _media.RemoveAll(m => m.Role == role);
+        }
+
+        _media.RemoveAll(m => m.Item.FileKey == item.FileKey);
+        if (_media.Count >= MaxMedia)
+        {
+            return StoreErrors.TooManyMedia(MaxMedia);
+        }
+
+        _media.Add(new StoreMedia(item, role, now));
+        return Result.Success();
+    }
+
+    public Result RemoveMedia(string fileKey)
+    {
+        if (Status == StoreStatus.Closed)
+        {
+            return StoreErrors.StoreClosed;
+        }
+
+        return _media.RemoveAll(m => m.Item.FileKey == fileKey) == 0 ? StoreErrors.MediaNotFound : Result.Success();
     }
 
     /// <summary>

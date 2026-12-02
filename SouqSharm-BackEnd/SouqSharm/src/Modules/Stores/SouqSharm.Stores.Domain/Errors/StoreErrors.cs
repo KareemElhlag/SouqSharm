@@ -25,6 +25,10 @@ public static class StoreErrors
     public static readonly Error AccountNotVerified = new(StoresErrorCodes.Owner.AccountNotVerified);
     public static readonly Error MerchantHasStore = new(StoresErrorCodes.Owner.MerchantHasStore);
     public static readonly Error LanguageUnsupported = new(StoresErrorCodes.Profile.LanguageUnsupported);
+    public static readonly Error Panorama360NotAllowed = new(StoresErrorCodes.Media.Panorama360NotAllowed);
+    public static readonly Error MediaNotFound = new(StoresErrorCodes.Media.NotFound);
+
+    public static Error TooManyMedia(int max) => new(StoresErrorCodes.Media.TooMany, ("max", Text(max)));
     public static readonly Error SourceLanguageMissing = new(StoresErrorCodes.Profile.SourceLanguageMissing);
     public static readonly Error EditPending = new(StoresErrorCodes.Profile.EditPending);
     public static readonly Error NoPendingEdit = new(StoresErrorCodes.Profile.NoPendingEdit);

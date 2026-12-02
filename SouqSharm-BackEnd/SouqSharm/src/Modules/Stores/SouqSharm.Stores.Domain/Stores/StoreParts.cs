@@ -91,3 +91,34 @@ public sealed class ProfileRevision : Entity<Guid>
         }
     }
 }
+
+public enum StoreMediaRole
+{
+    Logo = 1,
+    Cover = 2,
+    Gallery = 3,
+}
+
+/// <summary>A photo of the store with its role.</summary>
+public sealed class StoreMedia : Entity<Guid>
+{
+    internal StoreMedia(MediaItem item, StoreMediaRole role, DateTimeOffset addedAtUtc)
+        : base(Guid.CreateVersion7(addedAtUtc))
+    {
+        Item = item;
+        Role = role;
+        AddedAtUtc = addedAtUtc;
+    }
+
+    /// <summary>Required by EF Core.</summary>
+    private StoreMedia()
+    {
+        Item = null!;
+    }
+
+    public MediaItem Item { get; private set; }
+
+    public StoreMediaRole Role { get; private set; }
+
+    public DateTimeOffset AddedAtUtc { get; private set; }
+}

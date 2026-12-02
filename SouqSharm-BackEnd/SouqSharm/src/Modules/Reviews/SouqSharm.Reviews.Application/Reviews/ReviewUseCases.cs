@@ -1,0 +1,235 @@
+using SouqSharm.Identity.Contracts;
+using SouqSharm.Listings.Contracts;
+using SouqSharm.Reviews.Application.Abstractions;
+using SouqSharm.Reviews.Domain.Errors;
+using SouqSharm.Reviews.Domain.Reviews;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Messaging;
+using SouqSharm.SharedKernel.Paging;
+using SouqSharm.SharedKernel.Results;
+using SouqSharm.Stores.Contracts;
+
+namespace SouqSharm.Reviews.Application.Reviews;
+
+/// <summary>PUT /api/{stores|products}/{id}/reviews/mine: writes the customer's review or edits it.</summary>
+public sealed record WriteMyReviewCommand(Guid CustomerId, string Target, Guid TargetId, int Rating, string? Comment) : ICommand<Guid>;
+
+/// <summary>DELETE …/reviews/mine: the author withdraws the review (a new one may be written later).</summary>
+public sealed record WithdrawMyReviewCommand(Guid CustomerId, string Target, Guid TargetId) : ICommand;
+
+/// <summary>POST /api/admin/reviews/{id}/remove (permission moderation).</summary>
+public sealed record RemoveReviewCommand(Guid ReviewId, string Reason, Guid ActorId) : ICommand;
+
+/// <summary>GET /api/{stores|products}/{id}/reviews: the summary and one page of reviews.</summary>
+public sealed record ListReviewsQuery(string Target, Guid TargetId, int Page = 1, int PageSize = 20) : IQuery<ReviewsPage>;
+
+/// <summary>GET /api/merchant/reviews: everything about the merchant's store and products (read only).</summary>
+public sealed record ListMyStoreReviewsQuery(Guid MerchantId, int Page = 1, int PageSize = 20) : IQuery<PagedList<ReviewItem>>;
+
+public sealed record ReviewsPage(int Count, decimal Average, PagedList<ReviewItem> Reviews);
+
+internal static class ReviewInput
+{
+    public static Result<ReviewTarget> Target(string? target) => target?.Trim().ToUpperInvariant() switch
+    {
+        "STORE" or "STORES" => ReviewTarget.Store,
+        "PRODUCT" or "PRODUCTS" => ReviewTarget.Product,
+        _ => ReviewErrors.TargetInvalid,
+    };
+}
+
+internal sealed class WriteMyReviewHandler(
+    IAccountDirectory accounts,
+    IStoreDirectory stores,
+    IProductDirectory products,
+    IReviewRepository reviews,
+    IRatingSummaries summaries,
+    IReviewsUnitOfWork unitOfWork,
+    IClock clock) : ICommandHandler<WriteMyReviewCommand, Guid>
+{
+    public async Task<Result<Guid>> HandleAsync(WriteMyReviewCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var target = ReviewInput.Target(command.Target);
+        if (target.IsFailure)
+        {
+            return target.Error;
+        }
+
+        var author = await accounts.FindAsync(command.CustomerId, cancellationToken).ConfigureAwait(false);
+        if (author is null || author.Kind != AccountKind.Individual)
+        {
+            return ReviewErrors.NotCustomer;
+        }
+
+        if (!author.IsActive)
+        {
+            return ReviewErrors.AuthorInactive;
+        }
+
+        var storeId = await StoreOfAsync(target.Value, command.TargetId, cancellationToken).ConfigureAwait(false);
+        if (storeId.IsFailure)
+        {
+            return storeId.Error;
+        }
+
+        var now = clock.UtcNow;
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var existing = await reviews.FindAsync(target.Value, command.TargetId, command.CustomerId, ct).ConfigureAwait(false);
+                if (existing is null)
+                {
+                    var written = Review.Write(target.Value, command.TargetId, storeId.Value, command.CustomerId, command.Rating, command.Comment, now);
+                    if (written.IsFailure)
+                    {
+                        return Result.Failure<Guid>(written.Error);
+                    }
+
+                    // Two first reviews at once: the unique (target, customer) index answers 409.
+                    reviews.Add(written.Value);
+                    await summaries.ApplyAsync(target.Value, command.TargetId, 1, command.Rating, ct).ConfigureAwait(false);
+                    await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                    return Result.Success(written.Value.Id.Value);
+                }
+
+                var oldRating = existing.Rating;
+                var edited = existing.Edit(command.Rating, command.Comment, now);
+                if (edited.IsFailure)
+                {
+                    return Result.Failure<Guid>(edited.Error);
+                }
+
+                await summaries.ApplyAsync(target.Value, command.TargetId, 0, command.Rating - oldRating, ct).ConfigureAwait(false);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success(existing.Id.Value);
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The store behind the target. It must be live (and a product visible); nobody reviews their own store.</summary>
+    private async Task<Result<Guid>> StoreOfAsync(ReviewTarget target, Guid targetId, CancellationToken cancellationToken)
+    {
+        var storeId = targetId;
+        if (target == ReviewTarget.Product)
+        {
+            var product = await products.GetAsync(targetId, cancellationToken).ConfigureAwait(false);
+            if (product is null || !product.IsVisible)
+            {
+                return ReviewErrors.TargetNotFound;
+            }
+
+            storeId = product.StoreId;
+        }
+
+        var store = await stores.GetAsync(storeId, cancellationToken).ConfigureAwait(false);
+        return store is { IsActive: true } ? storeId : ReviewErrors.TargetNotFound;
+    }
+}
+
+internal sealed class WithdrawMyReviewHandler(
+    IReviewRepository reviews,
+    IRatingSummaries summaries,
+    IReviewsUnitOfWork unitOfWork) : ICommandHandler<WithdrawMyReviewCommand>
+{
+    public async Task<Result> HandleAsync(WithdrawMyReviewCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var target = ReviewInput.Target(command.Target);
+        if (target.IsFailure)
+        {
+            return target.Error;
+        }
+
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var review = await reviews.FindAsync(target.Value, command.TargetId, command.CustomerId, ct).ConfigureAwait(false);
+                if (review is null)
+                {
+                    return Result.Failure(ReviewErrors.NotFound);
+                }
+
+                if (review.IsRemoved)
+                {
+                    // Removed by the team: stays as the block on a new review.
+                    return Result.Failure(ReviewErrors.Removed);
+                }
+
+                reviews.Remove(review);
+                await summaries.ApplyAsync(review.Target, review.TargetId, -1, -review.Rating, ct).ConfigureAwait(false);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class RemoveReviewHandler(
+    IReviewRepository reviews,
+    IRatingSummaries summaries,
+    IReviewsUnitOfWork unitOfWork,
+    IClock clock) : ICommandHandler<RemoveReviewCommand>
+{
+    public async Task<Result> HandleAsync(RemoveReviewCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        return await unitOfWork.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var review = await reviews.GetByIdAsync(new ReviewId(command.ReviewId), ct).ConfigureAwait(false);
+                if (review is null)
+                {
+                    return Result.Failure(ReviewErrors.NotFound);
+                }
+
+                var removed = review.Remove(command.Reason, command.ActorId, clock.UtcNow);
+                if (removed.IsFailure)
+                {
+                    return removed;
+                }
+
+                await summaries.ApplyAsync(review.Target, review.TargetId, -1, -review.Rating, ct).ConfigureAwait(false);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class ListReviewsHandler(IReviewQueries queries, IRatingSummaries summaries) : IQueryHandler<ListReviewsQuery, ReviewsPage>
+{
+    public async Task<Result<ReviewsPage>> HandleAsync(ListReviewsQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var target = ReviewInput.Target(query.Target);
+        if (target.IsFailure)
+        {
+            return target.Error;
+        }
+
+        var summary = await summaries.GetAsync(target.Value, query.TargetId, cancellationToken).ConfigureAwait(false);
+        var page = await queries.ListForTargetAsync(target.Value, query.TargetId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        return new ReviewsPage(summary.Count, summary.Average, page);
+    }
+}
+
+internal sealed class ListMyStoreReviewsHandler(IStoreDirectory stores, IReviewQueries queries) : IQueryHandler<ListMyStoreReviewsQuery, PagedList<ReviewItem>>
+{
+    public async Task<Result<PagedList<ReviewItem>>> HandleAsync(ListMyStoreReviewsQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        var store = await stores.GetByOwnerAsync(query.MerchantId, cancellationToken).ConfigureAwait(false);
+        if (store is null)
+        {
+            return ReviewErrors.TargetNotFound;
+        }
+
+        return await queries.ListForStoreAsync(store.StoreId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+    }
+}

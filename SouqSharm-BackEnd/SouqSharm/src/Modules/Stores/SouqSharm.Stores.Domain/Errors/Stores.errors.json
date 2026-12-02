@@ -1,6 +1,6 @@
 {
   "module": "Stores",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "prefixes": [
     "STR"
   ],
@@ -292,6 +292,36 @@
         "en": "This language is not supported.",
         "ar": "اللغة دي مش مدعومة.",
         "ru": "Этот язык не поддерживается."
+      }
+    },
+    "STR.Media.Panorama360NotAllowed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This store may not upload 360° media.",
+        "ar": "المتجر ده مش مسموح له يرفع صور 360.",
+        "ru": "Этому магазину нельзя загружать 360° медиа."
+      }
+    },
+    "STR.Media.TooMany": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Up to {max} photos per store.",
+        "ar": "لحد {max} صورة للمتجر.",
+        "ru": "До {max} фото на магазин."
+      }
+    },
+    "STR.Media.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The photo was not found.",
+        "ar": "الصورة غير موجودة.",
+        "ru": "Фото не найдено."
       }
     }
   }

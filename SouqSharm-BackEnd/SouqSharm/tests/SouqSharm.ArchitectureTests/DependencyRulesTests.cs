@@ -35,6 +35,8 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ListingsDomain = typeof(SouqSharm.Listings.Domain.Products.Product).Assembly;
     private static readonly Assembly ListingsContracts = typeof(SouqSharm.Listings.Contracts.IListingCatalog).Assembly;
     private static readonly Assembly ListingsApplication = typeof(SouqSharm.Listings.Application.Abstractions.IListingsUnitOfWork).Assembly;
+    private static readonly Assembly ReviewsDomain = typeof(SouqSharm.Reviews.Domain.Reviews.Review).Assembly;
+    private static readonly Assembly ReviewsApplication = typeof(SouqSharm.Reviews.Application.Abstractions.IReviewsUnitOfWork).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
@@ -204,6 +206,32 @@ public sealed class DependencyRulesTests
         { ListingsApplication.GetName().Name!, "SouqSharm.Identity" },
         { ListingsApplication.GetName().Name!, "SouqSharm.Stores.Domain" },
         { ListingsApplication.GetName().Name!, "SouqSharm.Stores.Application" },
+
+        // Module Domain (Reviews): business rules only.
+        { ReviewsDomain.GetName().Name!, EfCore },
+        { ReviewsDomain.GetName().Name!, Npgsql },
+        { ReviewsDomain.GetName().Name!, AspNetCore },
+        { ReviewsDomain.GetName().Name!, FluentValidation },
+        { ReviewsDomain.GetName().Name!, "Microsoft.Extensions" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.Api" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.Identity" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.Stores" },
+        { ReviewsDomain.GetName().Name!, "SouqSharm.Listings" },
+
+        // Module Application (Reviews): other modules only through their Contracts.
+        { ReviewsApplication.GetName().Name!, EfCore },
+        { ReviewsApplication.GetName().Name!, Npgsql },
+        { ReviewsApplication.GetName().Name!, AspNetCore },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Api" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Identity.Application" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Stores.Domain" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Stores.Application" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Domain" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Application" },
     };
 
     [Theory]
@@ -243,7 +271,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

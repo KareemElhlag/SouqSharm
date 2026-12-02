@@ -73,3 +73,8 @@ public sealed record StoreDetailsResponse(
     IReadOnlyList<StoreStatusEntry> StatusHistory);
 
 public sealed record StoreStatusEntry(string From, string To, string? Reason, Guid ActorId, DateTimeOffset AtUtc);
+
+/// <summary>POST /api/merchant/store/media. Kind: "image" or "panorama360"; Role: "logo", "cover" or "gallery".</summary>
+public sealed record AddStoreMediaCommand(Guid MerchantId, string FileKey, string Kind, string Role, int SortOrder) : ICommand;
+
+public sealed record RemoveStoreMediaCommand(Guid MerchantId, string FileKey) : ICommand;

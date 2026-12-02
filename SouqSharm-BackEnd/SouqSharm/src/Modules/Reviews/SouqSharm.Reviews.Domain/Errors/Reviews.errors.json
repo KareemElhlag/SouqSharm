@@ -1,0 +1,114 @@
+{
+  "module": "Reviews",
+  "version": "1.0.0",
+  "prefixes": [
+    "REV"
+  ],
+  "errors": {
+    "REV.Review.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The review was not found.",
+        "ar": "التقييم غير موجود.",
+        "ru": "Отзыв не найден."
+      }
+    },
+    "REV.Review.RatingInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The rating must be from 1 to 5.",
+        "ar": "التقييم لازم يكون من 1 لـ 5.",
+        "ru": "Оценка должна быть от 1 до 5."
+      }
+    },
+    "REV.Review.CommentTooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The comment is too long (up to {max} characters).",
+        "ar": "التعليق طويل (حتى {max} حرف).",
+        "ru": "Комментарий слишком длинный (до {max} символов)."
+      }
+    },
+    "REV.Review.Removed": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This review was removed by the team and cannot be changed or written again.",
+        "ar": "التقييم ده اتشال من الفريق ومينفعش يتعدل أو يتكتب تاني.",
+        "ru": "Этот отзыв удалён командой и не может быть изменён или написан снова."
+      }
+    },
+    "REV.Review.AlreadyRemoved": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This review is already removed.",
+        "ar": "التقييم ده متشال بالفعل.",
+        "ru": "Этот отзыв уже удалён."
+      }
+    },
+    "REV.Review.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A reason is required (up to {max} characters).",
+        "ar": "لازم تكتب السبب (حتى {max} حرف).",
+        "ru": "Укажите причину (до {max} символов)."
+      }
+    },
+    "REV.Target.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Reviews are for stores or products.",
+        "ar": "التقييم يكون لمتجر أو منتج.",
+        "ru": "Отзывы оставляют магазинам или товарам."
+      }
+    },
+    "REV.Target.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The store or product to review was not found.",
+        "ar": "المتجر أو المنتج غير موجود.",
+        "ru": "Магазин или товар не найден."
+      }
+    },
+    "REV.Author.NotCustomer": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Only customer accounts can write reviews.",
+        "ar": "حسابات العملاء بس اللي تقدر تكتب تقييم.",
+        "ru": "Отзывы могут оставлять только покупатели."
+      }
+    },
+    "REV.Author.Inactive": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "A suspended account cannot write reviews.",
+        "ar": "الحساب الموقوف مينفعش يكتب تقييم.",
+        "ru": "Приостановленный аккаунт не может оставлять отзывы."
+      }
+    },
+    "REV.Author.OwnStore": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "You cannot review your own store or products.",
+        "ar": "مينفعش تقيّم متجرك أو منتجاتك.",
+        "ru": "Нельзя оценивать свой магазин или товары."
+      }
+    }
+  }
+}

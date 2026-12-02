@@ -76,4 +76,11 @@ public static class StoresErrorCodes
     {
         public const string LockedByListings = "STR.Currency.LockedByListings";
     }
+
+    public static class Media
+    {
+        public const string Panorama360NotAllowed = "STR.Media.Panorama360NotAllowed";
+        public const string TooMany = "STR.Media.TooMany";
+        public const string NotFound = "STR.Media.NotFound";
+    }
 }
