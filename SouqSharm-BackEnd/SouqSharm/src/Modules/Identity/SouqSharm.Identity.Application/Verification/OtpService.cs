@@ -33,7 +33,13 @@ public sealed class OtpService(
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        var destination = channel == OtpChannel.Email ? user.Email.Value.ToLowerInvariant() : user.PhoneNumber.Value;
+        // A merchant may have only one of the two: no address for this channel, no code.
+        var destination = channel == OtpChannel.Email ? user.Email?.Value.ToLowerInvariant() : user.PhoneNumber?.Value;
+        if (destination is null)
+        {
+            return OtpErrors.NoDestination;
+        }
+
         var userId = user.Id;
         return await unitOfWork.ExecuteInTransactionAsync(
             async ct =>
@@ -68,11 +74,11 @@ public sealed class OtpService(
 
                 unitOfWork.EnqueuePostCommitAction(post => (channel == OtpChannel.Email
                     ? messages.QueueEmailAsync(
-                        OtpMessages.Email(purpose, user.PreferredLanguage, user.Email.Value, code, settings.LifetimeMinutes),
+                        OtpMessages.Email(purpose, user.PreferredLanguage, user.Email!.Value, code, settings.LifetimeMinutes),
                         Secret(now),
                         post)
                     : messages.QueueSmsAsync(
-                        OtpMessages.Sms(purpose, user.PreferredLanguage, user.PhoneNumber.Value, code, settings.LifetimeMinutes, settings.WebOtpDomain),
+                        OtpMessages.Sms(purpose, user.PreferredLanguage, user.PhoneNumber!.Value, code, settings.LifetimeMinutes, settings.WebOtpDomain),
                         Secret(now),
                         post)).AsTask());
                 return Result.Success();

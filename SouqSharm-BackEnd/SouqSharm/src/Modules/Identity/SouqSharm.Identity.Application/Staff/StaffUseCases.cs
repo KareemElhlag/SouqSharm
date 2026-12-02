@@ -35,7 +35,7 @@ public sealed record GetStaffMeQuery(Guid UserId) : IQuery<StaffResponse>;
 public sealed record StaffResponse(Guid Id, string Name, string Email, string Status, IReadOnlyList<string> Permissions)
 {
     internal static StaffResponse From(StaffMember staff) =>
-        new(staff.Id.Value, staff.DisplayName, staff.Email.Value, staff.Status.ToString(), staff.Permissions);
+        new(staff.Id.Value, staff.DisplayName, staff.Email?.Value ?? string.Empty, staff.Status.ToString(), staff.Permissions);
 }
 
 internal sealed class CreateStaffHandler(

@@ -55,7 +55,7 @@ internal sealed class ResetPasswordHandler(
         var (user, _) = await accounts.FindAsync(command.Identifier, cancellationToken).ConfigureAwait(false);
 
         // Password rules first (a weak password must not burn the code); unknown account → same answer as a wrong code.
-        var policy = PasswordPolicy.Validate(command.NewPassword, user?.Email.Value ?? command.Identifier, user?.PhoneNumber.Value);
+        var policy = PasswordPolicy.Validate(command.NewPassword, user?.Email?.Value ?? command.Identifier, user?.PhoneNumber?.Value);
         if (policy.IsFailure)
         {
             return policy.Error.ForField("newPassword");
@@ -168,7 +168,7 @@ internal sealed class ChangePasswordHandler(
             return new Error(IdentityErrorCodes.Password.SameAsCurrent).ForField("newPassword");
         }
 
-        var policy = PasswordPolicy.Validate(command.NewPassword, user.Email.Value, user.PhoneNumber.Value);
+        var policy = PasswordPolicy.Validate(command.NewPassword, user.Email?.Value, user.PhoneNumber?.Value);
         if (policy.IsFailure)
         {
             return policy.Error.ForField("newPassword");

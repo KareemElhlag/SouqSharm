@@ -2,6 +2,7 @@ using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Domain.ValueObjects;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Identity.Domain.Merchants;
 
@@ -11,7 +12,7 @@ namespace SouqSharm.Identity.Domain.Merchants;
 /// </summary>
 public sealed class Merchant : User
 {
-    private Merchant(UserId id, Email email, PhoneNumber phoneNumber, string passwordHash, LanguageCode language, PersonName name)
+    private Merchant(UserId id, Email? email, PhoneNumber? phoneNumber, string passwordHash, LanguageCode language, PersonName name)
         : base(id, AccountType.Merchant, email, phoneNumber, passwordHash, language)
     {
         FirstName = name.FirstName;
@@ -31,9 +32,15 @@ public sealed class Merchant : User
 
     public string DisplayName => $"{FirstName} {LastName}";
 
-    public static Merchant Register(Email email, PhoneNumber phoneNumber, string passwordHash, PersonName name, LanguageCode language, DateTimeOffset now)
+    /// <summary>Email or phone, at least one (decision: the merchant's phone is optional).</summary>
+    public static Result<Merchant> Register(Email? email, PhoneNumber? phoneNumber, string passwordHash, PersonName name, LanguageCode language, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(name);
+
+        if (email is null && phoneNumber is null)
+        {
+            return UserErrors.ContactRequired;
+        }
 
         var merchant = new Merchant(UserId.New(), email, phoneNumber, passwordHash, language, name);
         merchant.Raise(new MerchantRegistered(merchant.Id, now));

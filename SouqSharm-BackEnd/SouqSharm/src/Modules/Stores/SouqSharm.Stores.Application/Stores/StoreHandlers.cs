@@ -124,7 +124,11 @@ internal sealed class TransferStoreOwnerHandler(
     }
 }
 
-/// <summary>Who may own a store: an active, verified merchant account that owns no other store.</summary>
+/// <summary>
+/// Who may own a store: an active merchant account that owns no other store. A merchant with an email must have
+/// confirmed it; a merchant who signed up with a phone only is checked by the team when it links the account
+/// (phone verification is not built yet).
+/// </summary>
 internal static class OwnerRules
 {
     public static async Task<Result> CheckAsync(Guid userId, IAccountDirectory accounts, IStoreRepository stores, CancellationToken cancellationToken)
@@ -145,7 +149,7 @@ internal static class OwnerRules
             return StoreErrors.AccountInactive.ForField("userId");
         }
 
-        if (!account.IsVerified)
+        if (account.HasEmail && !account.EmailConfirmed)
         {
             return StoreErrors.AccountNotVerified.ForField("userId");
         }

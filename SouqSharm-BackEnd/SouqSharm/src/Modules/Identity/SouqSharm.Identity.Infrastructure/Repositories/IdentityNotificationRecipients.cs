@@ -16,6 +16,6 @@ internal sealed class IdentityNotificationRecipients(AccountsDbContext context) 
             .Select(u => new { u.Email, u.PhoneNumber, u.PreferredLanguage })
             .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
-        return user is null ? null : new NotificationRecipient(userId, user.Email.Value, user.PhoneNumber.Value, user.PreferredLanguage);
+        return user is null ? null : new NotificationRecipient(userId, user.Email?.Value, user.PhoneNumber?.Value, user.PreferredLanguage);
     }
 }

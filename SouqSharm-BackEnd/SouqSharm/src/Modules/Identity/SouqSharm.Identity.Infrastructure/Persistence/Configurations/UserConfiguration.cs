@@ -20,8 +20,10 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(u => u.PreferredLanguage).HasConversion<string>().HasMaxLength(20);
 
-        builder.Property(u => u.Email).HasColumnType("citext").IsRequired();
-        builder.Property(u => u.PhoneNumber).HasMaxLength(16).IsRequired();
+        // Both are set for individuals and staff; a merchant may have only one (never neither: domain rule + check).
+        builder.Property(u => u.Email).HasColumnType("citext");
+        builder.Property(u => u.PhoneNumber).HasMaxLength(16);
+        builder.ToTable(t => t.HasCheckConstraint("ck_users_email_or_phone", "email IS NOT NULL OR phone_number IS NOT NULL"));
         builder.Property(u => u.PasswordHash).HasMaxLength(500).IsRequired();
 
         // Unique among live accounts; a deleted account frees its email/phone.

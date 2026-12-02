@@ -12,6 +12,7 @@ public static class UserErrors
     public static readonly Error EmailTaken = new(IdentityErrorCodes.User.EmailTaken);
     public static readonly Error PhoneTaken = new(IdentityErrorCodes.User.PhoneTaken);
     public static readonly Error NotFound = new(IdentityErrorCodes.User.NotFound);
+    public static readonly Error ContactRequired = new Error(IdentityErrorCodes.Registration.ContactRequired).ForField("email");
 
     public static Error LockedOut(DateTimeOffset untilUtc) =>
         new(IdentityErrorCodes.User.LockedOut,

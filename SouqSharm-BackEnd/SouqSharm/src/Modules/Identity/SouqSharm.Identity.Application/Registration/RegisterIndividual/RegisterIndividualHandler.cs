@@ -31,8 +31,8 @@ internal sealed class RegisterIndividualHandler(
             _ =>
             {
                 var individual = Individual.Register(
-                    credentials.Value.Email,
-                    credentials.Value.Phone,
+                    credentials.Value.Email!,
+                    credentials.Value.Phone!,
                     credentials.Value.PasswordHash,
                     name.Value,
                     credentials.Value.Language,
