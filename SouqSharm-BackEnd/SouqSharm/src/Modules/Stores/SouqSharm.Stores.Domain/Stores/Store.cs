@@ -74,8 +74,14 @@ public sealed class Store : AggregateRoot<StoreId>
 
     public IReadOnlyList<StoreMedia> Media => _media.AsReadOnly();
 
-    /// <summary>What customers see: 360° items disappear (not deleted) while the store flag is off.</summary>
-    public IEnumerable<StoreMedia> VisibleMedia => _media.Where(m => Allows360Media || m.Item.Kind != MediaKind.Panorama360);
+    /// <summary>
+    /// What customers see: approved photos only. 360° items also disappear (not deleted) while the store flag is off.
+    /// </summary>
+    public IEnumerable<StoreMedia> VisibleMedia =>
+        _media.Where(m => m.Approval.IsApproved && (Allows360Media || m.Item.Kind != MediaKind.Panorama360));
+
+    /// <summary>Photos waiting for the team.</summary>
+    public IEnumerable<StoreMedia> PendingMedia => _media.Where(m => m.Approval.IsPending);
 
     public StoreMembership? Owner => _members.FirstOrDefault(m => m.Role == StoreRole.Owner);
 
@@ -419,10 +425,11 @@ public sealed class Store : AggregateRoot<StoreId>
     }
 
     /// <summary>
-    /// Adds a logo/cover/gallery photo. A 360° panorama needs <see cref="Allows360Media"/>. A new logo or cover
-    /// replaces the old one. Photos go live without approval (see the open question in docs/build/16).
+    /// Adds a logo/cover/gallery photo; it waits for the team's approval. A 360° panorama needs
+    /// <see cref="Allows360Media"/>. A new logo or cover replaces a logo/cover that is still waiting, while the
+    /// approved one stays visible until the new one is approved.
     /// </summary>
-    public Result AddMedia(MediaItem item, StoreMediaRole role, DateTimeOffset now)
+    public Result<Guid> AddMedia(MediaItem item, StoreMediaRole role, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(item);
         if (Status == StoreStatus.Closed)
@@ -437,7 +444,7 @@ public sealed class Store : AggregateRoot<StoreId>
 
         if (role != StoreMediaRole.Gallery)
         {
-            _media.RemoveAll(m => m.Role == role);
+            _media.RemoveAll(m => m.Role == role && !m.Approval.IsApproved);
         }
 
         _media.RemoveAll(m => m.Item.FileKey == item.FileKey);
@@ -446,7 +453,73 @@ public sealed class Store : AggregateRoot<StoreId>
             return StoreErrors.TooManyMedia(MaxMedia);
         }
 
-        _media.Add(new StoreMedia(item, role, now));
+        var media = new StoreMedia(item, role, now);
+        _media.Add(media);
+        return media.Id;
+    }
+
+    /// <summary>Changes a photo (file, kind or order). The change waits for approval again, even for an approved photo.</summary>
+    public Result UpdateMedia(Guid mediaId, MediaItem item, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        var media = FindMedia(mediaId);
+        if (media.IsFailure)
+        {
+            return media.Error;
+        }
+
+        if (item.Kind == MediaKind.Panorama360 && !Allows360Media)
+        {
+            return StoreErrors.Panorama360NotAllowed;
+        }
+
+        _media.RemoveAll(m => m.Id != mediaId && m.Item.FileKey == item.FileKey);
+        media.Value.Replace(item, now);
+        return Result.Success();
+    }
+
+    /// <summary>Team: approves a waiting photo. An approved logo/cover replaces the previous approved one.</summary>
+    public Result ApproveMedia(Guid mediaId, Guid reviewerId, DateTimeOffset now)
+    {
+        var media = FindMedia(mediaId);
+        if (media.IsFailure)
+        {
+            return media.Error;
+        }
+
+        var decided = media.Value.Approval.Approve(reviewerId, now);
+        if (decided.IsFailure)
+        {
+            return decided.Error;
+        }
+
+        media.Value.Decide(decided.Value);
+        if (media.Value.Role != StoreMediaRole.Gallery)
+        {
+            _media.RemoveAll(m => m.Id != mediaId && m.Role == media.Value.Role);
+        }
+
+        Raise(new StoreMediaApproved(Id, mediaId, reviewerId, now));
+        return Result.Success();
+    }
+
+    /// <summary>Team: rejects a waiting photo with a reason. It stays hidden; the merchant can change or remove it.</summary>
+    public Result RejectMedia(Guid mediaId, string? reason, Guid reviewerId, DateTimeOffset now)
+    {
+        var media = FindMedia(mediaId);
+        if (media.IsFailure)
+        {
+            return media.Error;
+        }
+
+        var decided = media.Value.Approval.Reject(reviewerId, reason, now);
+        if (decided.IsFailure)
+        {
+            return decided.Error;
+        }
+
+        media.Value.Decide(decided.Value);
+        Raise(new StoreMediaRejected(Id, mediaId, decided.Value.LastReview!.Reason!, reviewerId, now));
         return Result.Success();
     }
 
@@ -520,6 +593,17 @@ public sealed class Store : AggregateRoot<StoreId>
         _profileRevisions.Add(revision);
         Raise(new StoreProfileEditSubmitted(Id, revision.Id, submittedBy, now));
         return revision;
+    }
+
+    private Result<StoreMedia> FindMedia(Guid mediaId)
+    {
+        if (Status == StoreStatus.Closed)
+        {
+            return StoreErrors.StoreClosed;
+        }
+
+        var media = _media.FirstOrDefault(m => m.Id == mediaId);
+        return media is null ? StoreErrors.MediaNotFound : media;
     }
 
     private Result<ProfileRevision> FindPending(Guid revisionId)

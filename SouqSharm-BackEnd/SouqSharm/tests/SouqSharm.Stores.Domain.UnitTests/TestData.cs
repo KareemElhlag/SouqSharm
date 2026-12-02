@@ -49,7 +49,7 @@ internal static class TestData
         return store;
     }
 
-    private static void ThrowIfFailed(this Result result)
+    internal static void ThrowIfFailed(this Result result)
     {
         if (result.IsFailure)
         {

@@ -54,6 +54,7 @@ internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.Ignore(s => s.PendingProfileEdit);
         builder.Ignore(s => s.IsActive);
         builder.Ignore(s => s.VisibleMedia);
+        builder.Ignore(s => s.PendingMedia);
 
         Children(builder.HasMany(s => s.StatusHistory).WithOne());
         Children(builder.HasMany(s => s.Members).WithOne());
@@ -127,6 +128,7 @@ internal sealed class StoreMediaConfiguration : IEntityTypeConfiguration<StoreMe
             item.Property(i => i.Kind).HasConversion<string>().HasMaxLength(20);
             item.Property(i => i.SortOrder);
         });
+        builder.MapApproval(m => m.Approval);
     }
 }
 

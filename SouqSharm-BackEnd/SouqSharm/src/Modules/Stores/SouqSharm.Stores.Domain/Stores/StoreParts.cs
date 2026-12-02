@@ -99,7 +99,10 @@ public enum StoreMediaRole
     Gallery = 3,
 }
 
-/// <summary>A photo of the store with its role.</summary>
+/// <summary>
+/// A photo of the store with its role. Like any content it waits for the team's approval before customers see it;
+/// changing an approved photo sends it back to Pending.
+/// </summary>
 public sealed class StoreMedia : Entity<Guid>
 {
     internal StoreMedia(MediaItem item, StoreMediaRole role, DateTimeOffset addedAtUtc)
@@ -108,12 +111,14 @@ public sealed class StoreMedia : Entity<Guid>
         Item = item;
         Role = role;
         AddedAtUtc = addedAtUtc;
+        Approval = Approval.Submit(addedAtUtc);
     }
 
     /// <summary>Required by EF Core.</summary>
     private StoreMedia()
     {
         Item = null!;
+        Approval = null!;
     }
 
     public MediaItem Item { get; private set; }
@@ -121,4 +126,14 @@ public sealed class StoreMedia : Entity<Guid>
     public StoreMediaRole Role { get; private set; }
 
     public DateTimeOffset AddedAtUtc { get; private set; }
+
+    public Approval Approval { get; private set; }
+
+    internal void Replace(MediaItem item, DateTimeOffset now)
+    {
+        Item = item;
+        Approval = Approval.Submit(now);
+    }
+
+    internal void Decide(Approval decided) => Approval = decided;
 }

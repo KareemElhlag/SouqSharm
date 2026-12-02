@@ -1,3 +1,4 @@
+using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.Stores.Contracts;
@@ -102,6 +103,18 @@ internal static class StoreViews
         store.PendingProfileEdit?.Id,
         store.StatusHistory
             .Select(c => new StoreStatusEntry(c.From.ToString(), c.To.ToString(), c.Reason, c.ActorId, c.AtUtc))
+            .ToList(),
+        store.Media
+            .OrderBy(m => m.Role)
+            .ThenBy(m => m.Item.SortOrder)
+            .Select(m => new StoreMediaEntry(
+                m.Id,
+                m.Item.FileKey,
+                m.Item.Kind == MediaKind.Panorama360 ? "panorama360" : "image",
+                m.Role.ToString().ToLowerInvariant(),
+                m.Item.SortOrder,
+                m.Approval.State.ToString(),
+                m.Approval.State == ApprovalState.Rejected ? m.Approval.LastReview?.Reason : null))
             .ToList());
 
     public static StoreInfo Info(Store store) => new(

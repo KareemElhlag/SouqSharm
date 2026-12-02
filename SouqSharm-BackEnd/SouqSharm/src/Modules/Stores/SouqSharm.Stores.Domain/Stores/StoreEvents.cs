@@ -27,3 +27,7 @@ public sealed record StoreProfileEditSubmitted(StoreId StoreId, Guid RevisionId,
 public sealed record StoreProfileEditApproved(StoreId StoreId, Guid RevisionId, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record StoreProfileEditRejected(StoreId StoreId, Guid RevisionId, string Reason, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record StoreMediaApproved(StoreId StoreId, Guid MediaId, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);
+
+public sealed record StoreMediaRejected(StoreId StoreId, Guid MediaId, string Reason, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);
