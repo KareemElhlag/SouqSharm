@@ -5,7 +5,6 @@ using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Staff;
-using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
@@ -39,7 +38,6 @@ internal sealed class JwtAccessTokenIssuer(JwtKeyRing keys, AuthSettings setting
             [SouqClaimTypes.AuthenticationMethods] = PasswordMethod,
             [SouqClaimTypes.AccountType] = user switch
             {
-                Store => SouqClaimTypes.AccountTypeStore,
                 StaffMember => SouqClaimTypes.AccountTypeStaff,
                 Merchant => SouqClaimTypes.AccountTypeMerchant,
                 _ => SouqClaimTypes.AccountTypeIndividual,
@@ -47,11 +45,6 @@ internal sealed class JwtAccessTokenIssuer(JwtKeyRing keys, AuthSettings setting
             [SouqClaimTypes.Verified] = user.IsVerified,
             [SouqClaimTypes.Language] = user.PreferredLanguage.ToIsoCode(),
         };
-
-        if (user is Store store)
-        {
-            claims[SouqClaimTypes.StoreNumber] = store.StoreNumber.Value;
-        }
 
         var token = Handler.CreateToken(new SecurityTokenDescriptor
         {

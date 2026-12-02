@@ -45,32 +45,6 @@ public sealed class ValueObjectTests
     }
 
     [Fact]
-    public void StoreNumber_IsGeneratedFromSequence_AndParsed()
-    {
-        Assert.Equal("SS-104382", StoreNumber.FromSequence(104382).Value);
-        Assert.Equal("SS-000007", StoreNumber.FromSequence(7).Value);
-        Assert.Equal(StoreNumber.FromSequence(104382), StoreNumber.Create("ss-104382").Value);
-        Assert.Equal(IdentityErrorCodes.StoreNumber.Invalid, StoreNumber.Create("104382").Error.Code);
-    }
-
-    [Theory]
-    [InlineData("Retail", "retail")]
-    [InlineData("car-rental", "car-rental")]
-    public void ActivityCode_IsNormalized(string input, string expected)
-    {
-        Assert.Equal(expected, ActivityCode.Create(input).Value.Value);
-    }
-
-    [Theory]
-    [InlineData("1retail")]
-    [InlineData("hotel_rooms")]
-    [InlineData("x")]
-    public void ActivityCode_Invalid_IsRejected(string input)
-    {
-        Assert.Equal(IdentityErrorCodes.Activity.InvalidCode, ActivityCode.Create(input).Error.Code);
-    }
-
-    [Fact]
     public void PersonName_RequiresBothParts()
     {
         Assert.Equal("Ahmed Ali", PersonName.Create(" Ahmed ", "Ali").Value.FullName);

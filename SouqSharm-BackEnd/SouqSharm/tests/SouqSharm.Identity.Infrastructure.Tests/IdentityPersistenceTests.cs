@@ -3,7 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Individuals;
 using SouqSharm.Identity.Domain.JobSeekers;
-using SouqSharm.Identity.Domain.Stores;
+using SouqSharm.Identity.Domain.Merchants;
+using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
@@ -27,20 +28,8 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
             .ToListAsync(Ct);
 
         Assert.Equal(
-            ["activity_types", "individual_addresses", "individuals", "job_seeker_profiles", "merchants", "one_time_codes", "refresh_tokens", "staff_members", "store_activities", "stores", "user_sessions", "users"],
+            ["individual_addresses", "individuals", "job_seeker_profiles", "merchants", "one_time_codes", "refresh_tokens", "staff_members", "user_sessions", "users"],
             tables.Order());
-    }
-
-    [Fact]
-    public async Task ActivityTypes_AreSeeded_AndAllNeedApproval()
-    {
-        await using var scope = Scope();
-        var types = await scope.ServiceProvider.GetRequiredService<IActivityTypeReader>().ListActiveAsync(Ct);
-
-        Assert.Equal(["retail", "restaurant", "services", "rentals", "hotel", "tours"], types.Select(t => t.Code.Value));
-        Assert.All(types, t => Assert.True(t.RequiresApproval));
-        Assert.Equal("مطعم", types[1].Name.Get(LanguageCode.Arabic));
-        Assert.Null(await scope.ServiceProvider.GetRequiredService<IActivityTypeReader>().GetActiveAsync(TestData.Activity("unknown"), Ct));
     }
 
     [Fact]
@@ -103,64 +92,20 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
     }
 
     [Fact]
-    public async Task Store_WithNumberFromSequence_AndActivities_RoundTrips()
+    public async Task Transaction_FailedResult_LeavesNoMerchant()
     {
-        Store store;
+        Merchant? merchant = null;
         await using (var scope = Scope())
         {
-            var stores = scope.ServiceProvider.GetRequiredService<IStoreRepository>();
-            var first = await stores.NextStoreNumberAsync(Ct);
-            var second = await stores.NextStoreNumberAsync(Ct);
-            Assert.Matches(@"^SS-\d{6,}$", first.Value);
-            Assert.True(long.Parse(second.Value[3..], System.Globalization.CultureInfo.InvariantCulture)
-                > long.Parse(first.Value[3..], System.Globalization.CultureInfo.InvariantCulture));
-
-            store = TestData.NewStore("store.roundtrip@example.com", second);
-            Assert.True(store.AddActivity(TestData.Activity("hotel"), TestData.Now).IsSuccess);
-            stores.Add(store);
-            await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync(Ct);
-        }
-
-        await using (var scope = Scope())
-        {
-            var loaded = await scope.ServiceProvider.GetRequiredService<IStoreRepository>().GetByStoreNumberAsync(store.StoreNumber, Ct);
-
-            Assert.NotNull(loaded);
-            Assert.Equal("محل منى", loaded.StoreName.Get(LanguageCode.Arabic));
-            Assert.Equal(StoreVerificationStatus.Draft, loaded.VerificationStatus);
-            Assert.Equal(["hotel", "retail"], loaded.Activities.Select(a => a.Code.Value).Order());
-
-            // Through the polymorphic repository the same row comes back as a Store.
-            var asUser = await scope.ServiceProvider.GetRequiredService<IUserRepository>().GetByIdAsync(store.Id, Ct);
-            Assert.IsType<Store>(asUser);
-        }
-    }
-
-    [Fact]
-    public async Task StoreActivity_MustBeAKnownActivityType()
-    {
-        await using var scope = Scope();
-        var stores = scope.ServiceProvider.GetRequiredService<IStoreRepository>();
-        stores.Add(TestData.NewStore("store.unknown@example.com", await stores.NextStoreNumberAsync(Ct), activity: "space-travel"));
-
-        await Assert.ThrowsAsync<DbUpdateException>(() => scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync(Ct));
-    }
-
-    [Fact]
-    public async Task Transaction_FailedResult_LeavesNoStore()
-    {
-        Store? store = null;
-        await using (var scope = Scope())
-        {
-            var stores = scope.ServiceProvider.GetRequiredService<IStoreRepository>();
+            var merchants = scope.ServiceProvider.GetRequiredService<IMerchantRepository>();
             var uow = scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>();
 
             var result = await uow.ExecuteInTransactionAsync(async ct =>
             {
-                store = TestData.NewStore("store.rollback@example.com", await stores.NextStoreNumberAsync(ct));
-                stores.Add(store);
+                merchant = TestData.NewMerchant("merchant.rollback@example.com");
+                merchants.Add(merchant);
                 await uow.SaveChangesAsync(ct);
-                return Result.Failure(StoreErrors.NotActive);
+                return Result.Failure(UserErrors.NotFound);
             }, cancellationToken: Ct);
 
             Assert.True(result.IsFailure);
@@ -168,7 +113,26 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
 
         await using (var check = Scope())
         {
-            Assert.Null(await check.ServiceProvider.GetRequiredService<IStoreRepository>().GetByIdAsync(store!.Id, Ct));
+            Assert.Null(await check.ServiceProvider.GetRequiredService<IMerchantRepository>().GetByIdAsync(merchant!.Id, Ct));
+        }
+    }
+
+    [Fact]
+    public async Task Merchant_WithoutEmail_RoundTrips_AsAUser()
+    {
+        var merchant = TestData.NewMerchant(null);
+        await using (var scope = Scope())
+        {
+            scope.ServiceProvider.GetRequiredService<IMerchantRepository>().Add(merchant);
+            await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync(Ct);
+        }
+
+        await using (var check = Scope())
+        {
+            var loaded = Assert.IsType<Merchant>(await check.ServiceProvider.GetRequiredService<IUserRepository>().GetByIdAsync(merchant.Id, Ct));
+            Assert.Null(loaded.Email);
+            Assert.Equal(merchant.PhoneNumber, loaded.PhoneNumber);
+            Assert.Equal("Mona Hassan", loaded.DisplayName);
         }
     }
 

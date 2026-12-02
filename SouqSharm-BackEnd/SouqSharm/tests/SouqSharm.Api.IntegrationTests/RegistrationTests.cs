@@ -4,7 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Domain.Individuals;
-using SouqSharm.Identity.Domain.Stores;
+using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Infrastructure.Persistence;
 
@@ -16,7 +16,7 @@ namespace SouqSharm.Api.IntegrationTests;
 public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private const string IndividualUrl = "/api/identity/register/individual";
-    private const string StoreUrl = "/api/identity/register/store";
+    private const string MerchantUrl = "/api/identity/register/merchant";
     private const string GoodPassword = "Sharm-Sun-2026!";
     private static int _counter = 1000;
 
@@ -36,8 +36,8 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
 
         var user = await LoadUserAsync(body.GetProperty("userId").GetGuid());
         var individual = Assert.IsType<Individual>(user);
-        Assert.EndsWith("@example.com", individual.Email.Value, StringComparison.Ordinal); // domain lower-cased
-        Assert.Equal(e164, individual.PhoneNumber.Value);                                   // "010…" → "+2010…"
+        Assert.EndsWith("@example.com", individual.Email!.Value, StringComparison.Ordinal); // domain lower-cased
+        Assert.Equal(e164, individual.PhoneNumber!.Value);                                 // "010…" → "+2010…"
         Assert.Equal(UserStatus.Active, individual.Status);
         Assert.Equal("2026-11", individual.AcceptedTermsVersion);
         Assert.NotNull(individual.TermsAcceptedAtUtc);
@@ -46,18 +46,46 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
     }
 
     [Fact]
-    public async Task Store_Returns201_WithStoreNumber_AsDraft()
+    public async Task Merchant_WithEmailAndPhone_Returns201()
     {
-        var (email, phone, _) = NewIdentity();
-        using var response = await Post(StoreUrl, Store(email, phone));
+        var (email, phone, e164) = NewIdentity();
+        using var response = await Post(MerchantUrl, Merchant(email, phone));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await Json(response);
-        Assert.Matches(@"^SS-\d{6,}$", body.GetProperty("storeNumber").GetString());
-        Assert.Equal("Draft", body.GetProperty("verificationStatus").GetString());
+        var merchant = Assert.IsType<Merchant>(await LoadUserAsync((await Json(response)).GetProperty("userId").GetGuid()));
+        Assert.Equal(email.ToLowerInvariant(), merchant.Email!.Value);
+        Assert.Equal(e164, merchant.PhoneNumber!.Value);
+    }
 
-        var store = Assert.IsType<Store>(await LoadUserAsync(body.GetProperty("userId").GetGuid()));
-        Assert.Equal("restaurant", Assert.Single(store.Activities).Code.Value);
+    [Fact]
+    public async Task Merchant_WithPhoneOnly_Returns201_WithoutEmail()
+    {
+        var (_, phone, e164) = NewIdentity();
+        using var response = await Post(MerchantUrl, Merchant(null, phone));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var merchant = Assert.IsType<Merchant>(await LoadUserAsync((await Json(response)).GetProperty("userId").GetGuid()));
+        Assert.Null(merchant.Email);
+        Assert.Equal(e164, merchant.PhoneNumber!.Value);
+    }
+
+    [Fact]
+    public async Task Merchant_WithEmailOnly_Returns201_WithoutPhone()
+    {
+        var (email, _, _) = NewIdentity();
+        using var response = await Post(MerchantUrl, Merchant(email, null));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var merchant = Assert.IsType<Merchant>(await LoadUserAsync((await Json(response)).GetProperty("userId").GetGuid()));
+        Assert.Null(merchant.PhoneNumber);
+    }
+
+    [Fact]
+    public async Task Merchant_WithoutEmailAndPhone_Returns400()
+    {
+        using var response = await Post(MerchantUrl, Merchant(null, null));
+
+        await AssertError(response, HttpStatusCode.BadRequest, "ID.Registration.ContactRequired", "email");
     }
 
     // ---------- Over-posting ----------
@@ -68,7 +96,7 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
         var (email, phone, _) = NewIdentity();
         var body = new Dictionary<string, object?>(Individual(email, phone))
         {
-            ["accountType"] = "Store",
+            ["accountType"] = "Merchant",
             ["status"] = "Suspended",
             ["emailConfirmed"] = true,
             ["phoneConfirmed"] = true,
@@ -282,51 +310,6 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
         Assert.DoesNotContain(secret, await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
     }
 
-    // ---------- Store-specific ----------
-
-    [Theory]
-    [InlineData("SouqSharm Official")]
-    [InlineData("سوق شرم")]
-    [InlineData("الإدارة")]
-    [InlineData("Customer Support")]
-    public async Task ReservedStoreName_Returns400(string name)
-    {
-        var (email, phone, _) = NewIdentity();
-        using var response = await Post(StoreUrl, Store(email, phone, storeName: new Dictionary<string, string> { ["ar"] = name }));
-
-        await AssertError(response, HttpStatusCode.BadRequest, "ID.Store.NameReserved", "storeName");
-    }
-
-    [Fact]
-    public async Task UnknownActivity_Returns400()
-    {
-        var (email, phone, _) = NewIdentity();
-        using var response = await Post(StoreUrl, Store(email, phone, activity: "space-travel"));
-
-        await AssertError(response, HttpStatusCode.BadRequest, "ID.Activity.NotAvailable", "activity");
-    }
-
-    [Fact]
-    public async Task StoreName_InUnsupportedLanguage_Returns400()
-    {
-        var (email, phone, _) = NewIdentity();
-        using var response = await Post(StoreUrl, Store(email, phone, storeName: new Dictionary<string, string> { ["fr"] = "Boutique" }));
-
-        await AssertError(response, HttpStatusCode.BadRequest, "SK.LocalizedText.UnsupportedLanguage", "storeName");
-    }
-
-    [Fact]
-    public async Task FailedStoreRegistration_DoesNotKeepTheAccount()
-    {
-        var (email, phone, _) = NewIdentity();
-        using var bad = await Post(StoreUrl, Store(email, phone, ownerName: "Owner\u200B"));
-        await AssertError(bad, HttpStatusCode.BadRequest, "ID.Store.OwnerNameInvalid", "ownerName");
-
-        // Nothing was saved: the same email and phone can register right away.
-        using var good = await Post(StoreUrl, Store(email, phone));
-        Assert.Equal(HttpStatusCode.Created, good.StatusCode);
-    }
-
     // ---------- Helpers ----------
 
     private static int Next() => Interlocked.Increment(ref _counter);
@@ -358,23 +341,17 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
             ["termsVersion"] = termsVersion,
         };
 
-    private static Dictionary<string, object?> Store(
-        string email,
-        string phone,
-        Dictionary<string, string>? storeName = null,
-        string activity = "restaurant",
-        string ownerName = "Mona Hassan") => new()
-        {
-            ["email"] = email,
-            ["phone"] = phone,
-            ["password"] = GoodPassword,
-            ["storeName"] = storeName ?? new Dictionary<string, string> { ["ar"] = "مطعم منى", ["en"] = "Mona's Kitchen" },
-            ["ownerName"] = ownerName,
-            ["activity"] = activity,
-            ["preferredLanguage"] = "ar",
-            ["acceptTerms"] = true,
-            ["termsVersion"] = "2026-11",
-        };
+    private static Dictionary<string, object?> Merchant(string? email, string? phone) => new()
+    {
+        ["email"] = email,
+        ["phone"] = phone,
+        ["password"] = GoodPassword,
+        ["firstName"] = "Mona",
+        ["lastName"] = "Hassan",
+        ["preferredLanguage"] = "ar",
+        ["acceptTerms"] = true,
+        ["termsVersion"] = "2026-11",
+    };
 
     private async Task<HttpResponseMessage> Post(string url, object body)
     {
@@ -390,7 +367,6 @@ public sealed class RegistrationTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         await using var scope = factory.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Users
-            .Include(u => ((Store)u).Activities)
             .SingleOrDefaultAsync(u => u.Id == new UserId(id), Ct);
     }
 

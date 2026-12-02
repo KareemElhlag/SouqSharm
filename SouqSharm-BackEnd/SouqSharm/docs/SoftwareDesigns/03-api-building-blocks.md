@@ -26,7 +26,7 @@ public sealed class MarketplaceModule : IModule
 
 ```csharp
 [Route("api/marketplace/products")]
-[Authorize(Policy = AuthPolicies.Store)]
+[Authorize(Policy = AuthPolicies.Merchant)]
 public sealed class ProductsController : ApiControllerBase
 {
     [HttpPost]
@@ -128,5 +128,5 @@ public async Task<IActionResult> List([FromQuery] PageRequest page, [FromQuery] 
 public async Task<IActionResult> SendOtp(...)
 ```
 - السياسات المتاحة: `strict` (Login و OTP)، و `registration`، والحد العام.
-- الـ Policies: `AuthPolicies.Individual` و `AuthPolicies.Store` و `AuthPolicies.Verified` (التفاصيل في [08-authentication](../build/08-authentication.md)).
-- `ICurrentUser` و `ICurrentBusiness` جاهزين في أي Handler: الاتنين بيقروا من الـ Claims.
+- الـ Policies: `AuthPolicies.Individual` و `AuthPolicies.Merchant` و `AuthPolicies.Staff` و `AuthPolicies.Verified` (التفاصيل في [08-authentication](../build/08-authentication.md)).
+- `ICurrentUser` جاهز في أي Handler: بيقرا من الـ Claims. المتجر بتاع التاجر بييجي من ربطه في موديول Stores، مش من التوكن.

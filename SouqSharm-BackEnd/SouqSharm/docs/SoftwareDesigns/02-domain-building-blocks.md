@@ -71,7 +71,6 @@ internal sealed class NotifyFollowersOnProductCreated(INotificationService notif
 | الواجهة | التنفيذ |
 |---|---|
 | `ICurrentUser` | الـ Hosting، بعد الـ Authentication |
-| `ICurrentBusiness` | الـ Hosting، والشركة بتتحدد لكل طلب |
 | `IUnitOfWork` | الـ DbContext بتاع الموديول |
 | `IDomainEventDispatcher` | `SharedKernel.Infrastructure` |
 | `IErrorCatalog` | `ErrorCatalog` |

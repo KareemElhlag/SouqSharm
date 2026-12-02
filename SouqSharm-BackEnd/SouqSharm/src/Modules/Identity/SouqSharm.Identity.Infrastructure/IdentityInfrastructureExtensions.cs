@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Users;
-using SouqSharm.Identity.Infrastructure.ActivityTypes;
 using SouqSharm.Identity.Infrastructure.Maintenance;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.Identity.Infrastructure.Phones;
@@ -115,8 +114,6 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();
         services.AddScoped<IMerchantRepository, MerchantRepository>();
-        services.AddScoped<IStoreRepository, StoreRepository>();
-        services.AddScoped<IActivityTypeReader, ActivityTypeReader>();
         services.AddScoped<ISessionRepository, SessionRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IOneTimeCodeRepository, OneTimeCodeRepository>();

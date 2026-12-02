@@ -83,7 +83,6 @@ public static class PlatformServiceExtensions
         services.AddHttpContextAccessor();
         services.TryAddScoped<ClaimsCurrentUser>();
         services.TryAddScoped<ICurrentUser>(sp => sp.GetRequiredService<ClaimsCurrentUser>());
-        services.TryAddScoped<ICurrentBusiness>(sp => sp.GetRequiredService<ClaimsCurrentUser>());
         services.AddErrorHandling();
         services.AddHealthChecks();
         services.AddOpenApi();

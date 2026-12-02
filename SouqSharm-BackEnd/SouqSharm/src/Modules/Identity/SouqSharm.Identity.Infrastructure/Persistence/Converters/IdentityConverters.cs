@@ -17,10 +17,6 @@ internal sealed class EmailConverter() : ValueConverter<Email, string>(email => 
 
 internal sealed class PhoneNumberConverter() : ValueConverter<PhoneNumber, string>(phone => phone.Value, value => Read.Value(PhoneNumber.Create(value), value));
 
-internal sealed class StoreNumberConverter() : ValueConverter<StoreNumber, string>(number => number.Value, value => Read.Value(StoreNumber.Create(value), value));
-
-internal sealed class ActivityCodeConverter() : ValueConverter<ActivityCode, string>(code => code.Value, value => Read.Value(ActivityCode.Create(value), value));
-
 internal static class Read
 {
     public static T Value<T>(Result<T> result, string stored) =>

@@ -16,7 +16,7 @@ public sealed class SensitiveDataTests
     public void Secrets_AreRedacted(string name) => Assert.Equal(SensitiveData.Redacted, SensitiveData.Protect(name, "value-123"));
 
     [Theory]
-    [InlineData("ActivityCode", "retail")]
+    [InlineData("Slug", "restaurant")]
     [InlineData("LanguageCode", "ar")]
     [InlineData("StoreNumber", "SS-100001")]
     public void OrdinaryFields_AreKept(string name, string value) => Assert.Equal(value, SensitiveData.Protect(name, value));

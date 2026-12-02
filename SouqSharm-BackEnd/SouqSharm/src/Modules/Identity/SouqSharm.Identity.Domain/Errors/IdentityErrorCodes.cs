@@ -19,17 +19,6 @@ public static class IdentityErrorCodes
         public const string Invalid = "ID.Name.Invalid";
     }
 
-    public static class StoreNumber
-    {
-        public const string Invalid = "ID.StoreNumber.Invalid";
-    }
-
-    public static class Activity
-    {
-        public const string InvalidCode = "ID.Activity.InvalidCode";
-        public const string NotAvailable = "ID.Activity.NotAvailable";
-    }
-
     public static class Text
     {
         public const string InvalidCharacters = "ID.Text.InvalidCharacters";
@@ -69,12 +58,14 @@ public static class IdentityErrorCodes
         public const string TooSoon = "ID.Otp.TooSoon";
         public const string LimitReached = "ID.Otp.LimitReached";
         public const string AlreadyVerified = "ID.Otp.AlreadyVerified";
+        public const string NoDestination = "ID.Otp.NoDestination";
     }
 
     public static class Registration
     {
         public const string CaptchaFailed = "ID.Registration.CaptchaFailed";
         public const string LanguageUnsupported = "ID.Registration.LanguageUnsupported";
+        public const string ContactRequired = "ID.Registration.ContactRequired";
     }
 
     public static class Staff
@@ -110,21 +101,5 @@ public static class IdentityErrorCodes
         public const string HeadlineRequired = "ID.JobSeeker.HeadlineRequired";
         public const string InvalidExperience = "ID.JobSeeker.InvalidExperience";
         public const string TooManySkills = "ID.JobSeeker.TooManySkills";
-    }
-
-    public static class Store
-    {
-        public const string OwnerNameInvalid = "ID.Store.OwnerNameInvalid";
-        public const string InvalidTransition = "ID.Store.InvalidTransition";
-        public const string NotEditable = "ID.Store.NotEditable";
-        public const string NotActive = "ID.Store.NotActive";
-        public const string ActivityAlreadyAdded = "ID.Store.ActivityAlreadyAdded";
-        public const string TooManyActivities = "ID.Store.TooManyActivities";
-        public const string ActivityNotFound = "ID.Store.ActivityNotFound";
-        public const string NoCompletedActivity = "ID.Store.NoCompletedActivity";
-        public const string ActivityProfileIncomplete = "ID.Store.ActivityProfileIncomplete";
-        public const string ActivityInvalidTransition = "ID.Store.ActivityInvalidTransition";
-        public const string RejectionReasonRequired = "ID.Store.RejectionReasonRequired";
-        public const string NameReserved = "ID.Store.NameReserved";
     }
 }

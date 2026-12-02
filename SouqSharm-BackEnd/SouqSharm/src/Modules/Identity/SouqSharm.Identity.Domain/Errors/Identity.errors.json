@@ -1,6 +1,6 @@
 {
   "module": "Identity",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "prefixes": [
     "ID"
   ],
@@ -33,24 +33,6 @@
         "en": "Name is required and must be at most {max} characters.",
         "ar": "الاسم مطلوب ويجب ألا يزيد عن {max} حرفاً.",
         "ru": "Имя обязательно и должно содержать не более {max} символов."
-      }
-    },
-    "ID.StoreNumber.Invalid": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "Invalid store number.",
-        "ar": "رقم الاستور غير صحيح.",
-        "ru": "Неверный номер магазина."
-      }
-    },
-    "ID.Activity.InvalidCode": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "Invalid activity type.",
-        "ar": "نوع النشاط غير صحيح.",
-        "ru": "Неверный тип деятельности."
       }
     },
     "ID.User.InvalidCredentials": {
@@ -204,129 +186,6 @@
         "ru": "Можно добавить не более {max} навыков."
       }
     },
-    "ID.Store.OwnerNameInvalid": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "parameters": [
-        "max"
-      ],
-      "messages": {
-        "en": "Owner name is required and must be at most {max} characters.",
-        "ar": "اسم المالك مطلوب ويجب ألا يزيد عن {max} حرفاً.",
-        "ru": "Имя владельца обязательно и должно содержать не более {max} символов."
-      }
-    },
-    "ID.Store.InvalidTransition": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "parameters": [
-        "from",
-        "to"
-      ],
-      "messages": {
-        "en": "The store cannot move from {from} to {to}.",
-        "ar": "لا يمكن نقل الاستور من حالة {from} إلى {to}.",
-        "ru": "Магазин нельзя перевести из статуса {from} в {to}."
-      }
-    },
-    "ID.Store.NotEditable": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "messages": {
-        "en": "The store cannot be changed in its current status.",
-        "ar": "لا يمكن تعديل الاستور في حالته الحالية.",
-        "ru": "Магазин нельзя изменить в текущем статусе."
-      }
-    },
-    "ID.Store.NotActive": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "messages": {
-        "en": "The store must be active to do this.",
-        "ar": "يجب أن يكون الاستور مفعّلاً لتنفيذ هذا الإجراء.",
-        "ru": "Для этого действия магазин должен быть активен."
-      }
-    },
-    "ID.Store.ActivityAlreadyAdded": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "parameters": [
-        "activity"
-      ],
-      "messages": {
-        "en": "The activity '{activity}' is already added.",
-        "ar": "النشاط '{activity}' مضاف بالفعل.",
-        "ru": "Деятельность «{activity}» уже добавлена."
-      }
-    },
-    "ID.Store.TooManyActivities": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "parameters": [
-        "max"
-      ],
-      "messages": {
-        "en": "A store can have up to {max} activities.",
-        "ar": "يمكن للاستور إضافة {max} أنشطة كحد أقصى.",
-        "ru": "Магазин может иметь не более {max} видов деятельности."
-      }
-    },
-    "ID.Store.ActivityNotFound": {
-      "type": "NotFound",
-      "httpStatus": 404,
-      "parameters": [
-        "activity"
-      ],
-      "messages": {
-        "en": "The activity '{activity}' is not added to this store.",
-        "ar": "النشاط '{activity}' غير مضاف لهذا الاستور.",
-        "ru": "Деятельность «{activity}» не добавлена в этот магазин."
-      }
-    },
-    "ID.Store.NoCompletedActivity": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "Complete the profile of at least one activity before submitting.",
-        "ar": "أكمل ملف نشاط واحد على الأقل قبل الإرسال للمراجعة.",
-        "ru": "Перед отправкой заполните профиль хотя бы одной деятельности."
-      }
-    },
-    "ID.Store.ActivityProfileIncomplete": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "parameters": [
-        "activity"
-      ],
-      "messages": {
-        "en": "Complete the '{activity}' profile first.",
-        "ar": "أكمل ملف نشاط '{activity}' أولاً.",
-        "ru": "Сначала заполните профиль деятельности «{activity}»."
-      }
-    },
-    "ID.Store.ActivityInvalidTransition": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "parameters": [
-        "activity",
-        "from",
-        "to"
-      ],
-      "messages": {
-        "en": "The activity '{activity}' cannot move from {from} to {to}.",
-        "ar": "لا يمكن نقل النشاط '{activity}' من حالة {from} إلى {to}.",
-        "ru": "Деятельность «{activity}» нельзя перевести из статуса {from} в {to}."
-      }
-    },
-    "ID.Store.RejectionReasonRequired": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "A rejection reason is required.",
-        "ar": "سبب الرفض مطلوب.",
-        "ru": "Укажите причину отказа."
-      }
-    },
     "ID.Email.Disposable": {
       "type": "Validation",
       "httpStatus": 400,
@@ -343,18 +202,6 @@
         "en": "The text contains hidden or control characters that are not allowed.",
         "ar": "النص يحتوي على رموز مخفية أو رموز تحكم غير مسموح بها.",
         "ru": "Текст содержит скрытые или управляющие символы, которые не допускаются."
-      }
-    },
-    "ID.Activity.NotAvailable": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "parameters": [
-        "activity"
-      ],
-      "messages": {
-        "en": "The activity '{activity}' is not available.",
-        "ar": "النشاط '{activity}' غير متاح.",
-        "ru": "Вид деятельности '{activity}' недоступен."
       }
     },
     "ID.Password.TooShort": {
@@ -436,15 +283,6 @@
         "en": "The selected language is not supported.",
         "ar": "اللغة المختارة غير مدعومة.",
         "ru": "Выбранный язык не поддерживается."
-      }
-    },
-    "ID.Store.NameReserved": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "This store name is reserved or could be confused with the platform. Choose another name.",
-        "ar": "اسم المتجر هذا محجوز أو قد يُخلط بينه وبين اسم المنصة. اختر اسماً آخر.",
-        "ru": "Это название зарезервировано или может быть принято за название платформы. Выберите другое."
       }
     },
     "ID.Auth.InvalidRefreshToken": {
@@ -616,6 +454,24 @@
         "en": "The account was not found.",
         "ar": "الحساب غير موجود.",
         "ru": "Аккаунт не найден."
+      }
+    },
+    "ID.Registration.ContactRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Enter an email or a phone number (at least one).",
+        "ar": "اكتب إيميل أو رقم تليفون (واحد على الأقل).",
+        "ru": "Укажите email или номер телефона (хотя бы одно)."
+      }
+    },
+    "ID.Otp.NoDestination": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This account has no email or phone for this code.",
+        "ar": "الحساب ده مالوش إيميل أو تليفون للكود ده.",
+        "ru": "У этого аккаунта нет email или телефона для этого кода."
       }
     }
   }

@@ -38,7 +38,7 @@ public sealed class WellKnownController(JwtKeyRing keys, AuthSettings settings) 
             claims_supported = new[]
             {
                 SouqClaimTypes.Subject, SouqClaimTypes.SessionId, SouqClaimTypes.TokenId, SouqClaimTypes.AccountType,
-                SouqClaimTypes.StoreNumber, SouqClaimTypes.Verified, SouqClaimTypes.Language,
+                SouqClaimTypes.Verified, SouqClaimTypes.Language,
                 SouqClaimTypes.AuthenticationMethods, SouqClaimTypes.AuthenticationTime,
             },
         });

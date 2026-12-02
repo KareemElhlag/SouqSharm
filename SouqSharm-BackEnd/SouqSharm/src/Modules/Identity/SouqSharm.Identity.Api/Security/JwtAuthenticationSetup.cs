@@ -54,7 +54,7 @@ internal static class JwtAuthenticationSetup
 
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthPolicies.Individual, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeIndividual))
-            .AddPolicy(AuthPolicies.Store, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeStore))
+            .AddPolicy(AuthPolicies.Merchant, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeMerchant))
             .AddPolicy(AuthPolicies.Verified, p => p.RequireClaim(SouqClaimTypes.Verified, "true"))
             .AddPolicy(AuthPolicies.Staff, p => p.RequireClaim(SouqClaimTypes.AccountType, SouqClaimTypes.AccountTypeStaff));
 

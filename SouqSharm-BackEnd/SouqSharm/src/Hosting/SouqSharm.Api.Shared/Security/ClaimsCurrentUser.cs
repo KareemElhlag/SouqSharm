@@ -4,10 +4,9 @@ using SouqSharm.SharedKernel.Primitives;
 namespace SouqSharm.Api.Shared.Security;
 
 /// <summary>
-/// <see cref="ICurrentUser"/> and <see cref="ICurrentBusiness"/> read from the authenticated request's claims.
-/// For a store account the business is the store itself (the store is the account).
+/// <see cref="ICurrentUser"/> read from the authenticated request's claims.
 /// </summary>
-public sealed class ClaimsCurrentUser(IHttpContextAccessor accessor) : ICurrentUser, ICurrentBusiness
+public sealed class ClaimsCurrentUser(IHttpContextAccessor accessor) : ICurrentUser
 {
     private System.Security.Claims.ClaimsPrincipal? Principal =>
         accessor.HttpContext?.User is { Identity.IsAuthenticated: true } user ? user : null;
@@ -26,6 +25,4 @@ public sealed class ClaimsCurrentUser(IHttpContextAccessor accessor) : ICurrentU
         Guid.TryParse(Principal?.FindFirst(SouqClaimTypes.SessionId)?.Value, out var id) ? id : null;
 
     public string? AccountType => Principal?.FindFirst(SouqClaimTypes.AccountType)?.Value;
-
-    public Guid? BusinessId => AccountType == SouqClaimTypes.AccountTypeStore ? UserId : null;
 }

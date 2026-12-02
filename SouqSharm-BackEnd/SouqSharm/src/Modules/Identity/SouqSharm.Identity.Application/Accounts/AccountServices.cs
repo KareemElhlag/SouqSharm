@@ -4,7 +4,6 @@ using SouqSharm.Identity.Domain.Individuals;
 using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Staff;
-using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
@@ -32,10 +31,11 @@ public sealed class AccountDirectory(IUserRepository users) : IAccountDirectory
             Individual individual => $"{individual.FirstName} {individual.LastName}",
             Merchant merchant => merchant.DisplayName,
             StaffMember staff => staff.DisplayName,
-            Store store => store.OwnerName,
-            _ => user.Email.Value,
+            _ => user.Email?.Value ?? user.PhoneNumber?.Value ?? string.Empty,
         },
-        user.PreferredLanguage.ToIsoCode());
+        user.PreferredLanguage.ToIsoCode(),
+        user.Email is not null,
+        user.EmailConfirmed);
 }
 
 /// <summary>
@@ -105,7 +105,8 @@ public sealed record UserAccountResponse(
     string AccountType,
     string Status,
     string DisplayName,
-    string Email,
+    string? Email,
+    string? Phone,
     bool IsVerified,
     string? SuspensionReason,
     Guid? SuspendedBy,
@@ -147,7 +148,8 @@ internal sealed class GetUserAccountHandler(IUserRepository users) : IQueryHandl
             user.AccountType.ToString(),
             user.Status.ToString(),
             info.DisplayName,
-            user.Email.Value,
+            user.Email?.Value,
+            user.PhoneNumber?.Value,
             user.IsVerified,
             user.SuspensionReason,
             user.SuspendedBy,
