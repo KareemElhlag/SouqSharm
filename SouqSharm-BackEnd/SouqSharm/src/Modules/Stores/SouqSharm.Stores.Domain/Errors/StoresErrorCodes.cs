@@ -39,6 +39,7 @@ public static class StoresErrorCodes
     {
         public const string AlreadyLinked = "STR.Owner.AlreadyLinked";
         public const string NotLinked = "STR.Owner.NotLinked";
+        public const string RequiredWhileActive = "STR.Owner.RequiredWhileActive";
     }
 
     public static class Profile

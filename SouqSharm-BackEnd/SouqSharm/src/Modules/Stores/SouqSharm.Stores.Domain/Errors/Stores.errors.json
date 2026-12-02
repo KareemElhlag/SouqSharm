@@ -102,6 +102,15 @@
         "ru": "У этого магазина нет владельца."
       }
     },
+    "STR.Owner.RequiredWhileActive": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "An active store must keep an owner. Transfer ownership or suspend the store first.",
+        "ar": "المتجر النشط لازم يفضل له مالك. انقل الملكية أو أوقف المتجر الأول.",
+        "ru": "У активного магазина должен оставаться владелец. Передайте владение или сначала приостановите магазин."
+      }
+    },
     "STR.Profile.NameInvalid": {
       "type": "Validation",
       "httpStatus": 400,

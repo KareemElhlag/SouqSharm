@@ -16,6 +16,7 @@ public static class StoreErrors
     public static readonly Error OwnerMissing = new(StoresErrorCodes.Activation.OwnerMissing);
     public static readonly Error OwnerAlreadyLinked = new(StoresErrorCodes.Owner.AlreadyLinked);
     public static readonly Error OwnerNotLinked = new(StoresErrorCodes.Owner.NotLinked);
+    public static readonly Error OwnerRequiredWhileActive = new(StoresErrorCodes.Owner.RequiredWhileActive);
     public static readonly Error SourceLanguageMissing = new(StoresErrorCodes.Profile.SourceLanguageMissing);
     public static readonly Error EditPending = new(StoresErrorCodes.Profile.EditPending);
     public static readonly Error NoPendingEdit = new(StoresErrorCodes.Profile.NoPendingEdit);

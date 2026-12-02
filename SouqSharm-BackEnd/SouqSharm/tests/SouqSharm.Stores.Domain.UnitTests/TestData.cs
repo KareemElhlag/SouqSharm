@@ -1,4 +1,5 @@
 using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
 
@@ -26,4 +27,33 @@ internal static class TestData
         StoreCategory.Create("hospital", Text("مستشفيات"), allowsDirectContact: true, StoreCapabilities.Services).Value;
 
     public static StoreNumber Number(long value = 100_001) => StoreNumber.From(value).Value;
+
+    public static StoreProfile ArabicProfile(string name = "مطعم البحر") =>
+        StoreProfile.Create(LanguageCode.Arabic, Text(name), description: null).Value;
+
+    public static StoreProfile FullProfile(string name = "Sea") =>
+        StoreProfile.Create(LanguageCode.Arabic, AllLanguages(name), AllLanguages(name + " desc")).Value;
+
+    /// <summary>A draft store in <paramref name="category"/> (restaurants by default), first profile still waiting.</summary>
+    public static Store Draft(StoreCategory? category = null) =>
+        Store.Create(Number(), category ?? Restaurants(), Currency.EGP, ArabicProfile(), Staff, Now).Value;
+
+    /// <summary>An active store: profile approved, merchant linked as owner, events cleared.</summary>
+    public static Store Active(StoreCategory? category = null)
+    {
+        var store = Draft(category);
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, FullProfile(), Staff, Now).ThrowIfFailed();
+        store.LinkOwner(Merchant, Staff, Now).ThrowIfFailed();
+        store.Activate(Staff, Now).ThrowIfFailed();
+        store.ClearDomainEvents();
+        return store;
+    }
+
+    private static void ThrowIfFailed(this Result result)
+    {
+        if (result.IsFailure)
+        {
+            throw new InvalidOperationException(result.Error.Code);
+        }
+    }
 }
