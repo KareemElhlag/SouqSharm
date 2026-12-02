@@ -55,6 +55,11 @@
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Contracts/SouqSharm.Stores.Contracts.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Application/SouqSharm.Stores.Application.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Listings/">
+    <Project Path="src/Modules/Listings/SouqSharm.Listings.Domain/SouqSharm.Listings.Domain.csproj" />
+    <Project Path="src/Modules/Listings/SouqSharm.Listings.Contracts/SouqSharm.Listings.Contracts.csproj" />
+    <Project Path="src/Modules/Listings/SouqSharm.Listings.Application/SouqSharm.Listings.Application.csproj" />
+  </Folder>
   <Folder Name="/src/Hosting/">
     <Project Path="src/Hosting/SouqSharm.Api.Shared/SouqSharm.Api.Shared.csproj" />
     <Project Path="src/Hosting/SouqSharm.Api/SouqSharm.Api.csproj" />
@@ -66,6 +71,7 @@
     <Project Path="tests/SouqSharm.ArchitectureTests/SouqSharm.ArchitectureTests.csproj" />
     <Project Path="tests/SouqSharm.Stores.Domain.UnitTests/SouqSharm.Stores.Domain.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Stores.Application.UnitTests/SouqSharm.Stores.Application.UnitTests.csproj" />
+    <Project Path="tests/SouqSharm.Listings.UnitTests/SouqSharm.Listings.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Domain.UnitTests/SouqSharm.Identity.Domain.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Infrastructure.Tests/SouqSharm.Identity.Infrastructure.Tests.csproj" />
     <Project Path="tests/SouqSharm.SharedServices.NotificationCenter.Tests/SouqSharm.SharedServices.NotificationCenter.Tests.csproj" />

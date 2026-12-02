@@ -69,6 +69,11 @@ public static class SharedKernelErrorCodes
         public const string ReasonRequired = "SK.Approval.ReasonRequired";
     }
 
+    public static class Media
+    {
+        public const string KeyInvalid = "SK.Media.KeyInvalid";
+    }
+
     public static class LocalizedText
     {
         public const string Empty = "SK.LocalizedText.Empty";

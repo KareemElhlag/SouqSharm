@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What other modules may ask Listings: prices and availability for a purchase, and stock reservations.
+    Rule: SharedKernel only. Commerce references this project, never Listings.Domain/Application.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Listings.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

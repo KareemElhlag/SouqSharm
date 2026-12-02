@@ -26,6 +26,9 @@
     <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Application\SouqSharm.Stores.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Domain\SouqSharm.Listings.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Application\SouqSharm.Listings.Application.csproj" />
   </ItemGroup>
 
 </Project>

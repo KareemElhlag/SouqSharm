@@ -1,0 +1,406 @@
+{
+  "module": "Listings",
+  "version": "1.0.0",
+  "prefixes": [
+    "LST"
+  ],
+  "errors": {
+    "LST.Product.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The product was not found.",
+        "ar": "المنتج غير موجود.",
+        "ru": "Товар не найден."
+      }
+    },
+    "LST.Product.Archived": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This product is archived and cannot be changed.",
+        "ar": "المنتج ده متأرشف ومينفعش يتعدل.",
+        "ru": "Этот товар в архиве и не может быть изменён."
+      }
+    },
+    "LST.Product.StaleVersion": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The product was changed after you opened it. Reload and review it again.",
+        "ar": "المنتج اتعدل بعد ما فتحته. حمّله تاني وراجعه.",
+        "ru": "Товар изменился после открытия. Обновите страницу и проверьте снова."
+      }
+    },
+    "LST.Product.NameInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The product name is required (up to {max} characters).",
+        "ar": "اسم المنتج مطلوب (حتى {max} حرف).",
+        "ru": "Название товара обязательно (до {max} символов)."
+      }
+    },
+    "LST.Product.DescriptionTooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The description is too long (up to {max} characters).",
+        "ar": "الوصف طويل (حتى {max} حرف).",
+        "ru": "Описание слишком длинное (до {max} символов)."
+      }
+    },
+    "LST.Product.SourceLanguageMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The texts must be written in the product's language.",
+        "ar": "لازم النصوص تتكتب بلغة المنتج.",
+        "ru": "Тексты должны быть на языке товара."
+      }
+    },
+    "LST.Product.TranslationMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "language"
+      ],
+      "messages": {
+        "en": "The translation in {language} is missing.",
+        "ar": "الترجمة بلغة {language} ناقصة.",
+        "ru": "Отсутствует перевод на {language}."
+      }
+    },
+    "LST.Product.FeatureInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max",
+        "count"
+      ],
+      "messages": {
+        "en": "Up to {count} features, each up to {max} characters.",
+        "ar": "لحد {count} مميزات، كل واحدة لحد {max} حرف.",
+        "ru": "До {count} характеристик, каждая до {max} символов."
+      }
+    },
+    "LST.Product.PriceInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The price must be greater than zero.",
+        "ar": "السعر لازم يكون أكبر من صفر.",
+        "ru": "Цена должна быть больше нуля."
+      }
+    },
+    "LST.Product.CurrencyMismatch": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "currency"
+      ],
+      "messages": {
+        "en": "Prices must be in the store currency ({currency}).",
+        "ar": "الأسعار لازم تكون بعملة المتجر ({currency}).",
+        "ru": "Цены должны быть в валюте магазина ({currency})."
+      }
+    },
+    "LST.Product.LanguageUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This language is not supported.",
+        "ar": "اللغة دي مش مدعومة.",
+        "ru": "Этот язык не поддерживается."
+      }
+    },
+    "LST.Barcode.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The barcode must be a valid EAN/UPC/GTIN (8, 12, 13 or 14 digits).",
+        "ar": "الباركود لازم يكون EAN/UPC/GTIN صحيح (8 أو 12 أو 13 أو 14 رقم).",
+        "ru": "Штрихкод должен быть корректным EAN/UPC/GTIN (8, 12, 13 или 14 цифр)."
+      }
+    },
+    "LST.Sku.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The SKU may use letters, digits, '-', '_' and '.' (up to {max}).",
+        "ar": "الـ SKU حروف وأرقام و '-' و '_' و '.' بس (حتى {max}).",
+        "ru": "SKU: буквы, цифры, '-', '_' и '.' (до {max})."
+      }
+    },
+    "LST.Sku.Duplicate": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "sku"
+      ],
+      "messages": {
+        "en": "The SKU {sku} is used twice in this product.",
+        "ar": "الـ SKU {sku} متكرر في المنتج ده.",
+        "ru": "SKU {sku} повторяется в этом товаре."
+      }
+    },
+    "LST.Variant.OptionRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A variant needs a color or a size (up to {max} characters each).",
+        "ar": "الـ variant محتاج لون أو مقاس (حتى {max} حرف).",
+        "ru": "Варианту нужен цвет или размер (до {max} символов)."
+      }
+    },
+    "LST.Variant.Duplicate": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This color and size already exist.",
+        "ar": "اللون والمقاس دول موجودين بالفعل.",
+        "ru": "Такой цвет и размер уже есть."
+      }
+    },
+    "LST.Variant.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The variant was not found.",
+        "ar": "الـ variant غير موجود.",
+        "ru": "Вариант не найден."
+      }
+    },
+    "LST.Variant.Required": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This product has colors/sizes: choose one.",
+        "ar": "المنتج ده له ألوان/مقاسات: اختار واحد.",
+        "ru": "У товара есть цвета/размеры: выберите вариант."
+      }
+    },
+    "LST.Variant.NotExpected": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This product has no colors or sizes.",
+        "ar": "المنتج ده مالوش ألوان ولا مقاسات.",
+        "ru": "У этого товара нет цветов и размеров."
+      }
+    },
+    "LST.Variant.HasStock": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "Set the variant stock to zero before removing it.",
+        "ar": "صفّر مخزون الـ variant قبل ما تشيله.",
+        "ru": "Обнулите остаток варианта перед удалением."
+      }
+    },
+    "LST.Variant.BaseStockNotEmpty": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "Set the product stock to zero before adding colors or sizes.",
+        "ar": "صفّر مخزون المنتج قبل ما تضيف ألوان أو مقاسات.",
+        "ru": "Обнулите остаток товара перед добавлением цветов или размеров."
+      }
+    },
+    "LST.Variant.TooMany": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Up to {max} variants per product.",
+        "ar": "لحد {max} variant للمنتج.",
+        "ru": "До {max} вариантов на товар."
+      }
+    },
+    "LST.Extra.NameInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The extra needs a name (up to {max} characters) in the product's language.",
+        "ar": "الإضافة محتاجة اسم (حتى {max} حرف) بلغة المنتج.",
+        "ru": "Допу нужно название (до {max} символов) на языке товара."
+      }
+    },
+    "LST.Extra.PriceInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The extra price cannot be negative.",
+        "ar": "سعر الإضافة مينفعش يكون بالسالب.",
+        "ru": "Цена допа не может быть отрицательной."
+      }
+    },
+    "LST.Extra.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The extra was not found.",
+        "ar": "الإضافة غير موجودة.",
+        "ru": "Доп не найден."
+      }
+    },
+    "LST.Extra.TooMany": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Up to {max} extras per product.",
+        "ar": "لحد {max} إضافة للمنتج.",
+        "ru": "До {max} допов на товар."
+      }
+    },
+    "LST.Stock.Insufficient": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "available"
+      ],
+      "messages": {
+        "en": "Not enough stock (available: {available}).",
+        "ar": "المخزون مش كفاية (المتاح: {available}).",
+        "ru": "Недостаточно на складе (доступно: {available})."
+      }
+    },
+    "LST.Stock.QuantityInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The quantity is not valid.",
+        "ar": "الكمية غير صحيحة.",
+        "ru": "Неверное количество."
+      }
+    },
+    "LST.Stock.NoLines": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The stock update has no lines.",
+        "ar": "تحديث المخزون مفيهوش سطور.",
+        "ru": "В обновлении остатков нет строк."
+      }
+    },
+    "LST.Stock.LineUnknown": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "line"
+      ],
+      "messages": {
+        "en": "Line {line} does not match a product of this store.",
+        "ar": "السطر {line} مش مطابق لمنتج في المتجر ده.",
+        "ru": "Строка {line} не соответствует товару этого магазина."
+      }
+    },
+    "LST.Stock.FileInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "line"
+      ],
+      "messages": {
+        "en": "The stock file is not valid at line {line} (expected: sku,quantity).",
+        "ar": "ملف المخزون فيه غلط في السطر {line} (المتوقع: sku,quantity).",
+        "ru": "Ошибка в файле остатков в строке {line} (ожидается: sku,quantity)."
+      }
+    },
+    "LST.Media.Panorama360NotAllowed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This store may not upload 360° media.",
+        "ar": "المتجر ده مش مسموح له يرفع صور 360.",
+        "ru": "Этому магазину нельзя загружать 360° медиа."
+      }
+    },
+    "LST.Media.TooMany": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Up to {max} photos per product.",
+        "ar": "لحد {max} صورة للمنتج.",
+        "ru": "До {max} фото на товар."
+      }
+    },
+    "LST.Media.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The photo was not found.",
+        "ar": "الصورة غير موجودة.",
+        "ru": "Фото не найдено."
+      }
+    },
+    "LST.Category.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The product category was not found.",
+        "ar": "فئة المنتج غير موجودة.",
+        "ru": "Категория товара не найдена."
+      }
+    },
+    "LST.Category.SlugInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The category code may use a-z, 0-9 and '-' (2-50).",
+        "ar": "كود الفئة a-z و 0-9 و '-' بس (2-50).",
+        "ru": "Код категории: a-z, 0-9 и '-' (2-50)."
+      }
+    },
+    "LST.Category.Inactive": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This category is not available.",
+        "ar": "الفئة دي مش متاحة.",
+        "ru": "Эта категория недоступна."
+      }
+    },
+    "LST.Capability.NotAllowed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This store cannot sell products (inactive or without the Products capability).",
+        "ar": "المتجر ده مينفعش يبيع منتجات (مش نشط أو مالوش صلاحية المنتجات).",
+        "ru": "Этот магазин не может продавать товары (неактивен или нет возможности Products)."
+      }
+    },
+    "LST.Store.NotLinked": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Your account is not linked to a store yet.",
+        "ar": "حسابك لسه مش مربوط بمتجر.",
+        "ru": "Ваш аккаунт ещё не привязан к магазину."
+      }
+    }
+  }
+}
