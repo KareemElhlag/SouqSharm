@@ -63,6 +63,12 @@ public static class SharedKernelErrorCodes
         public const string CurrencyMismatch = "SK.Money.CurrencyMismatch";
     }
 
+    public static class Approval
+    {
+        public const string NotPending = "SK.Approval.NotPending";
+        public const string ReasonRequired = "SK.Approval.ReasonRequired";
+    }
+
     public static class LocalizedText
     {
         public const string Empty = "SK.LocalizedText.Empty";
