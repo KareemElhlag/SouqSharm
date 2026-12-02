@@ -66,9 +66,9 @@ public sealed class ProductContent : ValueObject
         return new ProductContent(sourceLanguage, name, description, list);
     }
 
-    /// <summary>The first language missing anywhere in the content (approval needs all of them).</summary>
-    public LanguageCode? FirstMissingLanguage() =>
-        Enum.GetValues<LanguageCode>()
+    /// <summary>The first of <paramref name="required"/> missing anywhere in the content (approval needs them all).</summary>
+    public LanguageCode? FirstMissingLanguage(IEnumerable<LanguageCode> required) =>
+        (required ?? throw new ArgumentNullException(nameof(required)))
             .Where(language => !Name.Has(language)
                 || (Description is not null && !Description.Has(language))
                 || Features.Any(f => !f.Has(language)))

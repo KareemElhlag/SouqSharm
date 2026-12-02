@@ -4,6 +4,7 @@ using SouqSharm.Listings.Domain.Categories;
 using SouqSharm.Listings.Domain.Errors;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Messaging;
+using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.Listings.Application.Categories;
@@ -14,7 +15,7 @@ public sealed record CreateProductCategoryCommand(string Slug, IReadOnlyDictiona
 /// <summary>PUT /api/admin/product-categories/{id}.</summary>
 public sealed record UpdateProductCategoryCommand(Guid CategoryId, IReadOnlyDictionary<string, string> Names, bool IsActive) : ICommand;
 
-internal sealed class CreateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork)
+internal sealed class CreateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork, ISupportedLanguages languages)
     : ICommandHandler<CreateProductCategoryCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(CreateProductCategoryCommand command, CancellationToken cancellationToken)
@@ -31,7 +32,7 @@ internal sealed class CreateProductCategoryHandler(IProductCategoryRepository ca
             }
         }
 
-        var names = ListingTexts.Localized(command.Names, "names");
+        var names = ListingTexts.Localized(command.Names, "names", languages);
         if (names.IsFailure)
         {
             return names.Error;
@@ -50,7 +51,7 @@ internal sealed class CreateProductCategoryHandler(IProductCategoryRepository ca
     }
 }
 
-internal sealed class UpdateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork)
+internal sealed class UpdateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork, ISupportedLanguages languages)
     : ICommandHandler<UpdateProductCategoryCommand>
 {
     public async Task<Result> HandleAsync(UpdateProductCategoryCommand command, CancellationToken cancellationToken)
@@ -63,7 +64,7 @@ internal sealed class UpdateProductCategoryHandler(IProductCategoryRepository ca
             return ListingErrors.CategoryNotFound;
         }
 
-        var names = ListingTexts.Localized(command.Names, "names");
+        var names = ListingTexts.Localized(command.Names, "names", languages);
         if (names.IsFailure)
         {
             return names.Error;

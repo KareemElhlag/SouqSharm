@@ -43,7 +43,8 @@ public sealed class AccountRegistrar(
     ICaptchaVerifier captcha,
     RegistrationSettings settings,
     OtpService otp,
-    IClock clock)
+    IClock clock,
+    ISupportedLanguages languages)
 {
     public async Task<Result<AccountCredentials>> PrepareAsync(
         RegistrationInput input,
@@ -69,7 +70,7 @@ public sealed class AccountRegistrar(
             errors.Add(new Error(IdentityErrorCodes.Terms.Outdated, ("version", settings.TermsVersion)).ForField("termsVersion"));
         }
 
-        if (!LanguageCodeExtensions.TryParseIsoCode(input.PreferredLanguage, out var language))
+        if (!LanguageCode.TryParse(input.PreferredLanguage, out var language) || !languages.IsSupported(language))
         {
             errors.Add(new Error(IdentityErrorCodes.Registration.LanguageUnsupported).ForField("preferredLanguage"));
         }

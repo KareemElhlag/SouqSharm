@@ -1,6 +1,7 @@
 using SouqSharm.Listings.Domain.Errors;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Primitives;
 
 namespace SouqSharm.Listings.UnitTests;
 
@@ -114,7 +115,7 @@ public sealed class ProductVariantsAndStockTests
     {
         var product = Data.Pending();
         var wrap = product.AddExtra(Data.Ar("تغليف"), Data.Egp(10), Data.Now).Value;
-        product.Approve(Data.FullContent(), Data.Staff, Data.Now);
+        product.Approve(Data.FullContent(), LanguageCode.Defaults, Data.Staff, Data.Now);
 
         Assert.True(product.UpdateExtra(wrap, Data.Ar("تغليف"), Data.Egp(10), false, Data.Now).IsSuccess);
         Assert.True(product.IsVisible);

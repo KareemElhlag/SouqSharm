@@ -253,6 +253,7 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
 
         // Shared value objects are columns, never tables: Currency → ISO code, LocalizedText → jsonb.
         configurationBuilder.Properties<Currency>().HaveConversion<CurrencyConverter>().HaveMaxLength(3);
+        configurationBuilder.Properties<LanguageCode>().HaveConversion<LanguageCodeConverter>().HaveMaxLength(10);
         configurationBuilder.Properties<LocalizedText>().HaveConversion<LocalizedTextConverter>().HaveColumnType("jsonb");
 
         // Domain events live in memory only.

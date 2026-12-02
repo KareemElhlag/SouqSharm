@@ -276,19 +276,21 @@ public sealed class Store : AggregateRoot<StoreId>
     }
 
     /// <summary>
-    /// Approves the waiting revision. <paramref name="final"/> is the proposal completed by the team with every language
-    /// (decision 4); <paramref name="revisionId"/> guards against approving a revision that was replaced meanwhile.
+    /// Approves the waiting revision. <paramref name="final"/> is the proposal completed by the team in every language the
+    /// platform offers (<paramref name="requiredLanguages"/>, from the settings); <paramref name="revisionId"/> guards
+    /// against approving a revision that was replaced meanwhile.
     /// </summary>
-    public Result ApproveProfileEdit(Guid revisionId, StoreProfile final, Guid reviewerId, DateTimeOffset now)
+    public Result ApproveProfileEdit(Guid revisionId, StoreProfile final, IReadOnlyCollection<LanguageCode> requiredLanguages, Guid reviewerId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(final);
+        ArgumentNullException.ThrowIfNull(requiredLanguages);
         var pending = FindPending(revisionId);
         if (pending.IsFailure)
         {
             return pending.Error;
         }
 
-        if (final.FirstMissingLanguage() is { } missing)
+        if (final.FirstMissingLanguage(requiredLanguages) is { } missing)
         {
             return StoreErrors.TranslationMissing(missing);
         }

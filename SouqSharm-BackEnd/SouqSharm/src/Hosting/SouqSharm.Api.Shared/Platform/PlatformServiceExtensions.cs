@@ -91,10 +91,13 @@ public static class PlatformServiceExtensions
         // no headers or bodies (privacy).
         builder.AddObservability();
 
-        // Languages come from LanguageCode, so adding a language there is enough.
+        // Languages come from the setting Platform:Languages (default ar, en, ru): adding one needs no code change.
+        var languages = SupportedLanguages.From(builder.Configuration.GetSection("Platform:Languages").Get<string[]>()
+            ?? builder.Configuration["Platform:Languages"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        services.Replace(ServiceDescriptor.Singleton<ISupportedLanguages>(languages));
         services.Configure<RequestLocalizationOptions>(options =>
         {
-            var cultures = Enum.GetValues<LanguageCode>().Select(l => l.ToIsoCode()).ToArray();
+            var cultures = languages.All.Select(l => l.ToIsoCode()).Where(IsKnownCulture).ToArray();
             options.SetDefaultCulture(LanguageCode.English.ToIsoCode())
                 .AddSupportedCultures(cultures)
                 .AddSupportedUICultures(cultures);
@@ -181,4 +184,16 @@ public static class PlatformServiceExtensions
         context.User.FindFirst(SouqClaimTypes.Subject)?.Value is { Length: > 0 } subject
             ? "user:" + subject
             : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+
+    private static bool IsKnownCulture(string name)
+    {
+        try
+        {
+            return !System.Globalization.CultureInfo.GetCultureInfo(name, predefinedOnly: true).Equals(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        catch (System.Globalization.CultureNotFoundException)
+        {
+            return false;
+        }
+    }
 }

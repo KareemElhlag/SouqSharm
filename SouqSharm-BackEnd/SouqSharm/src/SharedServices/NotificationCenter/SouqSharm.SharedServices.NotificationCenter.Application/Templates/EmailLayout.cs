@@ -8,7 +8,7 @@ public static class EmailLayout
 {
     public static string Html(LanguageCode language, string title, string body)
     {
-        var direction = language == LanguageCode.Arabic ? "rtl" : "ltr";
+        var direction = language.IsRightToLeft ? "rtl" : "ltr";
         return $"""
             <!DOCTYPE html>
             <html lang="{language.ToIsoCode()}" dir="{direction}">

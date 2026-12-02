@@ -15,7 +15,8 @@ internal sealed class CreateStoreHandler(
     IStoreCategoryRepository categories,
     IStoreNumberSequence numbers,
     IStoresUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<CreateStoreCommand, CreateStoreResponse>
+    IClock clock,
+    ISupportedLanguages languages) : ICommandHandler<CreateStoreCommand, CreateStoreResponse>
 {
     public async Task<Result<CreateStoreResponse>> HandleAsync(CreateStoreCommand command, CancellationToken cancellationToken)
     {
@@ -33,7 +34,7 @@ internal sealed class CreateStoreHandler(
             return Result.Failure<CreateStoreResponse>(currency.Error.ForField("currency"));
         }
 
-        var profile = StoreTexts.Profile(command.SourceLanguage, command.Name, command.Description);
+        var profile = StoreTexts.Profile(command.SourceLanguage, command.Name, command.Description, languages);
         if (profile.IsFailure)
         {
             return Result.Failure<CreateStoreResponse>(profile.Error);
@@ -255,7 +256,7 @@ internal sealed class RejectStoreProfileHandler(IStoreRepository stores, IStores
         store.RejectProfileEdit(command.RevisionId, command.Reason, command.ActorId, clock.UtcNow);
 }
 
-internal sealed class ApproveStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class ApproveStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
     : StoreChangeHandler<ApproveStoreProfileCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(ApproveStoreProfileCommand command) => command.StoreId;
@@ -268,14 +269,14 @@ internal sealed class ApproveStoreProfileHandler(IStoreRepository stores, IStore
             return StoreErrors.NoPendingEdit;
         }
 
-        var final = StoreTexts.Translations(pending.Proposed.SourceLanguage, command.Names, command.Descriptions);
+        var final = StoreTexts.Translations(pending.Proposed.SourceLanguage, command.Names, command.Descriptions, languages);
         return final.IsFailure
             ? final.Error
-            : store.ApproveProfileEdit(command.RevisionId, final.Value, command.ActorId, clock.UtcNow);
+            : store.ApproveProfileEdit(command.RevisionId, final.Value, languages.All, command.ActorId, clock.UtcNow);
     }
 }
 
-internal sealed class SubmitStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class SubmitStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
     : ICommandHandler<SubmitStoreProfileCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(SubmitStoreProfileCommand command, CancellationToken cancellationToken)
@@ -288,7 +289,7 @@ internal sealed class SubmitStoreProfileHandler(IStoreRepository stores, IStores
             return Result.Failure<Guid>(StoreErrors.StoreNotFound);
         }
 
-        var profile = StoreTexts.Profile(command.SourceLanguage, command.Name, command.Description);
+        var profile = StoreTexts.Profile(command.SourceLanguage, command.Name, command.Description, languages);
         if (profile.IsFailure)
         {
             return Result.Failure<Guid>(profile.Error);

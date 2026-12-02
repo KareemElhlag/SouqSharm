@@ -1,4 +1,5 @@
 using SouqSharm.SharedKernel.Errors;
+using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.Stores.Application.Stores;
 using SouqSharm.Stores.Contracts;
 using SouqSharm.Stores.Domain.Errors;
@@ -17,7 +18,7 @@ public sealed class StoreUseCaseTests
     {
         var category = Data.Restaurants();
         _categories.Add(category);
-        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock());
+        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), SupportedLanguages.Default);
 
         var result = await handler.HandleAsync(new CreateStoreCommand(category.Id.Value, "EGP", "ar", "مطعم البحر", null, Data.Staff), CancellationToken.None);
 
@@ -36,7 +37,7 @@ public sealed class StoreUseCaseTests
     {
         var category = Data.Restaurants();
         _categories.Add(category);
-        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock());
+        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), SupportedLanguages.Default);
 
         var result = await handler.HandleAsync(new CreateStoreCommand(category.Id.Value, currency, language, "x", null, Data.Staff), CancellationToken.None);
 
@@ -49,7 +50,7 @@ public sealed class StoreUseCaseTests
     {
         var store = Data.Draft();
         _stores.Add(store);
-        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock());
+        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default);
         var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
 
         var missing = await handler.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string> { ["ar"] = "مطعم" }, null, Data.Staff), CancellationToken.None);
@@ -57,7 +58,29 @@ public sealed class StoreUseCaseTests
 
         Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, missing.Error.Code);
         Assert.True(approved.IsSuccess);
-        Assert.Equal("Restaurant", store.Profile!.Name.Get(SouqSharm.SharedKernel.Primitives.LanguageCode.English));
+        Assert.Equal("Restaurant", store.Profile!.Name.Get(LanguageCode.English));
+    }
+
+    [Fact]
+    public async Task AConfiguredLanguage_IsAcceptedAsSource_AndRequiredAtApproval()
+    {
+        var withGerman = SupportedLanguages.From(["ar", "en", "ru", "de"]);
+        var category = Data.Restaurants();
+        _categories.Add(category);
+        var create = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), withGerman);
+        var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman);
+        var threeNames = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
+
+        var created = await create.HandleAsync(new CreateStoreCommand(category.Id.Value, "EGP", "de", "Restaurant", null, Data.Staff), CancellationToken.None);
+        var store = Assert.Single(_stores.Items);
+        var missing = await approve.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, threeNames, null, Data.Staff), CancellationToken.None);
+        var approved = await approve.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string>(threeNames) { ["de"] = "Gaststätte" }, null, Data.Staff), CancellationToken.None);
+
+        Assert.True(created.IsSuccess);
+        Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, missing.Error.Code);
+        Assert.True(approved.IsSuccess);
+        Assert.True(LanguageCode.TryParse("de", out var german));
+        Assert.Equal("Gaststätte", store.Profile!.Name.Get(german));
     }
 
     [Fact]

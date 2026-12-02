@@ -42,7 +42,8 @@ internal sealed class CreateStaffHandler(
     IStaffRepository staff,
     IIdentityUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
-    IPhoneNumberParser phoneParser) : ICommandHandler<CreateStaffCommand, CreateStaffResponse>
+    IPhoneNumberParser phoneParser,
+    ISupportedLanguages languages) : ICommandHandler<CreateStaffCommand, CreateStaffResponse>
 {
     public async Task<Result<CreateStaffResponse>> HandleAsync(CreateStaffCommand command, CancellationToken cancellationToken)
     {
@@ -67,7 +68,7 @@ internal sealed class CreateStaffHandler(
             errors.Add(name.Error.ForField("firstName"));
         }
 
-        if (!LanguageCodeExtensions.TryParseIsoCode(command.PreferredLanguage, out var language))
+        if (!LanguageCode.TryParse(command.PreferredLanguage, out var language) || !languages.IsSupported(language))
         {
             errors.Add(new Error(IdentityErrorCodes.Registration.LanguageUnsupported).ForField("preferredLanguage"));
         }

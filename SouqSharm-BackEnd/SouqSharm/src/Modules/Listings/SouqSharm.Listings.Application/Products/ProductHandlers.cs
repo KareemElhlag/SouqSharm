@@ -17,7 +17,8 @@ internal sealed class CreateProductHandler(
     IProductRepository products,
     IProductCategoryRepository categories,
     IListingsUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<CreateProductCommand, Guid>
+    IClock clock,
+    ISupportedLanguages languages) : ICommandHandler<CreateProductCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(CreateProductCommand command, CancellationToken cancellationToken)
     {
@@ -50,7 +51,7 @@ internal sealed class CreateProductHandler(
             return ListingErrors.StockQuantityInvalid.ForField("initialStock");
         }
 
-        var language = ListingTexts.Language(command.SourceLanguage);
+        var language = ListingTexts.Language(command.SourceLanguage, languages);
         if (language.IsFailure)
         {
             return language.Error;
@@ -370,15 +371,15 @@ internal abstract class ProductReviewHandler<TCommand>(IProductRepository produc
     protected abstract Result Decide(Product product, TCommand command);
 }
 
-internal sealed class ApproveProductHandler(IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock)
+internal sealed class ApproveProductHandler(IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
     : ProductReviewHandler<ApproveProductCommand>(products, unitOfWork)
 {
     protected override (Guid ProductId, uint ExpectedVersion) Target(ApproveProductCommand command) => (command.ProductId, command.ExpectedVersion);
 
     protected override Result Decide(Product product, ApproveProductCommand command)
     {
-        var final = ListingTexts.Translations(product.Content.SourceLanguage, command.Names, command.Descriptions, command.Features);
-        return final.IsFailure ? final.Error : product.Approve(final.Value, command.ActorId, clock.UtcNow);
+        var final = ListingTexts.Translations(product.Content.SourceLanguage, command.Names, command.Descriptions, command.Features, languages);
+        return final.IsFailure ? final.Error : product.Approve(final.Value, languages.All, command.ActorId, clock.UtcNow);
     }
 }
 

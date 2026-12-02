@@ -18,7 +18,7 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.AccountType).HasConversion<string>().HasMaxLength(20);
         builder.Property(u => u.Status).HasConversion<string>().HasMaxLength(20);
-        builder.Property(u => u.PreferredLanguage).HasConversion<string>().HasMaxLength(20);
+        builder.Property(u => u.PreferredLanguage).IsRequired();
 
         // Both are set for individuals and staff; a merchant may have only one (never neither: domain rule + check).
         builder.Property(u => u.Email).HasColumnType("citext");

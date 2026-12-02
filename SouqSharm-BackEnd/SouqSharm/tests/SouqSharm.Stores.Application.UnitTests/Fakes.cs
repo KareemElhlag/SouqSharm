@@ -160,7 +160,7 @@ internal static class Data
             [LanguageCode.English] = "Restaurant",
             [LanguageCode.Russian] = "Ресторан",
         }).Value;
-        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, StoreProfile.Create(LanguageCode.Arabic, all, null).Value, Staff, Now);
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, StoreProfile.Create(LanguageCode.Arabic, all, null).Value, LanguageCode.Defaults, Staff, Now);
         store.LinkOwner(ownerId, Staff, Now);
         store.Activate(Staff, Now);
         store.ClearDomainEvents();

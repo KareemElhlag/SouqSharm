@@ -14,8 +14,11 @@ namespace SouqSharm.SharedKernel.Errors;
 /// </summary>
 public sealed partial class ErrorCatalog : IErrorCatalog
 {
-    public static readonly IReadOnlyList<LanguageCode> RequiredLanguages =
-        [LanguageCode.English, LanguageCode.Arabic, LanguageCode.Russian];
+    /// <summary>
+    /// Every built-in catalog has these (the default platform languages). A language added later in the settings falls
+    /// back to English until its messages are added to the catalogs (data, no code).
+    /// </summary>
+    public static readonly IReadOnlyList<LanguageCode> RequiredLanguages = LanguageCode.Defaults;
 
     private readonly Dictionary<string, ErrorDefinition> _definitions;
 

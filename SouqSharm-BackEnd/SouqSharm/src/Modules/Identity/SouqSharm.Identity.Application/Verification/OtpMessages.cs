@@ -11,17 +11,17 @@ internal static class OtpMessages
 {
     public static EmailMessage Email(OtpPurpose purpose, LanguageCode language, string to, string code, int minutes)
     {
-        var (subject, line) = (purpose, language) switch
+        var (subject, line) = (purpose, language.Code) switch
         {
-            (OtpPurpose.PasswordReset, LanguageCode.Arabic) => ("إعادة تعيين كلمة مرور سوق شرم",
+            (OtpPurpose.PasswordReset, "ar") => ("إعادة تعيين كلمة مرور سوق شرم",
                 $"رمز إعادة تعيين كلمة المرور هو {code}. صالح لمدة {minutes} دقائق. إذا لم تطلب ذلك فتجاهل الرسالة، ولن تتغير كلمة مرورك."),
-            (OtpPurpose.PasswordReset, LanguageCode.Russian) => ("Сброс пароля SouqSharm",
+            (OtpPurpose.PasswordReset, "ru") => ("Сброс пароля SouqSharm",
                 $"Код для сброса пароля: {code}. Действует {minutes} минут. Если вы не запрашивали сброс, проигнорируйте сообщение — пароль не изменится."),
             (OtpPurpose.PasswordReset, _) => ("Reset your SouqSharm password",
                 $"Your password reset code is {code}. It expires in {minutes} minutes. If you didn't ask to reset your password, ignore this message — your password stays the same."),
-            (_, LanguageCode.Arabic) => ("رمز التحقق من سوق شرم",
+            (_, "ar") => ("رمز التحقق من سوق شرم",
                 $"رمز تأكيد بريدك الإلكتروني هو {code}. صالح لمدة {minutes} دقائق. إذا لم تطلبه فتجاهل هذه الرسالة."),
-            (_, LanguageCode.Russian) => ("Код подтверждения SouqSharm",
+            (_, "ru") => ("Код подтверждения SouqSharm",
                 $"Ваш код для подтверждения электронной почты: {code}. Действует {minutes} минут. Если вы его не запрашивали, проигнорируйте это сообщение."),
             _ => ("Your SouqSharm verification code",
                 $"Your code to verify your email is {code}. It expires in {minutes} minutes. If you didn't request it, ignore this message."),
@@ -32,13 +32,13 @@ internal static class OtpMessages
 
     public static SmsMessage Sms(OtpPurpose purpose, LanguageCode language, string to, string code, int minutes, string webOtpDomain)
     {
-        var text = (purpose, language) switch
+        var text = (purpose, language.Code) switch
         {
-            (OtpPurpose.PasswordReset, LanguageCode.Arabic) => $"سوق شرم: رمز إعادة تعيين كلمة المرور {code}. صالح {minutes} دقائق. لا تشاركه مع أحد.",
-            (OtpPurpose.PasswordReset, LanguageCode.Russian) => $"SouqSharm: код сброса пароля {code}. Действует {minutes} мин. Никому не сообщайте.",
+            (OtpPurpose.PasswordReset, "ar") => $"سوق شرم: رمز إعادة تعيين كلمة المرور {code}. صالح {minutes} دقائق. لا تشاركه مع أحد.",
+            (OtpPurpose.PasswordReset, "ru") => $"SouqSharm: код сброса пароля {code}. Действует {minutes} мин. Никому не сообщайте.",
             (OtpPurpose.PasswordReset, _) => $"SouqSharm: password reset code {code}. Valid {minutes} min. Do not share it.",
-            (_, LanguageCode.Arabic) => $"سوق شرم: رمز التحقق {code}. صالح {minutes} دقائق. لا تشاركه مع أحد.",
-            (_, LanguageCode.Russian) => $"SouqSharm: код подтверждения {code}. Действует {minutes} мин. Никому не сообщайте.",
+            (_, "ar") => $"سوق شرم: رمز التحقق {code}. صالح {minutes} دقائق. لا تشاركه مع أحد.",
+            (_, "ru") => $"SouqSharm: код подтверждения {code}. Действует {minutes} мин. Никому не сообщайте.",
             _ => $"SouqSharm: your verification code is {code}. Valid {minutes} min. Do not share it.",
         };
 
@@ -48,7 +48,7 @@ internal static class OtpMessages
 
     private static string Html(LanguageCode language, string title, string line, string? code)
     {
-        var direction = language == LanguageCode.Arabic ? "rtl" : "ltr";
+        var direction = language.IsRightToLeft ? "rtl" : "ltr";
         var codeBlock = code is null
             ? string.Empty
             : $"<p style=\"font-size:32px;font-weight:bold;letter-spacing:8px;margin:24px 0\" dir=\"ltr\">{WebUtility.HtmlEncode(code)}</p>";

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Listings.Application.Abstractions;
 using SouqSharm.Listings.Application.Catalog;
 using SouqSharm.Listings.Application.Offers;
@@ -11,6 +12,7 @@ using SouqSharm.Listings.Infrastructure.Repositories;
 using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Primitives;
 
 namespace SouqSharm.Listings.Infrastructure;
 
@@ -37,6 +39,7 @@ public static class ListingsInfrastructureExtensions
         services.AddScoped<IOfferQueries, OfferQueries>();
         services.AddScoped<IProductPricing, OfferPricing>();
 
+        services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IListingCatalog, ListingCatalog>();
         services.AddScoped<IStockReservations, StockReservations>();
         services.AddScoped<IProductDirectory, ProductDirectory>();

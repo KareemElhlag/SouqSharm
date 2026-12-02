@@ -433,10 +433,14 @@ public sealed class Product : AggregateRoot<ProductId>
 
     // ---- Team ----------------------------------------------------------------------------------------------------
 
-    /// <summary>Approves the waiting content; <paramref name="final"/> is the merchant's content completed in every language.</summary>
-    public Result Approve(ProductContent final, Guid reviewerId, DateTimeOffset now)
+    /// <summary>
+    /// Approves the waiting content; <paramref name="final"/> is the merchant's content completed in every language the
+    /// platform offers (<paramref name="requiredLanguages"/>, from the settings).
+    /// </summary>
+    public Result Approve(ProductContent final, IReadOnlyCollection<LanguageCode> requiredLanguages, Guid reviewerId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(final);
+        ArgumentNullException.ThrowIfNull(requiredLanguages);
 
         var editable = EnsureEditable();
         if (editable.IsFailure)
@@ -444,7 +448,7 @@ public sealed class Product : AggregateRoot<ProductId>
             return editable;
         }
 
-        if (final.FirstMissingLanguage() is { } missing)
+        if (final.FirstMissingLanguage(requiredLanguages) is { } missing)
         {
             return ListingErrors.TranslationMissing(missing);
         }

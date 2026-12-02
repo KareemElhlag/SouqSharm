@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Application.Stores;
 using SouqSharm.Stores.Contracts;
@@ -35,6 +37,7 @@ public static class StoresInfrastructureExtensions
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IStoreCategoryRepository, StoreCategoryRepository>();
         services.AddScoped<IStoreNumberSequence, StoreNumberSequence>();
+        services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IStoreDirectory, StoreDirectory>();
         services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
         return services;

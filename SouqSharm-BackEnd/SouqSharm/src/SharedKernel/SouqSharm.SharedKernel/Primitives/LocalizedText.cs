@@ -32,11 +32,6 @@ public sealed class LocalizedText : ValueObject
             return LocalizedTextErrors.Empty;
         }
 
-        if (cleaned.Keys.Any(language => !Enum.IsDefined(language)))
-        {
-            return LocalizedTextErrors.UnsupportedLanguage;
-        }
-
         if (cleaned.Values.Any(TextRules.HasUnsafeCharacters))
         {
             return LocalizedTextErrors.InvalidCharacters;
@@ -51,14 +46,15 @@ public sealed class LocalizedText : ValueObject
     public bool Has(LanguageCode language) => _values.ContainsKey(language);
 
     /// <summary>Returns the requested language, then the fallback, then any available language.</summary>
-    public string Get(LanguageCode language, LanguageCode fallback = LanguageCode.English)
+    public string Get(LanguageCode language, LanguageCode? fallback = null)
     {
+        var fallbackLanguage = fallback ?? LanguageCode.English;
         if (_values.TryGetValue(language, out var text))
         {
             return text;
         }
 
-        if (_values.TryGetValue(fallback, out text))
+        if (_values.TryGetValue(fallbackLanguage, out text))
         {
             return text;
         }
@@ -79,7 +75,5 @@ public sealed class LocalizedText : ValueObject
 public static class LocalizedTextErrors
 {
     public static readonly Error Empty = new(SharedKernelErrorCodes.LocalizedText.Empty);
-
-    public static readonly Error UnsupportedLanguage = new(SharedKernelErrorCodes.LocalizedText.UnsupportedLanguage);
     public static readonly Error InvalidCharacters = new(SharedKernelErrorCodes.LocalizedText.InvalidCharacters);
 }

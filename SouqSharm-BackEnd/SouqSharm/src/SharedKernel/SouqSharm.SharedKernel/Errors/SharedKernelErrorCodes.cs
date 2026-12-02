@@ -77,7 +77,6 @@ public static class SharedKernelErrorCodes
     public static class LocalizedText
     {
         public const string Empty = "SK.LocalizedText.Empty";
-        public const string UnsupportedLanguage = "SK.LocalizedText.UnsupportedLanguage";
         public const string InvalidCharacters = "SK.LocalizedText.InvalidCharacters";
     }
 }
