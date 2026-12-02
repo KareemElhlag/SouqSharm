@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Hosting\SouqSharm.Api\SouqSharm.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Domain\SouqSharm.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Infrastructure\SouqSharm.Identity.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Domain\SouqSharm.Stores.Domain.csproj" />
   </ItemGroup>
 
 </Project>

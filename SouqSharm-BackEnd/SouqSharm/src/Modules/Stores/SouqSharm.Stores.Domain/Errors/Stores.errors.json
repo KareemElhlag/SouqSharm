@@ -1,0 +1,217 @@
+{
+  "module": "Stores",
+  "version": "1.0.0",
+  "prefixes": [
+    "STR"
+  ],
+  "errors": {
+    "STR.StoreNumber.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Store number must look like SS-123456.",
+        "ar": "رقم المتجر يجب أن يكون بالشكل SS-123456.",
+        "ru": "Номер магазина должен иметь вид SS-123456."
+      }
+    },
+    "STR.Category.SlugInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Category code must be 2–50 lowercase letters, digits or dashes.",
+        "ar": "رمز التصنيف يجب أن يكون من 2 إلى 50 حرفاً إنجليزياً صغيراً أو رقماً أو شرطة.",
+        "ru": "Код категории: от 2 до 50 строчных латинских букв, цифр или дефисов."
+      }
+    },
+    "STR.Capabilities.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Unknown store capability.",
+        "ar": "قدرة متجر غير معروفة.",
+        "ru": "Неизвестная возможность магазина."
+      }
+    },
+    "STR.Status.InvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "A store cannot go from {from} to {to}.",
+        "ar": "لا يمكن نقل المتجر من {from} إلى {to}.",
+        "ru": "Магазин нельзя перевести из {from} в {to}."
+      }
+    },
+    "STR.Status.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A reason of at most {max} characters is required.",
+        "ar": "السبب مطلوب ويجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Нужна причина длиной не более {max} символов."
+      }
+    },
+    "STR.Store.Closed": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This store is closed and cannot be changed.",
+        "ar": "هذا المتجر مغلق ولا يمكن تعديله.",
+        "ru": "Этот магазин закрыт и не может быть изменён."
+      }
+    },
+    "STR.Activation.ProfileNotApproved": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store profile must be approved before the store goes live.",
+        "ar": "يجب اعتماد ملف المتجر قبل تفعيله.",
+        "ru": "Профиль магазина должен быть одобрен до активации."
+      }
+    },
+    "STR.Activation.OwnerMissing": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "Link a merchant account to the store before it goes live.",
+        "ar": "اربط حساب تاجر بالمتجر قبل تفعيله.",
+        "ru": "Привяжите аккаунт продавца к магазину до активации."
+      }
+    },
+    "STR.Owner.AlreadyLinked": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This store already has an owner.",
+        "ar": "هذا المتجر له مالك بالفعل.",
+        "ru": "У этого магазина уже есть владелец."
+      }
+    },
+    "STR.Owner.NotLinked": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This store has no owner to unlink.",
+        "ar": "هذا المتجر ليس له مالك لإلغاء ربطه.",
+        "ru": "У этого магазина нет владельца."
+      }
+    },
+    "STR.Profile.NameInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Store name is required and must be at most {max} characters.",
+        "ar": "اسم المتجر مطلوب ويجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Название магазина обязательно, не более {max} символов."
+      }
+    },
+    "STR.Profile.DescriptionTooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Description must be at most {max} characters.",
+        "ar": "الوصف يجب ألا يزيد عن {max} حرفاً.",
+        "ru": "Описание не должно превышать {max} символов."
+      }
+    },
+    "STR.Profile.SourceLanguageMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The text must be written in the store's language first.",
+        "ar": "يجب كتابة النص بلغة المتجر أولاً.",
+        "ru": "Текст должен быть сначала написан на языке магазина."
+      }
+    },
+    "STR.Profile.TranslationMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "language"
+      ],
+      "messages": {
+        "en": "Add the {language} translation before approving.",
+        "ar": "أضف الترجمة بلغة {language} قبل الاعتماد.",
+        "ru": "Добавьте перевод на {language} перед одобрением."
+      }
+    },
+    "STR.Profile.EditPending": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "A profile change is already waiting for review.",
+        "ar": "يوجد تعديل على الملف في انتظار المراجعة بالفعل.",
+        "ru": "Изменение профиля уже ожидает проверки."
+      }
+    },
+    "STR.Profile.NoPendingEdit": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "There is no profile change waiting for review.",
+        "ar": "لا يوجد تعديل على الملف في انتظار المراجعة.",
+        "ru": "Нет изменений профиля, ожидающих проверки."
+      }
+    },
+    "STR.Profile.StaleRevision": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This profile change was replaced by a newer one. Reload and review again.",
+        "ar": "تم استبدال هذا التعديل بتعديل أحدث. أعد التحميل وراجع مرة أخرى.",
+        "ru": "Это изменение заменено более новым. Обновите и проверьте снова."
+      }
+    },
+    "STR.Contact.NotAllowed": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "Direct contact is only allowed for categories like police or hospitals.",
+        "ar": "التواصل المباشر مسموح فقط لتصنيفات مثل الشرطة والمستشفيات.",
+        "ru": "Прямой контакт разрешён только для таких категорий, как полиция или больницы."
+      }
+    },
+    "STR.Contact.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Enter a phone number and an address of at most {max} characters.",
+        "ar": "أدخل رقم هاتف وعنواناً لا يزيد عن {max} حرفاً.",
+        "ru": "Укажите телефон и адрес длиной не более {max} символов."
+      }
+    },
+    "STR.Location.Invalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Location coordinates are out of range or the address is too long.",
+        "ar": "إحداثيات الموقع غير صحيحة أو العنوان طويل جداً.",
+        "ru": "Координаты вне диапазона или адрес слишком длинный."
+      }
+    },
+    "STR.Currency.LockedByListings": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store currency cannot change while it has listings.",
+        "ar": "لا يمكن تغيير عملة المتجر طالما لديه منتجات.",
+        "ru": "Валюту магазина нельзя изменить, пока есть товары."
+      }
+    }
+  }
+}

@@ -28,6 +28,7 @@ public sealed class DependencyRulesTests
     private static readonly Assembly IdentityApplication = typeof(IIdentityUnitOfWork).Assembly;
     private static readonly Assembly IdentityInfrastructure = typeof(AccountsDbContext).Assembly;
     private static readonly Assembly IdentityApi = typeof(IdentityModule).Assembly;
+    private static readonly Assembly StoresDomain = typeof(SouqSharm.Stores.Domain.Stores.StoreId).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
@@ -82,6 +83,17 @@ public sealed class DependencyRulesTests
         { IdentityDomain.GetName().Name!, "SouqSharm.Api" },
         { IdentityDomain.GetName().Name!, "SouqSharm.Identity.Application" },
         { IdentityDomain.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+
+        // Module Domain (Stores): business rules only — SharedKernel and the BCL, no other module.
+        { StoresDomain.GetName().Name!, EfCore },
+        { StoresDomain.GetName().Name!, Npgsql },
+        { StoresDomain.GetName().Name!, AspNetCore },
+        { StoresDomain.GetName().Name!, FluentValidation },
+        { StoresDomain.GetName().Name!, "Microsoft.Extensions" },
+        { StoresDomain.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { StoresDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { StoresDomain.GetName().Name!, "SouqSharm.Api" },
+        { StoresDomain.GetName().Name!, "SouqSharm.Identity" },
 
         // Module Application (Identity): use cases + ports — no persistence or HTTP technology.
         { IdentityApplication.GetName().Name!, EfCore },
@@ -168,7 +180,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stores business rules: the vendor store aggregate (status, owner, profile approval, capabilities, contact, currency)
+    and store categories. Rule: depends on SouqSharm.SharedKernel only — no EF Core, no ASP.NET, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Stores.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
