@@ -1,0 +1,42 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using SouqSharm.SharedKernel.Infrastructure;
+using SouqSharm.SharedKernel.Infrastructure.Messaging;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.Stores.Application.Abstractions;
+using SouqSharm.Stores.Application.Stores;
+using SouqSharm.Stores.Contracts;
+using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Infrastructure.Persistence;
+using SouqSharm.Stores.Infrastructure.Persistence.Configurations;
+using SouqSharm.Stores.Infrastructure.Repositories;
+
+namespace SouqSharm.Stores.Infrastructure;
+
+public static class StoresInfrastructureExtensions
+{
+    /// <summary>
+    /// Everything the Stores module needs: its DbContext (schema stores), unit of work, repositories, store numbers,
+    /// unique-index errors, handlers and the <see cref="IStoreDirectory"/> contract for other modules.
+    /// Needs the Identity contracts (IAccountDirectory, IAccountSuspension) registered by the Identity module.
+    /// </summary>
+    public static IServiceCollection AddStoresModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddModuleDbContext<StoresDbContext>(configuration, StoresDbContext.SchemaName);
+        services.AddScoped<IStoresUnitOfWork>(sp => sp.GetRequiredService<StoresDbContext>());
+
+        services.AddUniqueConstraintError(StoresConstraints.UniqueCategorySlug, StoreErrors.CategorySlugInvalid.ForField("slug"));
+        services.AddUniqueConstraintError(StoresConstraints.UniqueMemberUser, StoreErrors.MerchantHasStore.ForField("userId"));
+        services.AddUniqueConstraintError(StoresConstraints.UniqueStoreOwner, StoreErrors.OwnerAlreadyLinked);
+
+        services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<IStoreCategoryRepository, StoreCategoryRepository>();
+        services.AddScoped<IStoreNumberSequence, StoreNumberSequence>();
+        services.AddScoped<IStoreDirectory, StoreDirectory>();
+        services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
+        return services;
+    }
+}

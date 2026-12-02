@@ -48,6 +48,11 @@ public sealed class ApprovalReview : ValueObject
 /// </summary>
 public sealed class Approval : ValueObject
 {
+    /// <summary>Required by EF Core (complex type with a nested complex property).</summary>
+    private Approval()
+    {
+    }
+
     private Approval(ApprovalState state, DateTimeOffset submittedAtUtc, ApprovalReview? lastReview)
     {
         State = state;

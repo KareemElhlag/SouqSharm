@@ -33,6 +33,10 @@
     <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Application\SouqSharm.Reviews.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Domain\SouqSharm.Commerce.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Application\SouqSharm.Commerce.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Infrastructure\SouqSharm.Stores.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Infrastructure\SouqSharm.Listings.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Infrastructure\SouqSharm.Reviews.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Infrastructure\SouqSharm.Commerce.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

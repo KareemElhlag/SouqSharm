@@ -17,9 +17,26 @@ namespace SouqSharm.ArchitectureTests;
 /// </summary>
 public sealed class RowVersionTests
 {
-    private static readonly Type[] Contexts = [typeof(AccountsDbContext), typeof(NotificationCenterDbContext), typeof(AuditDbContext)];
+    private static readonly Type[] Contexts =
+    [
+        typeof(AccountsDbContext),
+        typeof(NotificationCenterDbContext),
+        typeof(AuditDbContext),
+        typeof(SouqSharm.Stores.Infrastructure.Persistence.StoresDbContext),
+        typeof(SouqSharm.Listings.Infrastructure.Persistence.ListingsDbContext),
+        typeof(SouqSharm.Reviews.Infrastructure.Persistence.ReviewsDbContext),
+        typeof(SouqSharm.Commerce.Infrastructure.Persistence.CommerceDbContext),
+    ];
 
-    private static readonly Assembly[] DomainAssemblies = [typeof(User).Assembly, typeof(OutboxMessage).Assembly];
+    private static readonly Assembly[] DomainAssemblies =
+    [
+        typeof(User).Assembly,
+        typeof(OutboxMessage).Assembly,
+        typeof(SouqSharm.Stores.Domain.Stores.Store).Assembly,
+        typeof(SouqSharm.Listings.Domain.Products.Product).Assembly,
+        typeof(SouqSharm.Reviews.Domain.Reviews.Review).Assembly,
+        typeof(SouqSharm.Commerce.Domain.Carts.Cart).Assembly,
+    ];
 
     [Fact]
     public void EveryAggregate_InEveryModuleModel_HasVersionMappedToXmin()

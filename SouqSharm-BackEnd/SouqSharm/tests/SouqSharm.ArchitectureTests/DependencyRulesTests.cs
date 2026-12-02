@@ -39,6 +39,10 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ReviewsApplication = typeof(SouqSharm.Reviews.Application.Abstractions.IReviewsUnitOfWork).Assembly;
     private static readonly Assembly CommerceDomain = typeof(SouqSharm.Commerce.Domain.Carts.Cart).Assembly;
     private static readonly Assembly CommerceApplication = typeof(SouqSharm.Commerce.Application.Abstractions.ICommerceUnitOfWork).Assembly;
+    private static readonly Assembly StoresInfrastructure = typeof(SouqSharm.Stores.Infrastructure.Persistence.StoresDbContext).Assembly;
+    private static readonly Assembly ListingsInfrastructure = typeof(SouqSharm.Listings.Infrastructure.Persistence.ListingsDbContext).Assembly;
+    private static readonly Assembly ReviewsInfrastructure = typeof(SouqSharm.Reviews.Infrastructure.Persistence.ReviewsDbContext).Assembly;
+    private static readonly Assembly CommerceInfrastructure = typeof(SouqSharm.Commerce.Infrastructure.Persistence.CommerceDbContext).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
@@ -260,6 +264,35 @@ public sealed class DependencyRulesTests
         { CommerceApplication.GetName().Name!, "SouqSharm.Stores.Application" },
         { CommerceApplication.GetName().Name!, "SouqSharm.Listings.Domain" },
         { CommerceApplication.GetName().Name!, "SouqSharm.Listings.Application" },
+
+        // Module Infrastructure (Stores): persistence, never HTTP or another module's persistence.
+        { StoresInfrastructure.GetName().Name!, AspNetCore },
+        { StoresInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { StoresInfrastructure.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { StoresInfrastructure.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { StoresInfrastructure.GetName().Name!, "SouqSharm.Listings" },
+
+        // Module Infrastructure (Listings).
+        { ListingsInfrastructure.GetName().Name!, AspNetCore },
+        { ListingsInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { ListingsInfrastructure.GetName().Name!, "SouqSharm.Identity" },
+        { ListingsInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
+        { ListingsInfrastructure.GetName().Name!, "SouqSharm.Stores.Domain" },
+        { ListingsInfrastructure.GetName().Name!, "SouqSharm.Stores.Application" },
+
+        // Module Infrastructure (Reviews).
+        { ReviewsInfrastructure.GetName().Name!, AspNetCore },
+        { ReviewsInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { ReviewsInfrastructure.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { ReviewsInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
+        { ReviewsInfrastructure.GetName().Name!, "SouqSharm.Listings.Infrastructure" },
+
+        // Module Infrastructure (Commerce).
+        { CommerceInfrastructure.GetName().Name!, AspNetCore },
+        { CommerceInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { CommerceInfrastructure.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { CommerceInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
+        { CommerceInfrastructure.GetName().Name!, "SouqSharm.Listings.Infrastructure" },
     };
 
     [Theory]
@@ -299,7 +332,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

@@ -256,7 +256,7 @@ internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreDirec
 }
 
 /// <summary>Running offers for the catalog quotes (replaces the no-offer placeholder).</summary>
-internal sealed class OfferPricing(IProductOfferRepository offers) : IProductPricing
+public sealed class OfferPricing(IProductOfferRepository offers) : IProductPricing
 {
     public async Task<IReadOnlyDictionary<ProductId, Money>> DiscountsAsync(IReadOnlyList<Product> products, DateTimeOffset now, CancellationToken cancellationToken = default)
     {

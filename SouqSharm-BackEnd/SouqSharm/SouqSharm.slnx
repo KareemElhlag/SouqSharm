@@ -54,19 +54,23 @@
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Domain/SouqSharm.Stores.Domain.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Contracts/SouqSharm.Stores.Contracts.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Application/SouqSharm.Stores.Application.csproj" />
+    <Project Path="src/Modules/Stores/SouqSharm.Stores.Infrastructure/SouqSharm.Stores.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Listings/">
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Domain/SouqSharm.Listings.Domain.csproj" />
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Contracts/SouqSharm.Listings.Contracts.csproj" />
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Application/SouqSharm.Listings.Application.csproj" />
+    <Project Path="src/Modules/Listings/SouqSharm.Listings.Infrastructure/SouqSharm.Listings.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Reviews/">
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Domain/SouqSharm.Reviews.Domain.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Application/SouqSharm.Reviews.Application.csproj" />
+    <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Infrastructure/SouqSharm.Reviews.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Commerce/">
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Domain/SouqSharm.Commerce.Domain.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Application/SouqSharm.Commerce.Application.csproj" />
+    <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Infrastructure/SouqSharm.Commerce.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/src/Hosting/">
     <Project Path="src/Hosting/SouqSharm.Api.Shared/SouqSharm.Api.Shared.csproj" />

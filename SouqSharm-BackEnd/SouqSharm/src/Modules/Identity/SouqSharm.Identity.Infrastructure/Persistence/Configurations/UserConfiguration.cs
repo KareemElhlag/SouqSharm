@@ -34,5 +34,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
         // Row version (Version → xmin) comes from the shared convention for every aggregate (ModuleDbContext).
         builder.Property(u => u.AcceptedTermsVersion).HasMaxLength(20);
         builder.Ignore(u => u.IsVerified);
+
+        // Suspension: why, by whom, when (cleared on reactivation).
+        builder.Property(u => u.SuspensionReason).HasMaxLength(User.MaxSuspensionReasonLength);
     }
 }

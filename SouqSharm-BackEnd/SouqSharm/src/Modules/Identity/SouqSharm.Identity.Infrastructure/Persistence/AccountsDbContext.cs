@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Individuals;
+using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Staff;
 using SouqSharm.Identity.Domain.Stores;
@@ -34,6 +35,8 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     public DbSet<Store> Stores => Set<Store>();
 
     public DbSet<StaffMember> StaffMembers => Set<StaffMember>();
+
+    public DbSet<Merchant> Merchants => Set<Merchant>();
 
     public DbSet<UserSession> Sessions => Set<UserSession>();
 

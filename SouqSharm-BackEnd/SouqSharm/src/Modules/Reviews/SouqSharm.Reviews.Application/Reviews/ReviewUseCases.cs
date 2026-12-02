@@ -200,7 +200,7 @@ internal sealed class RemoveReviewHandler(
     }
 }
 
-internal sealed class ListReviewsHandler(IReviewQueries queries, IRatingSummaries summaries) : IQueryHandler<ListReviewsQuery, ReviewsPage>
+internal sealed class ListReviewsHandler(IReviewQueries queries, IRatingSummaries summaries, IAccountDirectory accounts) : IQueryHandler<ListReviewsQuery, ReviewsPage>
 {
     public async Task<Result<ReviewsPage>> HandleAsync(ListReviewsQuery query, CancellationToken cancellationToken)
     {
@@ -214,11 +214,11 @@ internal sealed class ListReviewsHandler(IReviewQueries queries, IRatingSummarie
 
         var summary = await summaries.GetAsync(target.Value, query.TargetId, cancellationToken).ConfigureAwait(false);
         var page = await queries.ListForTargetAsync(target.Value, query.TargetId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
-        return new ReviewsPage(summary.Count, summary.Average, page);
+        return new ReviewsPage(summary.Count, summary.Average, await ReviewNames.FillAsync(page, accounts, cancellationToken).ConfigureAwait(false));
     }
 }
 
-internal sealed class ListMyStoreReviewsHandler(IStoreDirectory stores, IReviewQueries queries) : IQueryHandler<ListMyStoreReviewsQuery, PagedList<ReviewItem>>
+internal sealed class ListMyStoreReviewsHandler(IStoreDirectory stores, IReviewQueries queries, IAccountDirectory accounts) : IQueryHandler<ListMyStoreReviewsQuery, PagedList<ReviewItem>>
 {
     public async Task<Result<PagedList<ReviewItem>>> HandleAsync(ListMyStoreReviewsQuery query, CancellationToken cancellationToken)
     {
@@ -230,6 +230,23 @@ internal sealed class ListMyStoreReviewsHandler(IStoreDirectory stores, IReviewQ
             return ReviewErrors.TargetNotFound;
         }
 
-        return await queries.ListForStoreAsync(store.StoreId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        var page = await queries.ListForStoreAsync(store.StoreId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        return await ReviewNames.FillAsync(page, accounts, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>Author names come from Identity (Reviews keeps only the id); one lookup per distinct author on the page.</summary>
+internal static class ReviewNames
+{
+    public static async Task<PagedList<ReviewItem>> FillAsync(PagedList<ReviewItem> page, IAccountDirectory accounts, CancellationToken cancellationToken)
+    {
+        var names = new Dictionary<Guid, string>();
+        foreach (var customerId in page.Items.Select(i => i.CustomerId).Distinct())
+        {
+            var account = await accounts.FindAsync(customerId, cancellationToken).ConfigureAwait(false);
+            names[customerId] = account?.DisplayName ?? string.Empty;
+        }
+
+        return page.Map(item => item with { CustomerName = names.GetValueOrDefault(item.CustomerId, string.Empty) });
     }
 }
