@@ -1,0 +1,54 @@
+# SouqSharm local developer environment (docs: SouqSharm-BackEnd/SouqSharm/docs/build/docker-environment.md).
+# Everything needed to generate/verify EF Core migrations and run the tests, without a local .NET SDK or PostgreSQL.
+#
+#   powershell -ExecutionPolicy Bypass -File scripts/verify-local.ps1    # everything (up -> migrations -> tests -> checks)
+#
+# Own project name and volumes: it never touches SouqSharm-BackEnd/SouqSharm/docker-compose.yml (app dev DB on 5433 + Seq)
+# or any PostgreSQL installed on this machine.
+name: souqsharm-devenv
+
+services:
+  postgres:
+    image: postgres:18-alpine            # same major as the Testcontainers tests (postgres:18-alpine)
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env (copy .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env (copy .env.example)}
+    ports:
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"   # localhost only; 5434 avoids 5432/5433
+    volumes:
+      - pgdata:/var/lib/postgresql       # PostgreSQL 18 images keep data under /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # .NET SDK from global.json (the scripts pass DOTNET_SDK_VERSION). Only started on demand:
+  #   docker compose --profile tools run --rm tools <migrations|test|verify|shell>
+  tools:
+    profiles: ["tools"]
+    build:
+      context: ./docker/tools
+      args:
+        SDK_VERSION: ${DOTNET_SDK_VERSION:-11.0.100}
+    image: souqsharm-devenv-tools:${DOTNET_SDK_VERSION:-11.0.100}
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      # Tests use Testcontainers: they start sibling containers through the Docker socket below and reach their mapped
+      # ports through the host (Docker Desktop resolves host.docker.internal).
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/src                                        # the repository (sources are copied inside; only results come back)
+      - nuget:/nuget/packages                          # NuGet cache: fast restores after the first run
+      - /var/run/docker.sock:/var/run/docker.sock      # for Testcontainers (local machine only)
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  nuget:

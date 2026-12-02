@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# SouqSharm tools (inside the tools container). Single source of truth for the verification steps; the PowerShell
+# scripts in scripts/ only start containers and call this.
+#
+#   souq-tools migrations   add InitialCreate (if missing) for every DbContext, pending-model check, SQL scripts,
+#                           and when SOUQ_TEMP_DB is set: update twice (2nd must be a no-op) + migrations list
+#   souq-tools test         full test suite (Testcontainers through the mounted Docker socket)
+#   souq-tools verify       dotnet format --verify-no-changes + vulnerable packages
+#   souq-tools shell        interactive shell in the working copy
+#
+# Sources are copied from /src to /work without bin/obj (no clash with Visual Studio's Windows builds, and fast Linux
+# I/O). Only results go back to /src: the Migrations folders and .kmg/temp/*.
+set -uo pipefail
+
+SRC=/src/SouqSharm-BackEnd/SouqSharm
+WORK=/work/SouqSharm
+OUT=/src/.kmg/temp
+SOLUTION=SouqSharm.slnx
+
+# Context | project (relative to the backend folder) | migrations folder inside the project
+CONTEXTS=(
+  "AccountsDbContext|src/Modules/Identity/SouqSharm.Identity.Infrastructure|Persistence/Migrations"
+  "NotificationCenterDbContext|src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure|Persistence/Migrations"
+  "AuditDbContext|src/SharedKernel/SouqSharm.SharedKernel.Infrastructure|Auditing/Migrations"
+)
+
+FAILED=0
+SUMMARY=()
+
+step() {
+  local name=$1; shift
+  echo; echo "=== STEP: $name"
+  "$@"; local code=$?
+  echo "=== EXIT [$name]: $code"
+  SUMMARY+=("$(printf '%-62s %s' "$name" "$([ $code -eq 0 ] && echo OK || echo "FAIL (exit $code)")")")
+  [ $code -eq 0 ] || FAILED=1
+  return $code
+}
+
+finish() {
+  echo; echo "=== SUMMARY"
+  printf '%s\n' "${SUMMARY[@]}"
+  [ $FAILED -eq 0 ] && echo "RESULT: OK" || echo "RESULT: FAILED"
+  exit $FAILED
+}
+
+sync_sources() {
+  rm -rf /work && mkdir -p /work/SouqSharm
+  tar -C "$SRC" --exclude=bin --exclude=obj --exclude=.vs --exclude=TestResults -cf - . | tar -C "$WORK" -xf -
+}
+
+restore() {
+  cd "$WORK" || return 1
+  echo "SDK: $(dotnet --version) (global.json: $(grep -o '"version"[^,]*' global.json))"
+  dotnet tool restore && dotnet restore "$SOLUTION"
+}
+
+build() { (cd "$WORK" && dotnet build "$SOLUTION" -c Debug --no-restore -nologo -v minimal); }
+
+ef() { (cd "$WORK" && dotnet ef "$@"); }
+
+prepare() {
+  mkdir -p "$OUT"
+  step "copy sources to the container" sync_sources || finish
+  step "restore (tools + packages)" restore || finish
+  step "build" build || finish
+}
+
+cmd_migrations() {
+  prepare
+  local entry ctx proj dir
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    if ls "$WORK/$proj/$dir"/*_InitialCreate.cs >/dev/null 2>&1; then
+      echo; echo "=== $ctx: InitialCreate already exists, not added again"
+    else
+      step "migrations add InitialCreate $ctx" ef migrations add InitialCreate --context "$ctx" --project "$proj" --startup-project "$proj" --output-dir "$dir"
+    fi
+  done
+
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "no pending model changes $ctx" ef migrations has-pending-model-changes --context "$ctx" --project "$proj" --startup-project "$proj"
+  done
+
+  mkdir -p "$OUT/migrations-sql"
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "SQL script $ctx -> .kmg/temp/migrations-sql/$ctx.sql" ef migrations script --context "$ctx" --project "$proj" --startup-project "$proj" --output "$OUT/migrations-sql/$ctx.sql"
+  done
+
+  # Generated files back to the repository (only the Migrations folders).
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    if [ -d "$WORK/$proj/$dir" ]; then
+      mkdir -p "$SRC/$proj/$dir" && cp -a "$WORK/$proj/$dir/." "$SRC/$proj/$dir/"
+      echo "copied $proj/$dir"
+    fi
+  done
+
+  if [ -n "${SOUQ_TEMP_DB:-}" ]; then
+    case "$SOUQ_TEMP_DB" in
+      souqsharm_migcheck_*) ;;
+      *) echo "Refusing to touch database '$SOUQ_TEMP_DB' (only souqsharm_migcheck_* temporary databases)."; FAILED=1; finish ;;
+    esac
+    local conn="Host=${POSTGRES_HOST};Port=5432;Database=${SOUQ_TEMP_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+
+    for entry in "${CONTEXTS[@]}"; do
+      IFS='|' read -r ctx proj dir <<<"$entry"
+      step "database update #1 $ctx" ef database update --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn"
+    done
+
+    for entry in "${CONTEXTS[@]}"; do
+      IFS='|' read -r ctx proj dir <<<"$entry"
+      step "database update #2 is a no-op $ctx" update_is_noop "$ctx" "$proj" "$conn"
+    done
+
+    for entry in "${CONTEXTS[@]}"; do
+      IFS='|' read -r ctx proj dir <<<"$entry"
+      step "migrations list $ctx" ef migrations list --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+    done
+  else
+    echo; echo "=== SOUQ_TEMP_DB not set: database steps skipped (scripts/docker-migrations.ps1 sets it)."
+  fi
+  finish
+}
+
+# EF prints "No migrations were applied. The database is already up to date." when there is nothing to do.
+update_is_noop() {
+  local ctx=$1 proj=$2 conn=$3 output
+  output=$(ef database update --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build 2>&1)
+  local code=$?
+  echo "$output"
+  [ $code -eq 0 ] || return $code
+  echo "$output" | grep -qiE 'No migrations were applied|already up to date' || { echo "Second update applied something."; return 1; }
+}
+
+cmd_test() {
+  prepare
+  step "tests" bash -c "cd '$WORK' && dotnet test '$SOLUTION' --no-build -nologo -v minimal --logger trx --results-directory '$OUT/test-results'"
+  finish
+}
+
+vulnerable() {
+  (cd "$WORK" && dotnet list "$SOLUTION" package --vulnerable --include-transitive) | tee "$OUT/vulnerable.txt"
+  ! grep -q "has the following vulnerable packages" "$OUT/vulnerable.txt"
+}
+
+cmd_verify() {
+  prepare
+  step "format check" bash -c "cd '$WORK' && dotnet format '$SOLUTION' --verify-no-changes --no-restore -v minimal --report '$OUT'"
+  step "no vulnerable packages" vulnerable
+  finish
+}
+
+# Also keep a copy of everything in .kmg/temp/tools-<command>.log (Windows PowerShell transcripts miss container output).
+if [ "${1:-help}" != "shell" ] && [ "${1:-help}" != "help" ]; then
+  mkdir -p "$OUT" && exec > >(tee "$OUT/tools-$1.log") 2>&1
+fi
+
+case "${1:-help}" in
+  migrations) cmd_migrations ;;
+  test) cmd_test ;;
+  verify) cmd_verify ;;
+  shell) prepare; cd "$WORK" && exec bash ;;
+  *) sed -n '2,14p' "$0"; exit 0 ;;
+esac
