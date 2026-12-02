@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Commerce use cases: cart, checkout (purchase requests + WhatsApp link), order statuses, expiry, lists.
+    Rule: Commerce.Domain, the Contracts of Identity/Stores/Listings, SharedServices.Contracts and SharedKernel only.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Commerce.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.Commerce.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Commerce.Domain\SouqSharm.Commerce.Domain.csproj" />
+    <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
+    <ProjectReference Include="..\..\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

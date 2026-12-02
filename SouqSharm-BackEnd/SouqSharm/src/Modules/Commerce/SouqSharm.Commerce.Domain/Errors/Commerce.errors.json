@@ -1,0 +1,157 @@
+{
+  "module": "Commerce",
+  "version": "1.0.0",
+  "prefixes": [
+    "COM"
+  ],
+  "errors": {
+    "COM.Cart.NotAvailable": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "reason"
+      ],
+      "messages": {
+        "en": "This item cannot be bought right now ({reason}).",
+        "ar": "المنتج ده مينفعش يتشتري دلوقتي ({reason}).",
+        "ru": "Этот товар сейчас нельзя купить ({reason})."
+      }
+    },
+    "COM.Cart.NotPhysical": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Only physical products go in the cart.",
+        "ar": "السلة للمنتجات الفعلية بس.",
+        "ru": "В корзину добавляются только физические товары."
+      }
+    },
+    "COM.Cart.QuantityInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The quantity must be from 1 to {max}.",
+        "ar": "الكمية لازم تكون من 1 لـ {max}.",
+        "ru": "Количество должно быть от 1 до {max}."
+      }
+    },
+    "COM.Cart.LineNotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "This cart line was not found.",
+        "ar": "السطر ده مش موجود في السلة.",
+        "ru": "Строка корзины не найдена."
+      }
+    },
+    "COM.Cart.TooManyLines": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Up to {max} lines in the cart.",
+        "ar": "لحد {max} سطر في السلة.",
+        "ru": "До {max} строк в корзине."
+      }
+    },
+    "COM.Checkout.EmptyCart": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The cart is empty.",
+        "ar": "السلة فاضية.",
+        "ru": "Корзина пуста."
+      }
+    },
+    "COM.Checkout.CartChanged": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "count"
+      ],
+      "messages": {
+        "en": "{count} item(s) changed price or availability. Check your cart and confirm again.",
+        "ar": "{count} منتج اتغير سعره أو توفره. راجع السلة وأكّد تاني.",
+        "ru": "У {count} товара(ов) изменилась цена или наличие. Проверьте корзину и подтвердите снова."
+      }
+    },
+    "COM.Checkout.KeyRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "An Idempotency-Key (up to {max} characters) is required.",
+        "ar": "لازم Idempotency-Key (حتى {max} حرف).",
+        "ru": "Требуется Idempotency-Key (до {max} символов)."
+      }
+    },
+    "COM.Checkout.CurrencyUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This currency is not supported for estimates.",
+        "ar": "العملة دي مش مدعومة في التقدير.",
+        "ru": "Эта валюта не поддерживается для оценки."
+      }
+    },
+    "COM.Customer.NotCustomer": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Only customer accounts can buy.",
+        "ar": "حسابات العملاء بس اللي تقدر تشتري.",
+        "ru": "Покупать могут только покупатели."
+      }
+    },
+    "COM.Customer.Inactive": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "A suspended account cannot buy.",
+        "ar": "الحساب الموقوف مينفعش يشتري.",
+        "ru": "Приостановленный аккаунт не может покупать."
+      }
+    },
+    "COM.Order.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The purchase request was not found.",
+        "ar": "طلب الشراء غير موجود.",
+        "ru": "Заявка на покупку не найдена."
+      }
+    },
+    "COM.Order.InvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "A purchase request cannot go from {from} to {to}.",
+        "ar": "طلب الشراء مينفعش يتنقل من {from} لـ {to}.",
+        "ru": "Заявку нельзя перевести из {from} в {to}."
+      }
+    },
+    "COM.Order.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A reason is required (up to {max} characters).",
+        "ar": "لازم تكتب السبب (حتى {max} حرف).",
+        "ru": "Укажите причину (до {max} символов)."
+      }
+    }
+  }
+}

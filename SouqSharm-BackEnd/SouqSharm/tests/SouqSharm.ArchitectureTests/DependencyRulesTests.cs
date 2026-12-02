@@ -37,6 +37,8 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ListingsApplication = typeof(SouqSharm.Listings.Application.Abstractions.IListingsUnitOfWork).Assembly;
     private static readonly Assembly ReviewsDomain = typeof(SouqSharm.Reviews.Domain.Reviews.Review).Assembly;
     private static readonly Assembly ReviewsApplication = typeof(SouqSharm.Reviews.Application.Abstractions.IReviewsUnitOfWork).Assembly;
+    private static readonly Assembly CommerceDomain = typeof(SouqSharm.Commerce.Domain.Carts.Cart).Assembly;
+    private static readonly Assembly CommerceApplication = typeof(SouqSharm.Commerce.Application.Abstractions.ICommerceUnitOfWork).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
@@ -232,6 +234,32 @@ public sealed class DependencyRulesTests
         { ReviewsApplication.GetName().Name!, "SouqSharm.Stores.Application" },
         { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Domain" },
         { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Application" },
+
+        // Module Domain (Commerce): business rules only.
+        { CommerceDomain.GetName().Name!, EfCore },
+        { CommerceDomain.GetName().Name!, Npgsql },
+        { CommerceDomain.GetName().Name!, AspNetCore },
+        { CommerceDomain.GetName().Name!, FluentValidation },
+        { CommerceDomain.GetName().Name!, "Microsoft.Extensions" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.Api" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.Identity" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.Stores" },
+        { CommerceDomain.GetName().Name!, "SouqSharm.Listings" },
+
+        // Module Application (Commerce): other modules only through their Contracts.
+        { CommerceApplication.GetName().Name!, EfCore },
+        { CommerceApplication.GetName().Name!, Npgsql },
+        { CommerceApplication.GetName().Name!, AspNetCore },
+        { CommerceApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Api" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Identity.Application" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Stores.Domain" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Stores.Application" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Listings.Domain" },
+        { CommerceApplication.GetName().Name!, "SouqSharm.Listings.Application" },
     };
 
     [Theory]
@@ -271,7 +299,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

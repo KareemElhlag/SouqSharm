@@ -31,6 +31,8 @@
     <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Application\SouqSharm.Listings.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Domain\SouqSharm.Reviews.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Application\SouqSharm.Reviews.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Domain\SouqSharm.Commerce.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Application\SouqSharm.Commerce.Application.csproj" />
   </ItemGroup>
 
 </Project>
