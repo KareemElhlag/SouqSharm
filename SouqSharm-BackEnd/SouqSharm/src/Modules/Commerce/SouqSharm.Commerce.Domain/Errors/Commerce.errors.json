@@ -1,6 +1,6 @@
 {
   "module": "Commerce",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "prefixes": [
     "COM"
   ],
@@ -90,15 +90,6 @@
         "en": "An Idempotency-Key (up to {max} characters) is required.",
         "ar": "لازم Idempotency-Key (حتى {max} حرف).",
         "ru": "Требуется Idempotency-Key (до {max} символов)."
-      }
-    },
-    "COM.Checkout.CurrencyUnsupported": {
-      "type": "Validation",
-      "httpStatus": 400,
-      "messages": {
-        "en": "This currency is not supported for estimates.",
-        "ar": "العملة دي مش مدعومة في التقدير.",
-        "ru": "Эта валюта не поддерживается для оценки."
       }
     },
     "COM.Customer.NotCustomer": {

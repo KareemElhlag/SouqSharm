@@ -17,7 +17,6 @@ public static class CommerceErrorCodes
         public const string EmptyCart = "COM.Checkout.EmptyCart";
         public const string CartChanged = "COM.Checkout.CartChanged";
         public const string KeyRequired = "COM.Checkout.KeyRequired";
-        public const string CurrencyUnsupported = "COM.Checkout.CurrencyUnsupported";
     }
 
     public static class Customer

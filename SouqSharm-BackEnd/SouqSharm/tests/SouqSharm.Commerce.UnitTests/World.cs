@@ -9,14 +9,13 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.ExchangeRates;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.UnitTests;
 
 /// <summary>In-memory versions of every port the Commerce handlers use.</summary>
 internal sealed class World :
-    IAccountDirectory, IStoreDirectory, IListingCatalog, IStockReservations, IExchangeRates,
+    IAccountDirectory, IStoreDirectory, IListingCatalog, IStockReservations,
     ICartRepository, IOrderRequestRepository, IOrderNumberSequence, ICommerceSettings, ICommerceUnitOfWork, IClock
 {
     public static readonly DateTimeOffset Start = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
@@ -40,8 +39,6 @@ internal sealed class World :
 
     public Error? ReserveFailsFor { get; set; }
 
-    public bool RatesDown { get; set; }
-
     public Guid Customer(AccountKind kind = AccountKind.Individual, AccountState state = AccountState.Active)
     {
         var id = Guid.NewGuid();
@@ -64,9 +61,11 @@ internal sealed class World :
         return id;
     }
 
-    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this, this);
+    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this);
 
     public AddToCartHandler AddToCart() => new(this, this, this, this, this);
+
+    public GetCartHandler GetCart() => new(this, this);
 
     // IAccountDirectory
     public Task<AccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(Accounts.GetValueOrDefault(userId));
@@ -108,10 +107,6 @@ internal sealed class World :
         StockCalls.Add("release:" + reference);
         return Task.FromResult(Result.Success());
     }
-
-    // IExchangeRates
-    public Task<ExchangeRate?> GetAsync(Currency from, Currency to, CancellationToken cancellationToken = default) =>
-        RatesDown ? throw new HttpRequestException("down") : Task.FromResult<ExchangeRate?>(new ExchangeRate(0.02m, Start));
 
     // ICartRepository
     public Task<Cart?> GetByIdAsync(CartId id, CancellationToken cancellationToken = default) => Task.FromResult(Carts.FirstOrDefault(c => c.Id == id));

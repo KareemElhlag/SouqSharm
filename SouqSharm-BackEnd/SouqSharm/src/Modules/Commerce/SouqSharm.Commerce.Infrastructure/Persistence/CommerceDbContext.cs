@@ -117,7 +117,6 @@ internal sealed class OrderRequestConfiguration : IEntityTypeConfiguration<Order
         builder.MapMoney(o => o.Subtotal);
         builder.MapMoney(o => o.Discount);
         builder.MapMoney(o => o.Total);
-        builder.MapMoney(o => o.EstimateTotal);
         builder.Ignore(o => o.IsOpen);
 
         builder.HasIndex(o => new { o.Status, o.CreatedAtUtc });

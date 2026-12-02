@@ -8,7 +8,6 @@ public static class CommerceErrors
     public static readonly Error NotPhysical = new(CommerceErrorCodes.Cart.NotPhysical);
     public static readonly Error LineNotFound = new(CommerceErrorCodes.Cart.LineNotFound);
     public static readonly Error EmptyCart = new(CommerceErrorCodes.Checkout.EmptyCart);
-    public static readonly Error CurrencyUnsupported = new(CommerceErrorCodes.Checkout.CurrencyUnsupported);
     public static readonly Error NotCustomer = new(CommerceErrorCodes.Customer.NotCustomer);
     public static readonly Error CustomerInactive = new(CommerceErrorCodes.Customer.Inactive);
     public static readonly Error OrderNotFound = new(CommerceErrorCodes.Order.NotFound);

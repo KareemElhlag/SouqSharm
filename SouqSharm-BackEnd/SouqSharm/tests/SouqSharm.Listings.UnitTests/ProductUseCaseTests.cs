@@ -1,4 +1,5 @@
 using SouqSharm.Listings.Application.Catalog;
+using SouqSharm.Listings.Application.Offers;
 using SouqSharm.Listings.Application.Products;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Listings.Domain.Errors;
@@ -116,7 +117,7 @@ public sealed class ProductUseCaseTests
         var hidden = Data.Pending();
         _products.Add(visible);
         _products.Add(hidden);
-        var catalog = new ListingCatalog(_products, _stores, new NoOffersPricing(), new FakeClock());
+        var catalog = new ListingCatalog(_products, _stores, new OfferPricing(new FakeOffers()), new FakeClock());
 
         var quotes = await catalog.QuoteAsync(
             [
