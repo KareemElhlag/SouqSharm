@@ -1,0 +1,79 @@
+using SouqSharm.SharedKernel.Errors;
+using SouqSharm.Stores.Application.Stores;
+using SouqSharm.Stores.Contracts;
+using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Domain.Stores;
+
+namespace SouqSharm.Stores.Application.UnitTests;
+
+public sealed class StoreUseCaseTests
+{
+    private readonly FakeStores _stores = new();
+    private readonly FakeCategories _categories = new();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+
+    [Fact]
+    public async Task CreateStore_UsesTheSequence_AndTheCategoryDefaults()
+    {
+        var category = Data.Restaurants();
+        _categories.Add(category);
+        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock());
+
+        var result = await handler.HandleAsync(new CreateStoreCommand(category.Id.Value, "EGP", "ar", "مطعم البحر", null, Data.Staff), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("SS-100001", result.Value.StoreNumber);
+        var store = Assert.Single(_stores.Items);
+        Assert.Equal(StoreStatus.Draft, store.Status);
+        Assert.Equal(category.DefaultCapabilities, store.Capabilities);
+        Assert.NotNull(store.PendingProfileEdit);
+    }
+
+    [Theory]
+    [InlineData("XYZ", "ar", SharedKernelErrorCodes.Currency.NotSupported)]
+    [InlineData("EGP", "fr", StoresErrorCodes.Profile.LanguageUnsupported)]
+    public async Task CreateStore_RefusesBadCurrencyOrLanguage(string currency, string language, string code)
+    {
+        var category = Data.Restaurants();
+        _categories.Add(category);
+        var handler = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock());
+
+        var result = await handler.HandleAsync(new CreateStoreCommand(category.Id.Value, currency, language, "x", null, Data.Staff), CancellationToken.None);
+
+        Assert.Equal(code, result.Error.Code);
+        Assert.Empty(_stores.Items);
+    }
+
+    [Fact]
+    public async Task ApproveProfile_TakesTranslationsByIsoCode()
+    {
+        var store = Data.Draft();
+        _stores.Add(store);
+        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock());
+        var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
+
+        var missing = await handler.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string> { ["ar"] = "مطعم" }, null, Data.Staff), CancellationToken.None);
+        var approved = await handler.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, names, null, Data.Staff), CancellationToken.None);
+
+        Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, missing.Error.Code);
+        Assert.True(approved.IsSuccess);
+        Assert.Equal("Restaurant", store.Profile!.Name.Get(SouqSharm.SharedKernel.Primitives.LanguageCode.English));
+    }
+
+    [Fact]
+    public async Task StoreDirectory_TellsWhetherTheStoreCanSellProducts()
+    {
+        var owner = Guid.CreateVersion7();
+        var active = Data.Active(owner);
+        var draft = Data.Draft(number: 100_777);
+        _stores.Add(active);
+        _stores.Add(draft);
+        var directory = new StoreDirectory(_stores);
+
+        var byOwner = await directory.GetByOwnerAsync(owner, TestContext.Current.CancellationToken);
+        var many = await directory.GetManyAsync([active.Id.Value, draft.Id.Value], TestContext.Current.CancellationToken);
+
+        Assert.Equal((StoreState.Active, true, "EGP"), (byOwner!.State, byOwner.CanSellProducts, byOwner.CurrencyCode));
+        Assert.Contains(many, s => s.StoreId == draft.Id.Value && !s.CanSellProducts && s.Name is null);
+    }
+}

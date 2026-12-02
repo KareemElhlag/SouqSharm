@@ -1,0 +1,168 @@
+using SouqSharm.Identity.Contracts;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
+using SouqSharm.Stores.Application.Abstractions;
+using SouqSharm.Stores.Domain.Categories;
+using SouqSharm.Stores.Domain.Stores;
+
+namespace SouqSharm.Stores.Application.UnitTests;
+
+internal sealed class FakeClock : IClock
+{
+    public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+}
+
+internal sealed class FakeStores : IStoreRepository
+{
+    public List<Store> Items { get; } = [];
+
+    public Task<Store?> GetByIdAsync(StoreId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.FirstOrDefault(s => s.Id == id));
+
+    public void Add(Store aggregate) => Items.Add(aggregate);
+
+    public void Remove(Store aggregate) => Items.Remove(aggregate);
+
+    public Task<Store?> GetByOwnerAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.FirstOrDefault(s => s.Owner?.UserId == userId));
+
+    public Task<bool> IsOwnerAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.Any(s => s.Owner?.UserId == userId));
+
+    public Task<IReadOnlyList<Store>> ListByIdsAsync(IReadOnlyCollection<StoreId> ids, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Store>>(Items.Where(s => ids.Contains(s.Id)).ToList());
+}
+
+internal sealed class FakeCategories : IStoreCategoryRepository
+{
+    public List<StoreCategory> Items { get; } = [];
+
+    public Task<StoreCategory?> GetByIdAsync(StoreCategoryId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.FirstOrDefault(c => c.Id == id));
+
+    public void Add(StoreCategory aggregate) => Items.Add(aggregate);
+
+    public void Remove(StoreCategory aggregate) => Items.Remove(aggregate);
+}
+
+internal sealed class FakeSequence : IStoreNumberSequence
+{
+    private long _next = 100_000;
+
+    public Task<long> NextAsync(CancellationToken cancellationToken = default) => Task.FromResult(++_next);
+}
+
+/// <summary>Runs the operation directly. <see cref="FailCommit"/> simulates a commit that loses a conflict.</summary>
+internal sealed class FakeUnitOfWork : IStoresUnitOfWork
+{
+    public int Saves { get; private set; }
+
+    public bool FailCommit { get; set; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        Saves++;
+        return Task.FromResult(1);
+    }
+
+    public async Task<TResult> ExecuteInTransactionAsync<TResult>(
+        Func<CancellationToken, Task<TResult>> operation,
+        TransactionOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+        var result = await operation(cancellationToken).ConfigureAwait(false);
+        if (FailCommit && result is Result { IsSuccess: true } && Result.Failure(new Error("GEN.Conflict")) is TResult failed)
+        {
+            return failed;
+        }
+
+        return result;
+    }
+
+    public void EnqueuePostCommitAction(Func<CancellationToken, Task> action)
+    {
+    }
+
+    public Task LockForUpdateAsync<TEntity>(TEntity entity, TimeSpan? timeout = null, CancellationToken cancellationToken = default)
+        where TEntity : class => Task.CompletedTask;
+
+    public Task AcquireAdvisoryLockAsync(string key, TimeSpan? timeout = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    public Task ReloadAsync<TEntity>(TEntity entity, CancellationToken cancellationToken = default)
+        where TEntity : class => Task.CompletedTask;
+}
+
+internal sealed class FakeAccounts : IAccountDirectory, IAccountSuspension
+{
+    public Dictionary<Guid, AccountInfo> Items { get; } = [];
+
+    public List<string> Calls { get; } = [];
+
+    public Error? SuspendFails { get; set; }
+
+    public Task<AccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.GetValueOrDefault(userId));
+
+    public Task<Result> SuspendAsync(Guid userId, string reason, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"suspend:{userId}");
+        if (SuspendFails is not null)
+        {
+            return Task.FromResult(Result.Failure(SuspendFails));
+        }
+
+        Items[userId] = Items[userId] with { State = AccountState.Suspended };
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task<Result> ReactivateAsync(Guid userId, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"reactivate:{userId}");
+        Items[userId] = Items[userId] with { State = AccountState.Active };
+        return Task.FromResult(Result.Success());
+    }
+
+    public Guid AddMerchant(bool verified = true, AccountState state = AccountState.Active, AccountKind kind = AccountKind.Merchant)
+    {
+        var id = Guid.CreateVersion7();
+        Items[id] = new AccountInfo(id, kind, state, verified, "Mona Hassan", "en");
+        return id;
+    }
+}
+
+internal static class Data
+{
+    public static readonly Guid Staff = Guid.Parse("0197b000-0000-7000-8000-0000000000aa");
+    public static readonly DateTimeOffset Now = new(2026, 12, 2, 12, 0, 0, TimeSpan.Zero);
+
+    public static StoreCategory Restaurants() =>
+        StoreCategory.Create("restaurant", LocalizedText.Create(LanguageCode.Arabic, "مطاعم").Value, false, StoreCapabilities.Products | StoreCapabilities.Restaurants).Value;
+
+    public static Store Draft(StoreCategory? category = null, long number = 100_500) =>
+        Store.Create(
+            StoreNumber.From(number).Value,
+            category ?? Restaurants(),
+            Currency.EGP,
+            StoreProfile.Create(LanguageCode.Arabic, LocalizedText.Create(LanguageCode.Arabic, "مطعم").Value, null).Value,
+            Staff,
+            Now).Value;
+
+    /// <summary>Active store owned by <paramref name="ownerId"/>.</summary>
+    public static Store Active(Guid ownerId)
+    {
+        var store = Draft();
+        var all = LocalizedText.Create(new Dictionary<LanguageCode, string>
+        {
+            [LanguageCode.Arabic] = "مطعم",
+            [LanguageCode.English] = "Restaurant",
+            [LanguageCode.Russian] = "Ресторан",
+        }).Value;
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, StoreProfile.Create(LanguageCode.Arabic, all, null).Value, Staff, Now);
+        store.LinkOwner(ownerId, Staff, Now);
+        store.Activate(Staff, Now);
+        store.ClearDomainEvents();
+        return store;
+    }
+}

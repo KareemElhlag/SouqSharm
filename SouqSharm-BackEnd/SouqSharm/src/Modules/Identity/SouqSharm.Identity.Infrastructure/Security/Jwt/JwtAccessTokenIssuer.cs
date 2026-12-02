@@ -2,6 +2,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Application.Auth.Common;
+using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Staff;
 using SouqSharm.Identity.Domain.Stores;
@@ -40,6 +41,7 @@ internal sealed class JwtAccessTokenIssuer(JwtKeyRing keys, AuthSettings setting
             {
                 Store => SouqClaimTypes.AccountTypeStore,
                 StaffMember => SouqClaimTypes.AccountTypeStaff,
+                Merchant => SouqClaimTypes.AccountTypeMerchant,
                 _ => SouqClaimTypes.AccountTypeIndividual,
             },
             [SouqClaimTypes.Verified] = user.IsVerified,

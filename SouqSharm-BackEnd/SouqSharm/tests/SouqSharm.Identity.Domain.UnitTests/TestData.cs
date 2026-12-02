@@ -1,5 +1,6 @@
 using SouqSharm.Identity.Domain.Individuals;
 using SouqSharm.Identity.Domain.JobSeekers;
+using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.ValueObjects;
 using SouqSharm.SharedKernel.Primitives;
@@ -9,6 +10,7 @@ namespace SouqSharm.Identity.Domain.UnitTests;
 internal static class TestData
 {
     public static readonly DateTimeOffset Now = new(2026, 11, 29, 10, 0, 0, TimeSpan.Zero);
+    public static readonly Guid Staff = Guid.Parse("0197b000-0000-7000-8000-0000000000aa");
 
     public static ActivityCode Activity(string code) => ActivityCode.Create(code).Value;
 
@@ -19,6 +21,15 @@ internal static class TestData
             "hash",
             PersonName.Create("Ahmed", "Ali").Value,
             LanguageCode.Arabic,
+            Now);
+
+    public static Merchant NewMerchant() =>
+        Merchant.Register(
+            Email.Create("merchant@example.com").Value,
+            PhoneNumber.Create("+201005551234").Value,
+            "hash",
+            PersonName.Create("Mona", "Hassan").Value,
+            LanguageCode.English,
             Now);
 
     public static Store NewStore(string firstActivity = "retail") =>

@@ -17,6 +17,14 @@ public static class StoreErrors
     public static readonly Error OwnerAlreadyLinked = new(StoresErrorCodes.Owner.AlreadyLinked);
     public static readonly Error OwnerNotLinked = new(StoresErrorCodes.Owner.NotLinked);
     public static readonly Error OwnerRequiredWhileActive = new(StoresErrorCodes.Owner.RequiredWhileActive);
+    public static readonly Error StoreNotFound = new(StoresErrorCodes.Store.NotFound);
+    public static readonly Error CategoryNotFound = new(StoresErrorCodes.Category.NotFound);
+    public static readonly Error AccountNotFound = new(StoresErrorCodes.Owner.AccountNotFound);
+    public static readonly Error NotMerchant = new(StoresErrorCodes.Owner.NotMerchant);
+    public static readonly Error AccountInactive = new(StoresErrorCodes.Owner.AccountInactive);
+    public static readonly Error AccountNotVerified = new(StoresErrorCodes.Owner.AccountNotVerified);
+    public static readonly Error MerchantHasStore = new(StoresErrorCodes.Owner.MerchantHasStore);
+    public static readonly Error LanguageUnsupported = new(StoresErrorCodes.Profile.LanguageUnsupported);
     public static readonly Error SourceLanguageMissing = new(StoresErrorCodes.Profile.SourceLanguageMissing);
     public static readonly Error EditPending = new(StoresErrorCodes.Profile.EditPending);
     public static readonly Error NoPendingEdit = new(StoresErrorCodes.Profile.NoPendingEdit);

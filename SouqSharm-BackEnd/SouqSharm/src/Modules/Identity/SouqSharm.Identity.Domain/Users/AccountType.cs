@@ -11,4 +11,10 @@ public enum AccountType
 
     /// <summary>Internal team: works on /api/admin with the permissions it was given.</summary>
     Staff = 3,
+
+    /// <summary>
+    /// Runs one store in the Stores module. Signs up alone; the team links the account to its store afterwards
+    /// (one merchant, one store). Replaces <see cref="Store"/> once the legacy Identity store is removed.
+    /// </summary>
+    Merchant = 4,
 }

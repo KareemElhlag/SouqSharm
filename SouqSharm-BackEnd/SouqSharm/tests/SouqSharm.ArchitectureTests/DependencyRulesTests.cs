@@ -29,6 +29,9 @@ public sealed class DependencyRulesTests
     private static readonly Assembly IdentityInfrastructure = typeof(AccountsDbContext).Assembly;
     private static readonly Assembly IdentityApi = typeof(IdentityModule).Assembly;
     private static readonly Assembly StoresDomain = typeof(SouqSharm.Stores.Domain.Stores.StoreId).Assembly;
+    private static readonly Assembly IdentityContracts = typeof(SouqSharm.Identity.Contracts.IAccountDirectory).Assembly;
+    private static readonly Assembly StoresContracts = typeof(SouqSharm.Stores.Contracts.IStoreDirectory).Assembly;
+    private static readonly Assembly StoresApplication = typeof(SouqSharm.Stores.Application.Abstractions.IStoresUnitOfWork).Assembly;
     private static readonly Assembly Notifications = typeof(SouqSharm.SharedServices.Notifications.NotificationsServiceCollectionExtensions).Assembly;
     private static readonly Assembly CenterDomain = typeof(OutboxMessage).Assembly;
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
@@ -141,6 +144,32 @@ public sealed class DependencyRulesTests
         { CenterInfrastructure.GetName().Name!, "SouqSharm.Identity" },
         { CenterApi.GetName().Name!, Npgsql },
         { CenterApi.GetName().Name!, "SouqSharm.Identity" },
+
+        // Module Contracts (Identity): what other modules may ask — SharedKernel only.
+        { IdentityContracts.GetName().Name!, EfCore },
+        { IdentityContracts.GetName().Name!, AspNetCore },
+        { IdentityContracts.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { IdentityContracts.GetName().Name!, "SouqSharm.Identity.Application" },
+        { IdentityContracts.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { IdentityContracts.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+
+        // Module Contracts (Stores): SharedKernel only.
+        { StoresContracts.GetName().Name!, EfCore },
+        { StoresContracts.GetName().Name!, AspNetCore },
+        { StoresContracts.GetName().Name!, "SouqSharm.Stores.Domain" },
+        { StoresContracts.GetName().Name!, "SouqSharm.Stores.Application" },
+        { StoresContracts.GetName().Name!, "SouqSharm.Identity" },
+        { StoresContracts.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+
+        // Module Application (Stores): use cases + ports; other modules only through their Contracts.
+        { StoresApplication.GetName().Name!, EfCore },
+        { StoresApplication.GetName().Name!, Npgsql },
+        { StoresApplication.GetName().Name!, AspNetCore },
+        { StoresApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { StoresApplication.GetName().Name!, "SouqSharm.Api" },
+        { StoresApplication.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { StoresApplication.GetName().Name!, "SouqSharm.Identity.Application" },
+        { StoresApplication.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
     };
 
     [Theory]
@@ -180,7 +209,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

@@ -1,4 +1,5 @@
 using SouqSharm.Identity.Domain.Individuals;
+using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Staff;
 using SouqSharm.Identity.Domain.Stores;
@@ -57,6 +58,13 @@ public sealed record AccountSummary(
                 null,
                 staff.IsVerified,
                 staff.PreferredLanguage.ToIsoCode()),
+            Merchant merchant => new(
+                merchant.Id.Value,
+                SouqClaimTypes.AccountTypeMerchant,
+                merchant.DisplayName,
+                null,
+                merchant.IsVerified,
+                merchant.PreferredLanguage.ToIsoCode()),
             _ => throw new InvalidOperationException($"Unknown account type {user.GetType().Name}."),
         };
     }

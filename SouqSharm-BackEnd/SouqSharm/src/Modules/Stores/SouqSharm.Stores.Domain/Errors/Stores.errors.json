@@ -1,6 +1,6 @@
 {
   "module": "Stores",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "prefixes": [
     "STR"
   ],
@@ -220,6 +220,78 @@
         "en": "The store currency cannot change while it has listings.",
         "ar": "لا يمكن تغيير عملة المتجر طالما لديه منتجات.",
         "ru": "Валюту магазина нельзя изменить, пока есть товары."
+      }
+    },
+    "STR.Store.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The store was not found.",
+        "ar": "المتجر غير موجود.",
+        "ru": "Магазин не найден."
+      }
+    },
+    "STR.Category.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The store category was not found.",
+        "ar": "فئة المتجر غير موجودة.",
+        "ru": "Категория магазина не найдена."
+      }
+    },
+    "STR.Owner.AccountNotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The account to link was not found.",
+        "ar": "الحساب المطلوب ربطه غير موجود.",
+        "ru": "Аккаунт для привязки не найден."
+      }
+    },
+    "STR.Owner.NotMerchant": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "Only a merchant account can own a store.",
+        "ar": "حساب التاجر فقط هو اللي يقدر يملك متجر.",
+        "ru": "Владельцем магазина может быть только аккаунт продавца."
+      }
+    },
+    "STR.Owner.AccountInactive": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The account is suspended or closed and cannot be linked.",
+        "ar": "الحساب موقوف أو مقفول ومينفعش يتربط.",
+        "ru": "Аккаунт приостановлен или закрыт и не может быть привязан."
+      }
+    },
+    "STR.Owner.AccountNotVerified": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The merchant must confirm the email before the account is linked.",
+        "ar": "لازم التاجر يأكد الإيميل قبل ربط الحساب.",
+        "ru": "Продавец должен подтвердить email до привязки аккаунта."
+      }
+    },
+    "STR.Owner.MerchantHasStore": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This merchant already owns a store.",
+        "ar": "التاجر ده عنده متجر بالفعل.",
+        "ru": "У этого продавца уже есть магазин."
+      }
+    },
+    "STR.Profile.LanguageUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This language is not supported.",
+        "ar": "اللغة دي مش مدعومة.",
+        "ru": "Этот язык не поддерживается."
       }
     }
   }

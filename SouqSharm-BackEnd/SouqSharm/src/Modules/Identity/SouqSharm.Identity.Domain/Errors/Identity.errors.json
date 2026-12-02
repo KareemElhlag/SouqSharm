@@ -1,6 +1,6 @@
 {
   "module": "Identity",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "prefixes": [
     "ID"
   ],
@@ -595,6 +595,27 @@
         "en": "Unknown permission: {permission}.",
         "ar": "صلاحية غير معروفة: {permission}.",
         "ru": "Неизвестное разрешение: {permission}."
+      }
+    },
+    "ID.User.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A reason is required (up to {max} characters).",
+        "ar": "يجب كتابة السبب (حتى {max} حرف).",
+        "ru": "Укажите причину (до {max} символов)."
+      }
+    },
+    "ID.User.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The account was not found.",
+        "ar": "الحساب غير موجود.",
+        "ru": "Аккаунт не найден."
       }
     }
   }

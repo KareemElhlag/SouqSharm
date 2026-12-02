@@ -8,13 +8,14 @@ namespace SouqSharm.Identity.Domain.Users;
 
 /// <summary>
 /// The login part shared by every account type (table identity.users).
-/// <see cref="Individuals.Individual"/> and <see cref="Stores.Store"/> inherit from it (EF Core TPT).
+/// <see cref="Individuals.Individual"/>, <see cref="Merchants.Merchant"/>, <see cref="Staff.StaffMember"/> and the legacy <see cref="Stores.Store"/> inherit from it (EF Core TPT).
 /// Password hashing happens outside the domain; the domain only stores the hash.
 /// </summary>
 [Audited]
 public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
 {
     public const int MaxFailedLoginAttempts = 5;
+    public const int MaxSuspensionReasonLength = 1000;
     public static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
 
     protected User(
@@ -71,6 +72,14 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
     public Guid SecurityStamp { get; private set; }
 
     public DateTimeOffset? LastLoginAtUtc { get; private set; }
+
+    /// <summary>Why the account is suspended (null when not suspended).</summary>
+    public string? SuspensionReason { get; private set; }
+
+    /// <summary>The team member who suspended the account.</summary>
+    public Guid? SuspendedBy { get; private set; }
+
+    public DateTimeOffset? SuspendedAtUtc { get; private set; }
 
     /// <summary>Version of the terms & privacy policy the user accepted (e.g. "2026-11"), with the time of acceptance.</summary>
     public string? AcceptedTermsVersion { get; private set; }
@@ -182,19 +191,33 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
 
     public void ChangePreferredLanguage(LanguageCode language) => PreferredLanguage = language;
 
-    public Result Suspend(DateTimeOffset now)
+    /// <summary>
+    /// Stops the account: sign-in and refresh are refused, and the new security stamp ends every session.
+    /// The reason and the team member who did it are kept until the account is reactivated.
+    /// </summary>
+    public Result Suspend(string? reason, Guid actorId, DateTimeOffset now)
     {
         if (Status != UserStatus.Active)
         {
             return UserErrors.InvalidTransition(Status, UserStatus.Suspended);
         }
 
+        var text = reason?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > MaxSuspensionReasonLength)
+        {
+            return UserErrors.ReasonRequired(MaxSuspensionReasonLength);
+        }
+
         Status = UserStatus.Suspended;
-        Raise(new UserSuspended(Id, now));
+        SuspensionReason = text;
+        SuspendedBy = actorId;
+        SuspendedAtUtc = now;
+        SecurityStamp = Guid.NewGuid();
+        Raise(new UserSuspended(Id, text, actorId, now));
         return Result.Success();
     }
 
-    public Result Reactivate(DateTimeOffset now)
+    public Result Reactivate(Guid actorId, DateTimeOffset now)
     {
         if (Status != UserStatus.Suspended)
         {
@@ -202,7 +225,10 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
         }
 
         Status = UserStatus.Active;
-        Raise(new UserReactivated(Id, now));
+        SuspensionReason = null;
+        SuspendedBy = null;
+        SuspendedAtUtc = null;
+        Raise(new UserReactivated(Id, actorId, now));
         return Result.Success();
     }
 

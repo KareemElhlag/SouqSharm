@@ -4,13 +4,16 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.Identity.Api.Security;
+using SouqSharm.Identity.Application.Accounts;
 using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Application.Auth.Login;
 using SouqSharm.Identity.Application.Passwords;
-using SouqSharm.Identity.Application.Verification;
 using SouqSharm.Identity.Application.Registration.Common;
 using SouqSharm.Identity.Application.Registration.RegisterIndividual;
+using SouqSharm.Identity.Application.Registration.RegisterMerchant;
 using SouqSharm.Identity.Application.Registration.RegisterStore;
+using SouqSharm.Identity.Application.Verification;
+using SouqSharm.Identity.Contracts;
 using SouqSharm.Identity.Infrastructure;
 using SouqSharm.Identity.Infrastructure.Maintenance;
 using SouqSharm.Identity.Infrastructure.Security.Jwt;
@@ -58,6 +61,9 @@ public sealed class IdentityModule : IModule
         services.AddScoped<SessionIssuer>();
 
         services.AddScoped<IValidator<RegisterIndividualCommand>, RegisterIndividualValidator>();
+        services.AddScoped<IValidator<RegisterMerchantCommand>, RegisterMerchantValidator>();
+        services.AddScoped<IAccountDirectory, AccountDirectory>();
+        services.AddScoped<IAccountSuspension, AccountSuspension>();
         services.AddScoped<IValidator<RegisterStoreCommand>, RegisterStoreValidator>();
         services.AddScoped<IValidator<LoginCommand>, LoginValidator>();
         services.AddScoped<IValidator<ForgotPasswordCommand>, ForgotPasswordValidator>();
