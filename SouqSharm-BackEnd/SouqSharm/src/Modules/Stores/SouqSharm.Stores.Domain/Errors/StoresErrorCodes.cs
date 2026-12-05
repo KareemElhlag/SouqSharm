@@ -1,0 +1,71 @@
+namespace SouqSharm.Stores.Domain.Errors;
+
+/// <summary>The only place in code where Stores error keys are written (catalog: Stores.errors.json).</summary>
+public static class StoresErrorCodes
+{
+    public static class StoreNumber
+    {
+        public const string Invalid = "STR.StoreNumber.Invalid";
+    }
+
+    public static class Category
+    {
+        public const string SlugInvalid = "STR.Category.SlugInvalid";
+    }
+
+    public static class Capabilities
+    {
+        public const string Invalid = "STR.Capabilities.Invalid";
+    }
+
+    public static class Status
+    {
+        public const string InvalidTransition = "STR.Status.InvalidTransition";
+        public const string ReasonRequired = "STR.Status.ReasonRequired";
+    }
+
+    public static class Store
+    {
+        public const string Closed = "STR.Store.Closed";
+    }
+
+    public static class Activation
+    {
+        public const string ProfileNotApproved = "STR.Activation.ProfileNotApproved";
+        public const string OwnerMissing = "STR.Activation.OwnerMissing";
+    }
+
+    public static class Owner
+    {
+        public const string AlreadyLinked = "STR.Owner.AlreadyLinked";
+        public const string NotLinked = "STR.Owner.NotLinked";
+        public const string RequiredWhileActive = "STR.Owner.RequiredWhileActive";
+    }
+
+    public static class Profile
+    {
+        public const string NameInvalid = "STR.Profile.NameInvalid";
+        public const string DescriptionTooLong = "STR.Profile.DescriptionTooLong";
+        public const string SourceLanguageMissing = "STR.Profile.SourceLanguageMissing";
+        public const string TranslationMissing = "STR.Profile.TranslationMissing";
+        public const string EditPending = "STR.Profile.EditPending";
+        public const string NoPendingEdit = "STR.Profile.NoPendingEdit";
+        public const string StaleRevision = "STR.Profile.StaleRevision";
+    }
+
+    public static class Contact
+    {
+        public const string NotAllowed = "STR.Contact.NotAllowed";
+        public const string Invalid = "STR.Contact.Invalid";
+    }
+
+    public static class Location
+    {
+        public const string Invalid = "STR.Location.Invalid";
+    }
+
+    public static class Currency
+    {
+        public const string LockedByListings = "STR.Currency.LockedByListings";
+    }
+}

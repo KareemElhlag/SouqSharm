@@ -1,0 +1,130 @@
+{
+  "id": "20261202-1546-stores-module-domain-layer-only-entities",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-12-02 15:46:06",
+  "text": "Stores module, Domain layer only (entities, value objects, enums, rules, events), feature/stores-domain from develop, small steps each built and tested — يلا كمل كل حاجه وخلصها",
+  "class": "FEATURE",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Stores/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.Stores.Domain.UnitTests/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Domain/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel/Errors/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.SharedKernel.UnitTests/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.ArchitectureTests/**",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    ".env"
+  ],
+  "layers": [
+    "domain",
+    "tests",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "bff36cdd5c35d918",
+    "full": false
+  },
+  "plan": "plan.md (2790 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "25ae037359f451c1",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Visual Studio on Karim's machine, feature/stores-domain 83c74ce (code unchanged, docs only after): Rebuild 23/23, 0 errors 0 warnings; Run All Tests 485/485 passed"
+    },
+    "at": "2026-12-02 16:17:21",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "يلا كمل كل حاجه وخلصها (approves the Stores-domain plan and the 4 suggested answers)",
+      "at": "2026-12-02 15:46:40"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": "untracked local .env (Docker dev values from feature/docker-dev-env, ignored there; never staged or committed here)",
+      "files": [
+        ".env"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "SharedKernel Domain/Errors (Approval value object, approved in plan answer 1) and SouqSharm.slnx (new projects)",
+      "files": [
+        ".env",
+        "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-02 15:46:06"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-02 15:46:06"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-02 15:46:06"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-02 15:46:27"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-02 15:46:40"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-02 15:46:46"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-02 16:15:47"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-02 16:16:11"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-02 16:17:31"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-02 16:17:59"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-02 16:18:15"
+    }
+  ],
+  "trigger": "Stores domain per the approved plan (decisions 1-8)",
+  "start_fingerprint": "bff36cdd5c35d918",
+  "start_head": "e1c90ca5f11834680c20837aee414c54ef311531",
+  "review": "review.md complete",
+  "security": "domain only: actor and reason recorded on every status change, owner kept while active, no identity coupling (Guid ids), inputs length-limited",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Stores.Domain project: Store aggregate (status machine + log, owner, profile approval, settings, CanPublish), StoreCategory, StoreNumber, errors catalog; Approval in SharedKernel; 84 tests + 9 architecture rules; docs 15-stores-domain.md + build-log",
+    "improved": "Reusable Approval value object for every later team approval; owner can be transferred without leaving an active store ownerless",
+    "remaining": "Stores persistence, handlers and admin endpoints; user suspension with reason (S3); listings/variants/extras/stock; toolchain attested from Visual Studio, CI runs after push"
+  }
+}

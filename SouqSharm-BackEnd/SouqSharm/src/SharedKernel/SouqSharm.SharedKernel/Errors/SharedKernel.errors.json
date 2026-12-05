@@ -1,6 +1,6 @@
 {
   "module": "SharedKernel",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "prefixes": [
     "GEN",
     "SK",
@@ -324,6 +324,30 @@
         "en": "The text contains hidden or control characters that are not allowed.",
         "ar": "النص يحتوي على رموز مخفية أو رموز تحكم غير مسموح بها.",
         "ru": "Текст содержит скрытые или управляющие символы, которые не допускаются."
+      }
+    },
+    "SK.Approval.NotPending": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "state"
+      ],
+      "messages": {
+        "en": "This item was already reviewed ({state}).",
+        "ar": "تمت مراجعة هذا العنصر بالفعل ({state}).",
+        "ru": "Этот элемент уже рассмотрен ({state})."
+      }
+    },
+    "SK.Approval.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A rejection needs a reason of at most {max} characters.",
+        "ar": "الرفض يحتاج سبباً لا يزيد عن {max} حرفاً.",
+        "ru": "Для отклонения нужна причина длиной не более {max} символов."
       }
     }
   }
