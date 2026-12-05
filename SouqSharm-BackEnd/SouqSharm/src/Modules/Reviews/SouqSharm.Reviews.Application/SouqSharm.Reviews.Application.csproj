@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Reviews use cases: write/edit/withdraw a review, team removal, rating summaries, lists.
+    Rule: Reviews.Domain, the Contracts of Identity/Stores/Listings and SharedKernel only — no EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Reviews.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.Reviews.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Reviews.Domain\SouqSharm.Reviews.Domain.csproj" />
+    <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
+    <ProjectReference Include="..\..\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

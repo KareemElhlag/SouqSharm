@@ -1,0 +1,256 @@
+using System.Reflection;
+using SouqSharm.Commerce.Application.Carts;
+using SouqSharm.Commerce.Application.Checkout;
+using SouqSharm.Commerce.Application.Orders;
+using SouqSharm.Commerce.Domain.Carts;
+using SouqSharm.Commerce.Domain.Errors;
+using SouqSharm.Commerce.Domain.Orders;
+using SouqSharm.Identity.Contracts;
+using SouqSharm.Listings.Contracts;
+using SouqSharm.SharedKernel.Errors;
+using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
+
+namespace SouqSharm.Commerce.UnitTests;
+
+public sealed class CartTests
+{
+    private static Money Egp(decimal amount) => Money.Create(amount, Currency.EGP).Value;
+
+    [Fact]
+    public void SameItem_AddsUp_DifferentExtras_MakeANewLine()
+    {
+        var cart = Cart.Open(Guid.NewGuid());
+        var product = Guid.NewGuid();
+        var extra = Guid.NewGuid();
+
+        var first = cart.Add(product, null, [], Guid.NewGuid(), Egp(10), 1, World.Start).Value;
+        var same = cart.Add(product, null, [], Guid.NewGuid(), Egp(10), 2, World.Start).Value;
+        var withExtra = cart.Add(product, null, [extra], Guid.NewGuid(), Egp(12), 1, World.Start).Value;
+
+        Assert.Equal(first, same);
+        Assert.NotEqual(first, withExtra);
+        Assert.Equal(3, cart.QuantityOf(product, null, []));
+    }
+
+    [Fact]
+    public void Quantity_IsLimited()
+    {
+        var cart = Cart.Open(Guid.NewGuid());
+
+        Assert.Equal(CommerceErrorCodes.Cart.QuantityInvalid, cart.Add(Guid.NewGuid(), null, [], Guid.NewGuid(), Egp(1), 0, World.Start).Error.Code);
+        Assert.Equal(CommerceErrorCodes.Cart.QuantityInvalid, cart.Add(Guid.NewGuid(), null, [], Guid.NewGuid(), Egp(1), Cart.MaxQuantity + 1, World.Start).Error.Code);
+        Assert.Equal(CommerceErrorCodes.Cart.LineNotFound, cart.Remove(Guid.NewGuid()).Error.Code);
+    }
+
+    [Fact]
+    public async Task AddToCart_RefusesWhatCannotBeBought()
+    {
+        var world = new World();
+        var customer = world.Customer();
+        var store = world.Store();
+        var product = world.Product(store, 50, stock: 2);
+
+        var ok = await world.AddToCart().HandleAsync(new AddToCartCommand(customer, product, null, null, 2), CancellationToken.None);
+        var tooMany = await world.AddToCart().HandleAsync(new AddToCartCommand(customer, product, null, null, 1), CancellationToken.None);
+        var merchant = await world.AddToCart().HandleAsync(new AddToCartCommand(world.Customer(AccountKind.Merchant), product, null, null, 1), CancellationToken.None);
+
+        Assert.True(ok.IsSuccess);
+        Assert.Equal(CommerceErrorCodes.Cart.NotAvailable, tooMany.Error.Code);
+        Assert.Equal(CommerceErrorCodes.Customer.NotCustomer, merchant.Error.Code);
+    }
+}
+
+public sealed class OrderRequestTests
+{
+    private static OrderRequest Order()
+    {
+        var egp = Currency.EGP;
+        var line = OrderLine.Create(Guid.NewGuid(), null, LocalizedText.Create(LanguageCode.Arabic, "x").Value, null,
+            Money.Create(100, egp).Value, Money.Create(10, egp).Value,
+            [new OrderLineExtra(Guid.NewGuid(), LocalizedText.Create(LanguageCode.Arabic, "هدية").Value, Money.Create(5, egp).Value)], 2, World.Start);
+        return OrderRequest.Place("SO-1", Guid.NewGuid(), "k", Guid.NewGuid(), "Ahmed", "ar", Guid.NewGuid(), "SS-1", null, egp, [line], World.Start).Value;
+    }
+
+    [Fact]
+    public void Totals_AreCopied_WithDiscountAndExtras()
+    {
+        var order = Order();
+
+        Assert.Equal((210m, 20m, 190m), (order.Subtotal.Amount, order.Discount.Amount, order.Total.Amount));
+        Assert.Equal(OrderStatus.Requested, order.Status);
+        Assert.Single(order.StatusLog);
+    }
+
+    [Fact]
+    public void Statuses_OnlyMoveForward_StepsMayBeSkipped()
+    {
+        var order = Order();
+        var staff = Guid.NewGuid();
+
+        Assert.True(order.MoveTo(OrderStatus.Paid, "paid by transfer", staff, World.Start).IsSuccess);
+        Assert.Equal(CommerceErrorCodes.Order.InvalidTransition, order.MoveTo(OrderStatus.Contacted, null, staff, World.Start).Error.Code);
+        Assert.True(order.MoveTo(OrderStatus.Shipped, null, staff, World.Start).IsSuccess);
+        Assert.Equal(CommerceErrorCodes.Order.InvalidTransition, order.Cancel("too late", staff, World.Start).Error.Code);
+        Assert.True(order.MoveTo(OrderStatus.Delivered, null, staff, World.Start).IsSuccess);
+        Assert.Equal(CommerceErrorCodes.Order.InvalidTransition, order.MoveTo(OrderStatus.Delivered, null, staff, World.Start).Error.Code);
+        Assert.Equal(4, order.StatusLog.Count);
+    }
+
+    [Fact]
+    public void Cancel_NeedsAReason_AndMarksTheStockToGiveBack()
+    {
+        var order = Order();
+
+        Assert.Equal(CommerceErrorCodes.Order.ReasonRequired, order.Cancel(" ", Guid.NewGuid(), World.Start).Error.Code);
+        Assert.True(order.Cancel("customer changed mind", Guid.NewGuid(), World.Start).IsSuccess);
+        Assert.False(order.StockReleased);
+    }
+
+    [Fact]
+    public void Estimate_IsRoundedToTheCustomerCurrency()
+    {
+        var order = Order();
+
+        order.SetEstimate(Currency.USD, 0.0203m, World.Start);
+
+        Assert.Equal(3.86m, order.EstimateTotal!.Amount);
+    }
+}
+
+public sealed class CheckoutTests
+{
+    private readonly World _world = new();
+
+    private (Guid Customer, Guid StoreA, Guid StoreB) CartWithTwoStores()
+    {
+        var customer = _world.Customer();
+        var a = _world.Store();
+        var b = _world.Store("USD");
+        var cart = Cart.Open(customer);
+        var p1 = _world.Product(a, 100);
+        var p2 = _world.Product(b, 20);
+        cart.Add(p1, null, [], a, Money.Create(100, Currency.EGP).Value, 2, World.Start);
+        cart.Add(p2, null, [], b, Money.Create(20, Currency.USD).Value, 1, World.Start);
+        _world.Carts.Add(cart);
+        return (customer, a, b);
+    }
+
+    [Fact]
+    public async Task Checkout_MakesOneRequestPerStore_TakesStock_EmptiesTheCart_AndLinksWhatsApp()
+    {
+        var (customer, a, b) = CartWithTwoStores();
+
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", "USD", null), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(2, result.Value.Orders.Count);
+        Assert.Contains(result.Value.Orders, o => o.StoreId == a && o.Total == 200m && o.Currency == "EGP" && o.Estimate == 4m);
+        Assert.Contains(result.Value.Orders, o => o.StoreId == b && o.Total == 20m && o.Currency == "USD" && o.Estimate == 20m);
+        Assert.Empty(_world.Carts[0].Lines);
+        Assert.Equal(2, _world.StockCalls.Count(c => c.StartsWith("reserve", StringComparison.Ordinal)));
+        Assert.StartsWith("https://wa.me/201000000000?text=", result.Value.WhatsAppUrl, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString("SO-100001"), result.Value.WhatsAppUrl, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SameKey_ReturnsTheSameRequests()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+
+        var first = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var again = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+
+        Assert.Equal(first.Value.CheckoutId, again.Value.CheckoutId);
+        Assert.Equal(2, _world.Orders.Count);
+    }
+
+    [Fact]
+    public async Task PriceChanged_StopsTheCheckout_AndShowsTheNewPrice()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var line = _world.Carts[0].Lines[0];
+        var product = _world.Products[line.ProductId];
+        _world.Products[line.ProductId] = (product.Store, Money.Create(120, Currency.EGP).Value, product.Stock, product.Block);
+
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+
+        Assert.Equal(CommerceErrorCodes.Checkout.CartChanged, result.Error.Code);
+        Assert.Equal(120m, _world.Carts[0].Lines[0].UnitPriceSeen.Amount);
+        Assert.Empty(_world.Orders);
+        Assert.Empty(_world.StockCalls);
+    }
+
+    [Fact]
+    public async Task StockFailsForTheSecondStore_GivesBackTheFirst()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        _world.ReserveFailsFor = new Error("LST.Stock.Insufficient");
+
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+
+        Assert.Equal("LST.Stock.Insufficient", result.Error.Code);
+        Assert.Equal(1, _world.StockCalls.Count(c => c.StartsWith("release", StringComparison.Ordinal)));
+        Assert.Empty(_world.Orders);
+        Assert.Equal(2, _world.Carts[0].Lines.Count);
+    }
+
+    [Fact]
+    public async Task RatesDown_NoEstimate_StillBuys()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        _world.RatesDown = true;
+
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", "RUB", null), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.All(result.Value.Orders, o => Assert.Null(o.Estimate));
+    }
+
+    [Fact]
+    public async Task Checkout_NeedsAKey_AndACustomer()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+
+        var noKey = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, " ", null, null), CancellationToken.None);
+        var suspended = await _world.Checkout().HandleAsync(new CheckoutCommand(_world.Customer(state: AccountState.Suspended), "k", null, null), CancellationToken.None);
+
+        Assert.Equal(CommerceErrorCodes.Checkout.KeyRequired, noKey.Error.Code);
+        Assert.Equal(CommerceErrorCodes.Customer.Inactive, suspended.Error.Code);
+    }
+
+    [Fact]
+    public async Task CancelByTheTeam_AndExpiry_GiveTheStockBack()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var change = new ChangeOrderStatusHandler(_world, _world, _world, _world);
+
+        var cancelled = await change.HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "cancelled", "no answer", Guid.NewGuid()), CancellationToken.None);
+        _world.UtcNow = World.Start.AddHours(49);
+        var expired = await new ExpireStaleOrdersHandler(_world, _world, _world, _world, _world).HandleAsync(new ExpireStaleOrdersCommand(), CancellationToken.None);
+
+        Assert.True(cancelled.IsSuccess);
+        Assert.Equal(1, expired.Value);
+        Assert.All(_world.Orders, o => Assert.Equal((OrderStatus.Cancelled, true), (o.Status, o.StockReleased)));
+        Assert.Equal(2, _world.StockCalls.Count(c => c.StartsWith("release", StringComparison.Ordinal)));
+        Assert.Null(_world.Orders.Single(o => o.StatusLog[^1].ActorId is null).StatusLog[^1].ActorId);
+    }
+
+    [Fact]
+    public void ErrorCatalog_MatchesTheCodes()
+    {
+        var catalog = ErrorCatalog.FromJson(Directory
+            .GetFiles(AppContext.BaseDirectory, "*.errors.json", SearchOption.AllDirectories)
+            .Select(path => new ErrorCatalogSource(Path.GetFileName(path), File.ReadAllText(path))));
+        var inCode = typeof(CommerceErrorCodes).GetNestedTypes()
+            .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static))
+            .Select(f => (string)f.GetRawConstantValue()!)
+            .ToHashSet(StringComparer.Ordinal);
+        var inCatalog = catalog.All.Where(d => d.Module == "Commerce").Select(d => d.Code).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Empty(inCode.Except(inCatalog));
+        Assert.Empty(inCatalog.Except(inCode));
+        _ = PurchaseBlock.NotFound;
+    }
+}

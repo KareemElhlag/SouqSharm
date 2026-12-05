@@ -23,6 +23,20 @@
     <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Domain\SouqSharm.Identity.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Infrastructure\SouqSharm.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Domain\SouqSharm.Stores.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Application\SouqSharm.Stores.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Domain\SouqSharm.Listings.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Application\SouqSharm.Listings.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Domain\SouqSharm.Reviews.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Application\SouqSharm.Reviews.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Domain\SouqSharm.Commerce.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Application\SouqSharm.Commerce.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Stores\SouqSharm.Stores.Infrastructure\SouqSharm.Stores.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Infrastructure\SouqSharm.Listings.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Infrastructure\SouqSharm.Reviews.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Infrastructure\SouqSharm.Commerce.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

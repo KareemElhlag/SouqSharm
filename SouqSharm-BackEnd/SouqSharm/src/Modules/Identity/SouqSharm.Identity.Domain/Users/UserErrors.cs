@@ -11,10 +11,14 @@ public static class UserErrors
     public static readonly Error Closed = new(IdentityErrorCodes.User.Closed);
     public static readonly Error EmailTaken = new(IdentityErrorCodes.User.EmailTaken);
     public static readonly Error PhoneTaken = new(IdentityErrorCodes.User.PhoneTaken);
+    public static readonly Error NotFound = new(IdentityErrorCodes.User.NotFound);
 
     public static Error LockedOut(DateTimeOffset untilUtc) =>
         new(IdentityErrorCodes.User.LockedOut,
             ("until", untilUtc.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture)));
+
+    public static Error ReasonRequired(int max) =>
+        new(IdentityErrorCodes.User.ReasonRequired, ("max", max.ToString(CultureInfo.InvariantCulture)));
 
     public static Error InvalidTransition(UserStatus from, UserStatus to) =>
         new(IdentityErrorCodes.User.InvalidTransition, ("from", from.ToString()), ("to", to.ToString()));

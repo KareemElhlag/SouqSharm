@@ -1,0 +1,44 @@
+{
+  "id": "20261202-2147-marketplace-core-in-one-run-on-feature-m",
+  "kind": "create-feature",
+  "stage": "R2",
+  "created": "2026-12-02 21:47:07",
+  "text": "Marketplace core in one run on feature/marketplace-core (from feature/stores-domain): Users (merchant 1:1 store link, suspend with reason/actor, suspend-all, manual link), Listings/Products (barcode, description, features, color/size variants with stock, extras, computed total stock, one stock command for manual/file/integration with StockMovement log, edit of approved product -> Pending hidden), Offers (per product, offers section by query, coupons later), Reviews (stores/products, optional 360 media no viewer), Commerce (physical cart, checkout -> order + WhatsApp link, statuses Requested/Contacted/Paid/Shipped/Delivered/Cancelled, store currency + estimate), then EF mapping in a separate commit. Build only after each part, tests written not run, no verify/certify until asked.",
+  "class": "MAJOR",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/**",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/SouqSharm.SharedServices.Contracts/**",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/**"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "tests",
+    "docs"
+  ],
+  "baseline": null,
+  "plan": null,
+  "verify": null,
+  "approvals": [],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-02 21:47:07"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-02 21:47:13"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-02 21:47:13"
+    }
+  ],
+  "trigger": "four new modules (Listings, Reviews, Commerce + Stores application) and Identity account changes"
+}

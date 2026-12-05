@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Listings use cases: products, stock (one command for every source), approval, categories, the catalog contract.
+    Rule: Listings.Domain, Listings.Contracts, Stores.Contracts and SharedKernel only — no EF Core, no ASP.NET.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Listings.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.Listings.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Listings.Domain\SouqSharm.Listings.Domain.csproj" />
+    <ProjectReference Include="..\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

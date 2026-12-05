@@ -92,6 +92,8 @@ public static class IdentityErrorCodes
         public const string EmailTaken = "ID.User.EmailTaken";
         public const string PhoneTaken = "ID.User.PhoneTaken";
         public const string InvalidTransition = "ID.User.InvalidTransition";
+        public const string ReasonRequired = "ID.User.ReasonRequired";
+        public const string NotFound = "ID.User.NotFound";
     }
 
     public static class Address

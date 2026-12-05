@@ -1,6 +1,6 @@
 {
   "module": "SharedKernel",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "prefixes": [
     "GEN",
     "SK",
@@ -348,6 +348,18 @@
         "en": "A rejection needs a reason of at most {max} characters.",
         "ar": "الرفض يحتاج سبباً لا يزيد عن {max} حرفاً.",
         "ru": "Для отклонения нужна причина длиной не более {max} символов."
+      }
+    },
+    "SK.Media.KeyInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The file reference is not valid (up to {max} characters, no spaces).",
+        "ar": "مرجع الملف غير صالح (حتى {max} حرف، من غير مسافات).",
+        "ru": "Неверная ссылка на файл (до {max} символов, без пробелов)."
       }
     }
   }

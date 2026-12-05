@@ -1,0 +1,52 @@
+using SouqSharm.Listings.Domain.Categories;
+using SouqSharm.Listings.Domain.Products;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Paging;
+
+namespace SouqSharm.Listings.Application.Abstractions;
+
+/// <summary>The Listings module's unit of work (schema listings).</summary>
+public interface IListingsUnitOfWork : IUnitOfWork;
+
+public interface IProductRepository : IRepository<Product, ProductId>
+{
+    Task<IReadOnlyList<Product>> ListByIdsAsync(IReadOnlyCollection<ProductId> ids, CancellationToken cancellationToken = default);
+
+    /// <summary>Products of one store whose own SKU or one of whose variant SKUs is in <paramref name="skus"/>.</summary>
+    Task<IReadOnlyList<Product>> FindBySkusAsync(Guid storeId, IReadOnlyCollection<string> skus, CancellationToken cancellationToken = default);
+}
+
+public interface IProductCategoryRepository : IRepository<ProductCategory, ProductCategoryId>;
+
+/// <summary>Read-only lists (projections straight from the database, no aggregates).</summary>
+public interface IProductQueries
+{
+    /// <summary>The team's review queue: products waiting for approval, oldest first.</summary>
+    Task<PagedList<ProductListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>The merchant's products, optionally by approval state ("Pending", "Approved", "Rejected", "Archived").</summary>
+    Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default);
+}
+
+public sealed record ProductListItem(
+    Guid Id,
+    Guid StoreId,
+    string Name,
+    decimal Price,
+    string Currency,
+    int TotalStock,
+    string ApprovalState,
+    bool IsArchived,
+    DateTimeOffset SubmittedAtUtc,
+    uint Version);
+
+/// <summary>An external inventory system (ERP, POS…). Returns the current quantity per SKU for one store.</summary>
+public interface IInventorySource
+{
+    /// <summary>Stable name used to pick the source and written as the stock log reference.</summary>
+    string Name { get; }
+
+    Task<IReadOnlyList<InventoryLevel>> ReadAsync(Guid storeId, CancellationToken cancellationToken = default);
+}
+
+public sealed record InventoryLevel(string Sku, int Quantity);

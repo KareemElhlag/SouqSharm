@@ -114,6 +114,7 @@ public static class IdentityInfrastructureExtensions
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();
+        services.AddScoped<IMerchantRepository, MerchantRepository>();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IActivityTypeReader, ActivityTypeReader>();
         services.AddScoped<ISessionRepository, SessionRepository>();

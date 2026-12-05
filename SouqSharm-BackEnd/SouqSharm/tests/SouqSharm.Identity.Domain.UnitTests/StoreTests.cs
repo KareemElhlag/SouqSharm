@@ -144,7 +144,7 @@ public sealed class StoreTests
     {
         var store = ActiveStore();
 
-        store.Suspend(TestData.Now);
+        store.Suspend("closed by owner", TestData.Staff, TestData.Now);
 
         Assert.False(store.CanOperate(TestData.Activity("retail")));
     }

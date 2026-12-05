@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Stores persistence on PostgreSQL (schema "stores"): StoresDbContext, configurations, repositories, the store number
+    sequence, and AddStoresModule (DI for the whole module). Rule: no ASP.NET Core, no other module's persistence.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Stores.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Stores.Application\SouqSharm.Stores.Application.csproj" />
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

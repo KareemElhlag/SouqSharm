@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What other modules may ask Identity: account lookups and account suspension.
+    Rule: SharedKernel only. Other modules reference this project, never Identity.Domain/Application.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Identity.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,149 @@
+using Microsoft.EntityFrameworkCore;
+using SouqSharm.Listings.Application.Abstractions;
+using SouqSharm.Listings.Application.Offers;
+using SouqSharm.Listings.Domain.Categories;
+using SouqSharm.Listings.Domain.Offers;
+using SouqSharm.Listings.Domain.Products;
+using SouqSharm.Listings.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Paging;
+using SouqSharm.SharedKernel.Primitives;
+
+namespace SouqSharm.Listings.Infrastructure.Repositories;
+
+internal sealed class ProductRepository(ListingsDbContext context)
+    : EfRepository<ListingsDbContext, Product, ProductId>(context), IProductRepository
+{
+    /// <summary>The stock log is not loaded: it is append-only and only grows.</summary>
+    protected override IQueryable<Product> QueryForLoad => Set
+        .Include(p => p.Variants)
+        .Include(p => p.Extras)
+        .AsSplitQuery();
+
+    public async Task<IReadOnlyList<Product>> ListByIdsAsync(IReadOnlyCollection<ProductId> ids, CancellationToken cancellationToken = default) =>
+        await QueryForLoad.Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Product>> FindBySkusAsync(Guid storeId, IReadOnlyCollection<string> skus, CancellationToken cancellationToken = default)
+    {
+        var codes = skus.Select(Sku.Create).Where(r => r.IsSuccess).Select(r => r.Value).ToList();
+        return await QueryForLoad
+            .Where(p => p.StoreId == storeId && (codes.Contains(p.Sku!) || p.Variants.Any(v => codes.Contains(v.Sku!))))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+    }
+}
+
+internal sealed class ProductCategoryRepository(ListingsDbContext context)
+    : EfRepository<ListingsDbContext, ProductCategory, ProductCategoryId>(context), IProductCategoryRepository;
+
+internal sealed class ProductOfferRepository(ListingsDbContext context)
+    : EfRepository<ListingsDbContext, ProductOffer, ProductOfferId>(context), IProductOfferRepository
+{
+    public async Task<IReadOnlyList<ProductOffer>> ListOpenForProductAsync(ProductId productId, CancellationToken cancellationToken = default) =>
+        await Set.Where(o => o.ProductId == productId && !o.IsCancelled).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<ProductOffer>> ListActiveAsync(IReadOnlyCollection<ProductId> productIds, DateTimeOffset now, CancellationToken cancellationToken = default) =>
+        await Set.Where(o => productIds.Contains(o.ProductId)
+                && !o.IsCancelled
+                && o.Approval.State == ApprovalState.Approved
+                && o.StartsAtUtc <= now
+                && o.EndsAtUtc > now)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+}
+
+/// <summary>Lists straight from the tables (no tracking).</summary>
+internal sealed class ProductQueries(ListingsDbContext context) : IProductQueries
+{
+    public Task<PagedList<ProductListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
+        PageAsync(context.Products.Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Pending).OrderBy(p => p.Approval.SubmittedAtUtc), page, cancellationToken);
+
+    public Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var query = context.Products.Where(p => p.StoreId == storeId);
+        if (string.Equals(state, "Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(p => p.IsArchived);
+        }
+        else if (Enum.TryParse<ApprovalState>(state, ignoreCase: true, out var approval))
+        {
+            query = query.Where(p => !p.IsArchived && p.Approval.State == approval);
+        }
+
+        return PageAsync(query.OrderByDescending(p => p.CreatedAtUtc), page, cancellationToken);
+    }
+
+    private static async Task<PagedList<ProductListItem>> PageAsync(IQueryable<Product> query, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = await query.AsNoTracking()
+            .Select(p => new
+            {
+                p.Id,
+                p.StoreId,
+                p.Content,
+                p.Price.Amount,
+                p.Price.Currency,
+                Stock = p.Variants.Any() ? p.Variants.Sum(v => v.Stock) : p.BaseStock,
+                p.Approval.State,
+                p.IsArchived,
+                p.Approval.SubmittedAtUtc,
+                p.Version,
+            })
+            .ToPagedListAsync(page, cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Map(r => new ProductListItem(
+            r.Id.Value,
+            r.StoreId,
+            r.Content.Name.Get(r.Content.SourceLanguage),
+            r.Amount,
+            r.Currency.Code,
+            r.Stock,
+            r.State.ToString(),
+            r.IsArchived,
+            r.SubmittedAtUtc,
+            r.Version));
+    }
+}
+
+/// <summary>The offers section: running offers on approved, live products, soonest ending first.</summary>
+internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
+{
+    public async Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+
+        var products = context.Products.AsNoTracking().Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved);
+        if (categoryId is { } id)
+        {
+            var category = new ProductCategoryId(id);
+            products = products.Where(p => p.CategoryId == category);
+        }
+
+        var query = context.Offers.AsNoTracking()
+            .Where(o => !o.IsCancelled && o.Approval.State == ApprovalState.Approved && o.StartsAtUtc <= now && o.EndsAtUtc > now)
+            .Join(products, o => o.ProductId, p => p.Id, (o, p) => new { Offer = o, p.StoreId, p.Content, p.Price.Amount, p.Price.Currency })
+            .OrderBy(x => x.Offer.EndsAtUtc);
+
+        var rows = await query.ToPagedListAsync(page, cancellationToken).ConfigureAwait(false);
+        return rows.Map(r =>
+        {
+            var price = Money.Create(r.Amount, r.Currency).Value;
+            var discount = r.Offer.DiscountOn(price);
+            return new ActiveOfferItem(
+                r.Offer.Id.Value,
+                r.Offer.ProductId.Value,
+                r.StoreId,
+                r.Content.Name.Values.ToDictionary(p => p.Key.ToIsoCode(), p => p.Value),
+                null,
+                price.Amount,
+                discount.Amount,
+                price.Amount - discount.Amount,
+                price.Currency.Code,
+                r.Offer.Kind.ToString(),
+                r.Offer.Value,
+                r.Offer.EndsAtUtc);
+        });
+    }
+}

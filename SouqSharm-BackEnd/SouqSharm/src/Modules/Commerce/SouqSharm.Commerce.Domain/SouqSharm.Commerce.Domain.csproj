@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Commerce business rules: the cart (physical products), purchase requests (one per store), their statuses and log.
+    Rule: SharedKernel only — no EF Core, no ASP.NET, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Commerce.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Commerce persistence on PostgreSQL (schema "commerce"): CommerceDbContext, carts, purchase requests, the order
+    number sequence, settings from configuration, the expiry job and AddCommerceModule. Rule: no ASP.NET Core, no other module's persistence.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Commerce.Infrastructure</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Commerce.Application\SouqSharm.Commerce.Application.csproj" />
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>
