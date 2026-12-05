@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Commerce HTTP surface and wiring: CommerceModule (host: AddModule<CommerceModule>()) and cart, checkout and purchase requests for
+    customers, merchants and the team. Rule: endpoints only translate HTTP ↔ queries/commands; no EF Core, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Commerce.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Commerce.Infrastructure\SouqSharm.Commerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Hosting\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

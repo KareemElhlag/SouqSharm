@@ -1,6 +1,7 @@
 using SouqSharm.Api.Diagnostics;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.Api.Shared.Platform;
+using SouqSharm.Commerce.Api;
 using SouqSharm.Identity.Api;
 using SouqSharm.Listings.Api;
 using SouqSharm.Reviews.Api;
@@ -24,6 +25,7 @@ builder.AddModule<StorageModule>();
 builder.AddModule<StoresModule>();
 builder.AddModule<ListingsModule>();
 builder.AddModule<ReviewsModule>();
+builder.AddModule<CommerceModule>();
 if (builder.Environment.IsDevelopment())
 {
     builder.AddModule<DiagnosticsModule>();

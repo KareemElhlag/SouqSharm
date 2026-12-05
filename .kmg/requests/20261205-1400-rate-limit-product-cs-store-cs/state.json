@@ -1,0 +1,128 @@
+{
+  "id": "20261205-1400-rate-limit-product-cs-store-cs",
+  "kind": "update-feature",
+  "stage": "R10",
+  "created": "2026-12-05 14:00:07",
+  "text": "قفل جزء المتجر والمنتجات: Rate limit للرفع، وصفحات الكتالوج تبقى كاملة دايماً، وتقسيم Product.cs و Store.cs",
+  "class": "PATCH",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    ".env"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "api",
+    "tests",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 3,
+    "fingerprint": "4e8386fe0de4562f",
+    "full": false
+  },
+  "plan": "plan.md (2991 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "841279514d2d2974",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Code unchanged since R6 (e23fa92); same Visual Studio build/test results"
+    },
+    "at": "2026-12-05 14:18:59",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "موافق",
+      "at": "2026-12-05 14:12:02"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": ".env: pre-existing untracked file of Karim's, not touched",
+      "files": [
+        ".env"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": ".env untouched (untracked, pre-existing)",
+      "files": [
+        ".env"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-05 14:00:07"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-05 14:11:32"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-05 14:11:32"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-05 14:11:58"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-05 14:12:02"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-05 14:12:08"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-05 14:17:35"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-05 14:18:03"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-05 14:19:12"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-05 14:19:47"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-05 14:20:00"
+    }
+  ],
+  "trigger": "close-out-of-marketplace-endpoints",
+  "start_fingerprint": "4e8386fe0de4562f",
+  "start_head": "e2ab47cba8b776a5ce9c29795116c5f95b2c3fb1",
+  "review": "review.md complete",
+  "security": "Upload limit per user/IP; no permission changes",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Upload rate limit, full catalog/offer pages via IStoreSellingIndex, Product/Store split",
+    "improved": "Exact totalCount; files under 500 lines",
+    "remaining": "Persistence test for StoreSellingIndex after migrations"
+  }
+}

@@ -237,24 +237,19 @@ internal sealed class RejectOfferHandler(IProductOfferRepository offers, IListin
     }
 }
 
-internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreDirectory stores, IStoredObjects files, IClock clock)
+internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreSellingIndex selling, IStoredObjects files, IClock clock)
     : IQueryHandler<ListActiveOffersQuery, PagedList<ActiveOfferItem>>
 {
     public async Task<Result<PagedList<ActiveOfferItem>>> HandleAsync(ListActiveOffersQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var page = await queries.ListActiveAsync(clock.UtcNow, query.CategoryId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        // Store status lives in Stores: stores that cannot sell are left out inside the query (full pages, exact count).
+        var excluded = await selling.ListStoresThatCannotSellAsync(cancellationToken).ConfigureAwait(false);
+        var page = await queries.ListActiveAsync(clock.UtcNow, query.CategoryId, excluded, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
 
-        // Store status lives in Stores: drop stores that cannot sell right now (the page may come back shorter).
-        var selling = (await stores.GetManyAsync(page.Items.Select(i => i.StoreId).Distinct().ToList(), cancellationToken).ConfigureAwait(false))
-            .Where(s => s.CanSellProducts)
-            .Select(s => s.StoreId)
-            .ToHashSet();
-        var shown = page.Items.Where(i => selling.Contains(i.StoreId)).ToList();
-        var urls = files.ReadUrls(shown.Where(i => i.ImageKey is not null).Select(i => i.ImageKey!).ToList());
-        var items = shown.Select(i => i with { ImageUrl = i.ImageKey is null ? null : urls.GetValueOrDefault(i.ImageKey) }).ToList();
-        return new PagedList<ActiveOfferItem>(items, new PageRequest(page.Page, page.PageSize), page.TotalCount);
+        var urls = files.ReadUrls(page.Items.Where(i => i.ImageKey is not null).Select(i => i.ImageKey!).ToList());
+        return page.Map(i => i with { ImageUrl = i.ImageKey is null ? null : urls.GetValueOrDefault(i.ImageKey) });
     }
 }
 

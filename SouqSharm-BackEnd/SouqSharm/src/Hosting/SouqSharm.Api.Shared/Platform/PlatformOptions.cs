@@ -55,6 +55,11 @@ public sealed class RateLimitSettings
     public int RegistrationPermitLimit { get; set; } = 5;
 
     public int RegistrationWindowSeconds { get; set; } = 900;
+
+    /// <summary>File uploads (POST api/files) per signed-in user per window.</summary>
+    public int UploadPermitLimit { get; set; } = 30;
+
+    public int UploadWindowSeconds { get; set; } = 60;
 }
 
 public sealed class CompressionSettings
@@ -73,4 +78,7 @@ public static class RateLimitPolicies
 
     /// <summary>Account creation: few per client per long window (stops mass sign-up by one client).</summary>
     public const string Registration = "registration";
+
+    /// <summary>File uploads: per user (stops one account from filling the storage).</summary>
+    public const string Uploads = "uploads";
 }

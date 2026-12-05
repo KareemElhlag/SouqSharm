@@ -124,21 +124,18 @@ public sealed class OfferTests
     }
 
     [Fact]
-    public async Task OffersSection_DropsStoresThatCannotSell()
+    public async Task OffersSection_LeavesOutStoresThatCannotSell_InsideTheQuery()
     {
-        var stores = new FakeStores();
-        var open = stores.Add(Data.Merchant);
-        var closed = stores.Add(Guid.NewGuid(), canSell: false, storeId: Guid.NewGuid());
-        var queries = new FakeOfferQueries(
-        [
-            Item(open.StoreId),
-            Item(closed.StoreId),
-        ]);
-        var handler = new ListActiveOffersHandler(queries, stores, new FakeFiles(), new FakeClock());
+        var open = Guid.NewGuid();
+        var closed = Guid.NewGuid();
+        var queries = new FakeOfferQueries([Item(open), Item(closed)]);
+        var handler = new ListActiveOffersHandler(queries, new FakeSellingIndex(closed), new FakeFiles(), new FakeClock());
 
-        var page = await handler.HandleAsync(new ListActiveOffersQuery(null), CancellationToken.None);
+        var page = await handler.HandleAsync(new ListActiveOffersQuery(null, PageSize: 1), CancellationToken.None);
 
-        Assert.Equal(open.StoreId, Assert.Single(page.Value.Items).StoreId);
+        Assert.Equal([closed], queries.Excluded);
+        Assert.Equal(open, Assert.Single(page.Value.Items).StoreId);
+        Assert.Equal(1, page.Value.TotalCount);
     }
 
     private static ActiveOfferItem Item(Guid storeId) =>
@@ -146,8 +143,14 @@ public sealed class OfferTests
 
     private sealed class FakeOfferQueries(IReadOnlyList<ActiveOfferItem> items) : IOfferQueries
     {
-        public Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new PagedList<ActiveOfferItem>(items, page, items.Count));
+        public IReadOnlyCollection<Guid> Excluded { get; private set; } = [];
+
+        public Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, IReadOnlyCollection<Guid> excludedStoreIds, PageRequest page, CancellationToken cancellationToken = default)
+        {
+            Excluded = excludedStoreIds;
+            var kept = items.Where(i => !excludedStoreIds.Contains(i.StoreId)).ToList();
+            return Task.FromResult(new PagedList<ActiveOfferItem>(kept.Take(page.PageSize).ToList(), page, kept.Count));
+        }
 
         public Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedList<OfferListItem>([], page, 0));

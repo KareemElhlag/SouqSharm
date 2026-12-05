@@ -66,13 +66,15 @@ public sealed record InventoryLevel(string Sku, int Quantity);
 /// <param name="CategoryIds">The category and its sub-categories (empty = any).</param>
 /// <param name="Search">Lower-case text matched against names in every language, SKU and barcode.</param>
 /// <param name="Sort">"newest" (default), "price" or "-price".</param>
+/// <param name="ExcludedStoreIds">Stores that cannot sell right now (from Stores): left out inside the query.</param>
 public sealed record CatalogFilter(
     IReadOnlyCollection<ProductCategoryId> CategoryIds,
     Guid? StoreId,
     string? Search,
     decimal? MinPrice,
     decimal? MaxPrice,
-    string? Sort);
+    string? Sort,
+    IReadOnlyCollection<Guid>? ExcludedStoreIds = null);
 
 public sealed record CatalogRow(Guid Id, Guid StoreId, Guid CategoryId, ProductContent Content, decimal Price, string Currency, int Stock, string? ImageKey);
 

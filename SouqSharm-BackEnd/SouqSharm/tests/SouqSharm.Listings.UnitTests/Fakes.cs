@@ -47,6 +47,13 @@ internal sealed class FakeCategories : IProductCategoryRepository
         Task.FromResult<IReadOnlyList<ProductCategory>>(Items.ToList());
 }
 
+/// <summary>Stores that cannot sell (from the Stores module).</summary>
+internal sealed class FakeSellingIndex(params Guid[] cannotSell) : IStoreSellingIndex
+{
+    public Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Guid>>(cannotSell);
+}
+
 /// <summary>The storage as seen by Listings: uploads per owner, claims and releases.</summary>
 internal sealed class FakeFiles : IStoredObjects
 {

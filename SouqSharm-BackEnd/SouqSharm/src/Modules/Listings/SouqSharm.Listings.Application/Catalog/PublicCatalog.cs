@@ -96,7 +96,7 @@ internal sealed class BrowseProductsHandler(
     IProductCategoryRepository categories,
     IProductRepository products,
     IProductPricing pricing,
-    IStoreDirectory stores,
+    IStoreSellingIndex selling,
     IStoredObjects files,
     IClock clock) : IQueryHandler<BrowseProductsQuery, PagedList<CatalogProductItem>>
 {
@@ -118,21 +118,18 @@ internal sealed class BrowseProductsHandler(
             string.IsNullOrEmpty(search) ? null : search[..Math.Min(search.Length, 100)],
             query.MinPrice,
             query.MaxPrice,
-            query.Sort?.Trim().ToLowerInvariant());
-        var page = await queries.BrowseAsync(filter, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+            query.Sort?.Trim().ToLowerInvariant(),
+            await selling.ListStoresThatCannotSellAsync(cancellationToken).ConfigureAwait(false));
 
-        // Store status lives in Stores: drop stores that cannot sell right now (the page may come back shorter).
-        var selling = (await stores.GetManyAsync(page.Items.Select(i => i.StoreId).Distinct().ToList(), cancellationToken).ConfigureAwait(false))
-            .Where(s => s.CanSellProducts)
-            .Select(s => s.StoreId)
-            .ToHashSet();
-        var shown = page.Items.Where(i => selling.Contains(i.StoreId)).ToList();
+        // Stores that cannot sell are left out inside the query: full pages and an exact total.
+        var page = await queries.BrowseAsync(filter, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        var shown = page.Items;
 
         var loaded = await products.ListByIdsAsync(shown.Select(i => new ProductId(i.Id)).ToList(), cancellationToken).ConfigureAwait(false);
         var discounts = await pricing.DiscountsAsync(loaded, clock.UtcNow, cancellationToken).ConfigureAwait(false);
         var urls = files.ReadUrls(shown.Where(i => i.ImageKey is not null).Select(i => i.ImageKey!).ToList());
 
-        var items = shown.Select(i =>
+        return page.Map(i =>
         {
             var discount = discounts.TryGetValue(new ProductId(i.Id), out var off) ? off.Amount : 0m;
             return new CatalogProductItem(
@@ -146,9 +143,7 @@ internal sealed class BrowseProductsHandler(
                 i.Currency,
                 i.Stock > 0,
                 i.ImageKey is null ? null : urls.GetValueOrDefault(i.ImageKey));
-        }).ToList();
-
-        return new PagedList<CatalogProductItem>(items, new PageRequest(page.Page, page.PageSize), page.TotalCount);
+        });
     }
 }
 

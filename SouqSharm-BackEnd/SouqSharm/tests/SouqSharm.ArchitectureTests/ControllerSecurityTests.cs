@@ -22,6 +22,7 @@ public sealed class ControllerSecurityTests
         typeof(SouqSharm.Stores.Api.StoresModule).Assembly,
         typeof(SouqSharm.Listings.Api.ListingsModule).Assembly,
         typeof(SouqSharm.Reviews.Api.ReviewsModule).Assembly,
+        typeof(SouqSharm.Commerce.Api.CommerceModule).Assembly,
         typeof(Program).Assembly,
     ];
 

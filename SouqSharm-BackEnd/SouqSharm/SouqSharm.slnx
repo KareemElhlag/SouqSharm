@@ -79,6 +79,7 @@
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Domain/SouqSharm.Commerce.Domain.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Application/SouqSharm.Commerce.Application.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Infrastructure/SouqSharm.Commerce.Infrastructure.csproj" />
+    <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Api/SouqSharm.Commerce.Api.csproj" />
   </Folder>
   <Folder Name="/src/Hosting/">
     <Project Path="src/Hosting/SouqSharm.Api.Shared/SouqSharm.Api.Shared.csproj" />

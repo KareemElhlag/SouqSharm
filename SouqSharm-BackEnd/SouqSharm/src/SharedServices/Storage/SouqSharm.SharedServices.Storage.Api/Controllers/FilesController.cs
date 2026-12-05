@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SouqSharm.Api.Shared.Controllers;
+using SouqSharm.Api.Shared.Platform;
 using SouqSharm.Api.Shared.Security;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedServices.Storage.Application;
@@ -20,6 +22,7 @@ public sealed class FilesController : ApiControllerBase
 
     [HttpPost]
     [Authorize(Policy = AuthPolicies.Merchant)]
+    [EnableRateLimiting(RateLimitPolicies.Uploads)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]

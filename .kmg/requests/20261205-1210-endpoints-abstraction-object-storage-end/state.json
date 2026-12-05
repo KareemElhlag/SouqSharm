@@ -1,0 +1,134 @@
+{
+  "id": "20261205-1210-endpoints-abstraction-object-storage-end",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-12-05 12:10:36",
+  "text": "اعمل كل الـ endpoints بتاعة المتجر والمنتجات بالترتيب (الموجودة والمقترحة)، وابني abstraction لـ object storage للصور والـ endpoints بتاعتها، ونفّذ كله وارجع بتقرير التنفيذ واللي موجود عند الاتنين",
+  "class": "MAJOR",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    "SouqSharm-BackEnd/SouqSharm/Directory.Packages.props",
+    ".env",
+    "SouqSharm-BackEnd/SouqSharm/.gitignore"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "api",
+    "tests",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 3,
+    "fingerprint": "f41f77dc6ee1fd7a",
+    "full": false
+  },
+  "plan": "plan.md (6890 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "4e8386fe0de4562f",
+    "warnings": 3,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Code unchanged since the R6 attestation (only docs and .kmg files changed after e2ab47c): Visual Studio Rebuild All 48/48, 0 errors, 0 warnings; tests 763 run, 645 passed, 0 failed, 118 skipped (Docker not running). dotnet format and the vulnerable-packages scan NOT run."
+    },
+    "at": "2026-12-05 13:43:09",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "موافق على الخطة؛ الموقع: التاجر والفريق من غير موافقة؛ المؤرشف: أيوه ويرجع Pending؛ الحجم: 10 ميجا",
+      "at": "2026-12-05 12:14:38"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": ".gitignore: ignore App_Data (local object storage). .env: pre-existing untracked file of Karim's, not touched and never committed.",
+      "files": [
+        ".env",
+        "SouqSharm-BackEnd/SouqSharm/.gitignore"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the plan ('موافق على الخطة') which lists the new projects in the solution and the Storage / Providers settings in appsettings; .env untouched",
+      "files": [
+        ".env",
+        "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.Development.json",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-05 12:10:36"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-05 12:10:40"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-05 12:10:41"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-05 12:11:07"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-05 12:14:38"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-05 12:14:47"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-05 13:39:09"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-05 13:40:06"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-05 13:43:20"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-05 13:44:08"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-05 13:44:24"
+    }
+  ],
+  "trigger": "new HTTP surface for 4 modules, new storage service with its own schema, public contract change (IFileStorage replaced)",
+  "start_fingerprint": "f41f77dc6ee1fd7a",
+  "start_head": "04dd605fd9a597ded1d93606ae17c65b7c5ae7fa",
+  "review": "review.md complete",
+  "security": "Merchant identity only from JWT; api/admin behind staff permissions (architecture-tested); uploads: size counted while reading, type from bytes, server keys, path checks; HMAC read links with expiry; claim checks owner and purpose. Accepted: global rate limit only on uploads.",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Storage (IObjectStorage + IStoredObjects + local provider + api/files), Stores/Listings/Reviews endpoints for merchant, team and public, host registration, docs 17/18",
+    "improved": "Approval can no longer drop the merchant's description/features; ProductHandlers split; AuthPolicies shared",
+    "remaining": "Migrations for storage schema and search_text columns; HTTP integration tests after migrations; dotnet format + vulnerable scan; Commerce endpoints; pg_trgm search; split Product.cs/Store.cs"
+  }
+}

@@ -17,7 +17,7 @@ public interface IProductOfferRepository : IRepository<ProductOffer, ProductOffe
 /// <summary>The offers section: a query over active offers on visible products, never a stored list (decision 11).</summary>
 public interface IOfferQueries
 {
-    Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default);
+    Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, IReadOnlyCollection<Guid> excludedStoreIds, PageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>The merchant's offers, newest first (cancelled ones included).</summary>
     Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default);
