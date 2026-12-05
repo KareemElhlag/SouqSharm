@@ -94,4 +94,18 @@ public sealed class StoreProfileApprovalTests
         Assert.Equal("offensive name", Assert.IsType<StoreProfileEditRejected>(Assert.Single(store.DomainEvents)).Reason);
         Assert.True(store.SubmitProfileEdit(TestData.ArabicProfile("أحسن"), TestData.Merchant, TestData.Now).IsSuccess);
     }
+
+    [Fact]
+    public void Approval_CannotDropTheMerchantsDescription()
+    {
+        var store = Store.Create(TestData.Number(), TestData.Restaurants(), Currency.EGP,
+            StoreProfile.Create(LanguageCode.Arabic, TestData.Text("مطعم"), TestData.Text("أكل بحري")).Value, TestData.Staff, TestData.Now).Value;
+        var withoutDescription = StoreProfile.Create(LanguageCode.Arabic, TestData.AllLanguages("Sea"), description: null).Value;
+
+        var dropped = store.ApproveProfileEdit(store.PendingProfileEdit!.Id, withoutDescription, LanguageCode.Defaults, TestData.Staff, TestData.Now);
+        var kept = store.ApproveProfileEdit(store.PendingProfileEdit!.Id, TestData.FullProfile(), LanguageCode.Defaults, TestData.Staff, TestData.Now);
+
+        Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, dropped.Error.Code);
+        Assert.True(kept.IsSuccess);
+    }
 }

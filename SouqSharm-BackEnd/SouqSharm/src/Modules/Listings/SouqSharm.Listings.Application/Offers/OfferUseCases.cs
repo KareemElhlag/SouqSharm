@@ -1,4 +1,3 @@
-using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Listings.Application.Abstractions;
 using SouqSharm.Listings.Application.Catalog;
 using SouqSharm.Listings.Application.Common;
@@ -10,6 +9,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Listings.Application.Offers;

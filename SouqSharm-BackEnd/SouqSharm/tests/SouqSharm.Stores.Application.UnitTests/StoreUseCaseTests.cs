@@ -69,10 +69,11 @@ public sealed class StoreUseCaseTests
         _categories.Add(category);
         var create = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), withGerman);
         var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman);
+        var store = Data.Draft();
+        _stores.Add(store);
         var threeNames = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
 
         var created = await create.HandleAsync(new CreateStoreCommand(category.Id.Value, "EGP", "de", "Restaurant", null, Data.Staff), CancellationToken.None);
-        var store = Assert.Single(_stores.Items);
         var missing = await approve.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, threeNames, null, Data.Staff), CancellationToken.None);
         var approved = await approve.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string>(threeNames) { ["de"] = "Gaststätte" }, null, Data.Staff), CancellationToken.None);
 

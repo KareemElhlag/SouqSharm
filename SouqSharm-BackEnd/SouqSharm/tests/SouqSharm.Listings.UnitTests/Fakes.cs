@@ -3,6 +3,8 @@ using SouqSharm.Listings.Domain.Categories;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Listings.UnitTests;
@@ -46,7 +48,7 @@ internal sealed class FakeCategories : IProductCategoryRepository
 }
 
 /// <summary>The storage as seen by Listings: uploads per owner, claims and releases.</summary>
-internal sealed class FakeFiles : SouqSharm.SharedServices.Contracts.Storage.IStoredObjects
+internal sealed class FakeFiles : IStoredObjects
 {
     public Dictionary<string, Guid> Uploads { get; } = [];
 
@@ -60,15 +62,15 @@ internal sealed class FakeFiles : SouqSharm.SharedServices.Contracts.Storage.ISt
         return key;
     }
 
-    public Task<SouqSharm.SharedKernel.Results.Result> ClaimAsync(string key, Guid ownerId, string purpose, CancellationToken cancellationToken = default)
+    public Task<Result> ClaimAsync(string key, Guid ownerId, string purpose, CancellationToken cancellationToken = default)
     {
         if (!Uploads.TryGetValue(key, out var owner) || owner != ownerId)
         {
-            return Task.FromResult(SouqSharm.SharedKernel.Results.Result.Failure(new SouqSharm.SharedKernel.Results.Error("STG.File.NotOwner")));
+            return Task.FromResult(Result.Failure(new Error("STG.File.NotOwner")));
         }
 
         Claimed.Add(key);
-        return Task.FromResult(SouqSharm.SharedKernel.Results.Result.Success());
+        return Task.FromResult(Result.Success());
     }
 
     public Task ReleaseAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)

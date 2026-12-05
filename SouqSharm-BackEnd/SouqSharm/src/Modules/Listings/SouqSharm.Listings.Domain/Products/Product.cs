@@ -503,6 +503,12 @@ public sealed class Product : AggregateRoot<ProductId>
             return ListingErrors.TranslationMissing(missing);
         }
 
+        // The team translates the merchant's texts; it cannot drop the description or a feature by leaving it out.
+        if ((Content.Description is not null && final.Description is null) || final.Features.Count != Content.Features.Count)
+        {
+            return ListingErrors.TranslationMissing(requiredLanguages.Count > 0 ? requiredLanguages.First() : Content.SourceLanguage);
+        }
+
         var decided = Approval.Approve(reviewerId, now);
         if (decided.IsFailure)
         {

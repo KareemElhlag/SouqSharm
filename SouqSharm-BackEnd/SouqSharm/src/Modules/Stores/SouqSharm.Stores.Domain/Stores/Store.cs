@@ -305,6 +305,12 @@ public sealed class Store : AggregateRoot<StoreId>
             return StoreErrors.TranslationMissing(missing);
         }
 
+        // The team translates the merchant's texts; it cannot drop the description by leaving it out.
+        if (pending.Value.Proposed.Description is not null && final.Description is null)
+        {
+            return StoreErrors.TranslationMissing(requiredLanguages.Count > 0 ? requiredLanguages.First() : pending.Value.Proposed.SourceLanguage);
+        }
+
         var decided = pending.Value.Approval.Approve(reviewerId, now);
         if (decided.IsFailure)
         {
