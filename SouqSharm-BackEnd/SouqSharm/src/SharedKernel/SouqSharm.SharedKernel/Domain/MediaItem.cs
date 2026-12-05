@@ -11,7 +11,7 @@ public enum MediaKind
 }
 
 /// <summary>
-/// A stored file attached to a store or a listing: the storage key (from IFileStorage), its kind and its position.
+/// A stored file attached to a store or a listing: the storage key (from IObjectStorage, claimed through IStoredObjects), its kind and its position.
 /// The owner decides whether <see cref="MediaKind.Panorama360"/> is allowed (store flag Allows360Media).
 /// </summary>
 public sealed class MediaItem : ValueObject

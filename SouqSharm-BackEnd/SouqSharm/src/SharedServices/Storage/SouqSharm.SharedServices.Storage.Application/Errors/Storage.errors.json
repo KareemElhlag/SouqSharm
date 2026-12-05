@@ -1,0 +1,105 @@
+{
+  "module": "Storage",
+  "version": "1.0.0",
+  "prefixes": [
+    "STG"
+  ],
+  "errors": {
+    "STG.Upload.FileRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Choose a file to upload.",
+        "ar": "اختار ملف ترفعه.",
+        "ru": "Выберите файл для загрузки."
+      }
+    },
+    "STG.Upload.TooLarge": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The file is too large (maximum {max} MB).",
+        "ar": "الملف كبير (الحد الأقصى {max} ميجا).",
+        "ru": "Файл слишком большой (максимум {max} МБ)."
+      }
+    },
+    "STG.Upload.TypeNotAllowed": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "allowed"
+      ],
+      "messages": {
+        "en": "This file type is not allowed. Allowed: {allowed}.",
+        "ar": "نوع الملف ده مش مسموح. المسموح: {allowed}.",
+        "ru": "Этот тип файла не разрешён. Разрешено: {allowed}."
+      }
+    },
+    "STG.Upload.PurposeInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Unknown upload purpose.",
+        "ar": "الغرض من الرفع مش معروف.",
+        "ru": "Неизвестное назначение загрузки."
+      }
+    },
+    "STG.File.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "File not found.",
+        "ar": "الملف مش موجود.",
+        "ru": "Файл не найден."
+      }
+    },
+    "STG.File.NotOwner": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "This file was uploaded by another account.",
+        "ar": "الملف ده مرفوع من حساب تاني.",
+        "ru": "Этот файл загружен другим аккаунтом."
+      }
+    },
+    "STG.File.PurposeMismatch": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This file was uploaded for another purpose.",
+        "ar": "الملف ده مرفوع لغرض تاني.",
+        "ru": "Этот файл загружен для другой цели."
+      }
+    },
+    "STG.File.InUse": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The file is in use and cannot be deleted.",
+        "ar": "الملف مستخدم ومينفعش يتمسح.",
+        "ru": "Файл используется и не может быть удалён."
+      }
+    },
+    "STG.Link.Invalid": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The link is invalid or has expired.",
+        "ar": "الرابط غلط أو انتهى.",
+        "ru": "Ссылка недействительна или устарела."
+      }
+    },
+    "STG.Storage.Unavailable": {
+      "type": "Unavailable",
+      "httpStatus": 503,
+      "messages": {
+        "en": "File storage is not available right now. Try again later.",
+        "ar": "تخزين الملفات مش متاح دلوقتي. جرّب تاني بعدين.",
+        "ru": "Хранилище файлов сейчас недоступно. Попробуйте позже."
+      }
+    }
+  }
+}

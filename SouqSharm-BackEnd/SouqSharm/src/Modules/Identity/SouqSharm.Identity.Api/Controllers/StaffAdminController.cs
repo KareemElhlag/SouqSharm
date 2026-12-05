@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SouqSharm.Api.Shared.Security;
-using SouqSharm.Identity.Api.Security;
 using SouqSharm.Identity.Application.Staff;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;

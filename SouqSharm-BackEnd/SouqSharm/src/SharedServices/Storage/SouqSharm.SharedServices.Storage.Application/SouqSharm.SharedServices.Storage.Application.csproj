@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Object storage service: the StoredObject record (who uploaded what, for which purpose, attached or not), upload
+    rules (real image type, size), and the use cases behind api/files plus IStoredObjects for the business modules.
+    Rule: SharedKernel + SharedServices.Contracts only — no EF Core, no ASP.NET, no business module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.SharedServices.Storage.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.SharedServices.Storage.Tests" />
+  </ItemGroup>
+
+</Project>

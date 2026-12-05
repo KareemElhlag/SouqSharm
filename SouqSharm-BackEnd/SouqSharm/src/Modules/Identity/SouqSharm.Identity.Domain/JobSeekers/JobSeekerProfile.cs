@@ -42,7 +42,7 @@ public sealed class JobSeekerProfile : Entity<UserId>
 
     public Availability Availability { get; private set; }
 
-    /// <summary>Key returned by IFileStorage — never a path or URL.</summary>
+    /// <summary>Key returned by the object storage (IObjectStorage) — never a path or URL.</summary>
     public string? ResumeFileKey { get; private set; }
 
     public bool IsVisibleToEmployers { get; private set; }

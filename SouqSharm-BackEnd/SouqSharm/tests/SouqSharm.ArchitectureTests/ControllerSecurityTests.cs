@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SouqSharm.Api.Shared.Security;
 using SouqSharm.Identity.Api;
-using SouqSharm.Identity.Api.Security;
 using SouqSharm.SharedServices.NotificationCenter.Api;
 
 namespace SouqSharm.ArchitectureTests;
