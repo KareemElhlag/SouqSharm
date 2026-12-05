@@ -1,0 +1,136 @@
+{
+  "id": "20261202-1447-prepare-a-complete-docker-based-local-en",
+  "kind": "chore",
+  "stage": "R9",
+  "created": "2026-12-02 14:47:53",
+  "text": "Prepare a complete Docker-based local environment for Souq Sharm (compose PostgreSQL + .NET SDK tools container, scripts for migrations and tests, docs). Write the files only; do not run anything; do not change domain or feature code. Wait for confirmation before merge.",
+  "class": "MAJOR",
+  "scope": [
+    "docker-compose.yml",
+    ".env.example",
+    ".gitignore",
+    ".gitattributes",
+    "docker/**",
+    "scripts/**",
+    "SouqSharm-BackEnd/SouqSharm/docs/build/docker-environment.md",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.Designer.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/AccountsDbContextModelSnapshot.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.Designer.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/AuditDbContextModelSnapshot.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.Designer.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.cs",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/NotificationCenterDbContextModelSnapshot.cs"
+  ],
+  "layers": [
+    "ci",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "8e04344be6709a7e",
+    "full": false
+  },
+  "plan": "Root compose (postgres 18 alpine on 127.0.0.1:5434 from .env, tools service from dotnet/sdk:<global.json> with nuget volume and docker socket), tools.sh as the single source of steps, thin PowerShell wrappers, docs; old untracked verify-local removed. Karim runs; no merge before confirmation.",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "15462b6b1abd4dd2",
+    "warnings": 0,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Karim's run passed: 401/401, no vulnerable packages, format clean, migrations OK; afterwards only output piping changed"
+    },
+    "at": "2026-12-02 15:19:59",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "scope-expansion",
+      "reason": "logging fix after Karim's run",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/AccountsDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/AuditDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/NotificationCenterDbContextModelSnapshot.cs"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim asked for the Docker environment and ran it: The full verification passed on my machine",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/20261202150904_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/Migrations/AccountsDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/20261202150910_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Auditing/Migrations/AuditDbContextModelSnapshot.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.Designer.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/20261202150907_InitialCreate.cs",
+        "SouqSharm-BackEnd/SouqSharm/src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/Persistence/Migrations/NotificationCenterDbContextModelSnapshot.cs"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-02 14:47:53"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-02 14:50:42"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-02 14:50:43"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-02 14:51:16"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-02 14:51:16"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-02 14:51:22"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-02 15:18:59"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-02 15:19:05"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-02 15:20:05"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-02 15:20:26"
+    }
+  ],
+  "trigger": "no local dotnet/ef/postgres for the agent: Docker-based environment to generate and verify migrations and run tests",
+  "start_fingerprint": "8e04344be6709a7e",
+  "start_head": "e1c90ca5f11834680c20837aee414c54ef311531",
+  "review": "self-review; logging gap fixed",
+  "security": "localhost-bound port, temp DB name guard, .env ignored, socket documented",
+  "certification": "CERTIFIED_WITH_RESIDUE"
+}
