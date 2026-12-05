@@ -42,6 +42,11 @@
     <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure/SouqSharm.SharedServices.NotificationCenter.Infrastructure.csproj" />
     <Project Path="src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Api/SouqSharm.SharedServices.NotificationCenter.Api.csproj" />
   </Folder>
+  <Folder Name="/src/SharedServices/Storage/">
+    <Project Path="src/SharedServices/Storage/SouqSharm.SharedServices.Storage.Application/SouqSharm.SharedServices.Storage.Application.csproj" />
+    <Project Path="src/SharedServices/Storage/SouqSharm.SharedServices.Storage.Infrastructure/SouqSharm.SharedServices.Storage.Infrastructure.csproj" />
+    <Project Path="src/SharedServices/Storage/SouqSharm.SharedServices.Storage.Api/SouqSharm.SharedServices.Storage.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Identity/">
     <Project Path="src/Modules/Identity/SouqSharm.Identity.Domain/SouqSharm.Identity.Domain.csproj" />
@@ -55,17 +60,20 @@
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Contracts/SouqSharm.Stores.Contracts.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Application/SouqSharm.Stores.Application.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Infrastructure/SouqSharm.Stores.Infrastructure.csproj" />
+    <Project Path="src/Modules/Stores/SouqSharm.Stores.Api/SouqSharm.Stores.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Listings/">
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Domain/SouqSharm.Listings.Domain.csproj" />
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Contracts/SouqSharm.Listings.Contracts.csproj" />
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Application/SouqSharm.Listings.Application.csproj" />
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Infrastructure/SouqSharm.Listings.Infrastructure.csproj" />
+    <Project Path="src/Modules/Listings/SouqSharm.Listings.Api/SouqSharm.Listings.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Reviews/">
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Domain/SouqSharm.Reviews.Domain.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Application/SouqSharm.Reviews.Application.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Infrastructure/SouqSharm.Reviews.Infrastructure.csproj" />
+    <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Api/SouqSharm.Reviews.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Commerce/">
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Domain/SouqSharm.Commerce.Domain.csproj" />
@@ -89,5 +97,6 @@
     <Project Path="tests/SouqSharm.Identity.Domain.UnitTests/SouqSharm.Identity.Domain.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Infrastructure.Tests/SouqSharm.Identity.Infrastructure.Tests.csproj" />
     <Project Path="tests/SouqSharm.SharedServices.NotificationCenter.Tests/SouqSharm.SharedServices.NotificationCenter.Tests.csproj" />
+    <Project Path="tests/SouqSharm.SharedServices.Storage.Tests/SouqSharm.SharedServices.Storage.Tests.csproj" />
   </Folder>
 </Solution>

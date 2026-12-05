@@ -43,6 +43,7 @@ public static class ListingsInfrastructureExtensions
         services.AddScoped<IListingCatalog, ListingCatalog>();
         services.AddScoped<IStockReservations, StockReservations>();
         services.AddScoped<IProductDirectory, ProductDirectory>();
+        services.AddScoped<IStoreListings, StoreListings>();
         services.AddHandlersFromAssembly(typeof(ListingCatalog).Assembly);
         return services;
     }

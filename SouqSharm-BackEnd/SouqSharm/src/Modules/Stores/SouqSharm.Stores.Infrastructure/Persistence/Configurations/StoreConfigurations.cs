@@ -31,6 +31,8 @@ internal sealed class StoreConfiguration : IEntityTypeConfiguration<Store>
         builder.Property(s => s.Id).ValueGeneratedNever();
 
         builder.Property(s => s.Number).IsRequired();
+        builder.Property(s => s.SearchText).HasMaxLength(2000).IsRequired();
+        builder.HasIndex(s => s.SearchText);
         builder.HasIndex(s => s.Number).IsUnique().HasDatabaseName(StoresConstraints.UniqueStoreNumber);
         builder.Property(s => s.Status).HasConversion<string>().HasMaxLength(20);
         builder.Property(s => s.Capabilities).HasConversion<int>();

@@ -53,14 +53,16 @@ public sealed class OfferTests
     }
 
     [Theory]
-    [InlineData(OfferKind.Percent, 15, 99.99, 15.00)]
-    [InlineData(OfferKind.Percent, 33, 10.01, 3.30)]
-    [InlineData(OfferKind.Fixed, 20, 100, 20)]
-    public void Discount_IsRoundedToTheCurrency(OfferKind kind, double value, double price, double expected)
+    [InlineData(OfferKind.Percent, "15", "99.99", "15.00")]
+    [InlineData(OfferKind.Percent, "33", "10.01", "3.30")]
+    [InlineData(OfferKind.Fixed, "20", "100", "20")]
+    public void Discount_IsRoundedToTheCurrency(OfferKind kind, string value, string price, string expected)
     {
-        var offer = Approved(Data.Approved(price: (decimal)price), kind, (decimal)value);
+        // Strings, not doubles: a double such as 99.99 is not exactly 99.99 once converted to decimal.
+        var amount = decimal.Parse(price, System.Globalization.CultureInfo.InvariantCulture);
+        var offer = Approved(Data.Approved(price: amount), kind, decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture));
 
-        Assert.Equal((decimal)expected, offer.DiscountOn(Data.Egp((decimal)price)).Amount);
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), offer.DiscountOn(Data.Egp(amount)).Amount);
     }
 
     [Fact]
@@ -132,7 +134,7 @@ public sealed class OfferTests
             Item(open.StoreId),
             Item(closed.StoreId),
         ]);
-        var handler = new ListActiveOffersHandler(queries, stores, new FakeClock());
+        var handler = new ListActiveOffersHandler(queries, stores, new FakeFiles(), new FakeClock());
 
         var page = await handler.HandleAsync(new ListActiveOffersQuery(null), CancellationToken.None);
 
@@ -146,6 +148,12 @@ public sealed class OfferTests
     {
         public Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedList<ActiveOfferItem>(items, page, items.Count));
+
+        public Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PagedList<OfferListItem>([], page, 0));
+
+        public Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PagedList<OfferListItem>([], page, 0));
     }
 }
 

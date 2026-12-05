@@ -9,6 +9,7 @@ public static class ListingErrors
 {
     public static readonly Error ProductNotFound = new(ListingsErrorCodes.Product.NotFound);
     public static readonly Error Archived = new(ListingsErrorCodes.Product.Archived);
+    public static readonly Error NotArchived = new(ListingsErrorCodes.Product.NotArchived);
     public static readonly Error StaleVersion = new(ListingsErrorCodes.Product.StaleVersion);
     public static readonly Error SourceLanguageMissing = new(ListingsErrorCodes.Product.SourceLanguageMissing);
     public static readonly Error PriceInvalid = new(ListingsErrorCodes.Product.PriceInvalid);

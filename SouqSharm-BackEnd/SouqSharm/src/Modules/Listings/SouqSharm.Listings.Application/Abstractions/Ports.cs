@@ -16,7 +16,10 @@ public interface IProductRepository : IRepository<Product, ProductId>
     Task<IReadOnlyList<Product>> FindBySkusAsync(Guid storeId, IReadOnlyCollection<string> skus, CancellationToken cancellationToken = default);
 }
 
-public interface IProductCategoryRepository : IRepository<ProductCategory, ProductCategoryId>;
+public interface IProductCategoryRepository : IRepository<ProductCategory, ProductCategoryId>
+{
+    Task<IReadOnlyList<ProductCategory>> ListAsync(CancellationToken cancellationToken = default);
+}
 
 /// <summary>Read-only lists (projections straight from the database, no aggregates).</summary>
 public interface IProductQueries
@@ -26,6 +29,15 @@ public interface IProductQueries
 
     /// <summary>The merchant's products, optionally by approval state ("Pending", "Approved", "Rejected", "Archived").</summary>
     Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>Public catalog: approved, not archived products matching the filter.</summary>
+    Task<PagedList<CatalogRow>> BrowseAsync(CatalogFilter filter, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>The stock log of one product, newest first.</summary>
+    Task<PagedList<StockMovementItem>> StockMovementsAsync(ProductId productId, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>Whether the store has any product, archived ones included (its currency is then locked).</summary>
+    Task<bool> AnyForStoreAsync(Guid storeId, CancellationToken cancellationToken = default);
 }
 
 public sealed record ProductListItem(
@@ -50,3 +62,18 @@ public interface IInventorySource
 }
 
 public sealed record InventoryLevel(string Sku, int Quantity);
+
+/// <param name="CategoryIds">The category and its sub-categories (empty = any).</param>
+/// <param name="Search">Lower-case text matched against names in every language, SKU and barcode.</param>
+/// <param name="Sort">"newest" (default), "price" or "-price".</param>
+public sealed record CatalogFilter(
+    IReadOnlyCollection<ProductCategoryId> CategoryIds,
+    Guid? StoreId,
+    string? Search,
+    decimal? MinPrice,
+    decimal? MaxPrice,
+    string? Sort);
+
+public sealed record CatalogRow(Guid Id, Guid StoreId, Guid CategoryId, ProductContent Content, decimal Price, string Currency, int Stock, string? ImageKey);
+
+public sealed record StockMovementItem(Guid? VariantId, int Delta, int QuantityAfter, string Source, string? Reference, Guid? ActorId, DateTimeOffset AtUtc);

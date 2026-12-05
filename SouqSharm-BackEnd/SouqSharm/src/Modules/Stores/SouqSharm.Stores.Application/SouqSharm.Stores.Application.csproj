@@ -2,7 +2,7 @@
 
   <!--
     Stores use cases: commands, queries, handlers and the ports they need (repositories, unit of work, store numbers).
-    Rule: Stores.Domain, Stores.Contracts, Identity.Contracts and SharedKernel only — no EF Core, no ASP.NET.
+    Rule: Stores.Domain, Stores.Contracts, Identity.Contracts, Listings.Contracts, SharedServices.Contracts and SharedKernel only — no EF Core, no ASP.NET.
   -->
   <PropertyGroup>
     <RootNamespace>SouqSharm.Stores.Application</RootNamespace>
@@ -16,6 +16,8 @@
     <ProjectReference Include="..\SouqSharm.Stores.Domain\SouqSharm.Stores.Domain.csproj" />
     <ProjectReference Include="..\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

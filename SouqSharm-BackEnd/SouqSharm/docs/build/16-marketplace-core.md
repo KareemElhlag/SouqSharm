@@ -45,10 +45,11 @@
 `MapMoney` / `MapApproval` (complex properties)، والنصوص `jsonb` (نفس الـ convention الموجود)، والـ sequences: `stores.store_number_seq` و `commerce.order_number_seq`. كل موديول ليه `AddXModule(configuration)`. لسه متربطوش بالـ host ومفيش migrations.
 
 ## الباقي
-- Controllers و Endpoints، وتسجيل الموديولات في الـ host.
+- ~~Controllers و Endpoints، وتسجيل الموديولات في الـ host~~: اتعمل في [18](18-marketplace-endpoints.md) (ما عدا Commerce).
 - الـ migrations: بعد ما `feature/initial-migrations` يتدمج.
 - مزود أسعار الصرف (وبعده نرجّع التقدير)، ومخزن الإعدادات (S2)، والـ outbox.
-- Endpoints مراجعة صور المتجر للفريق.
+- ~~Endpoints مراجعة صور المتجر للفريق~~: اتعمل في [18](18-marketplace-endpoints.md)، والتخزين في [17](17-object-storage.md).
+- Endpoints الـ Commerce (السلة والطلبات) وتسجيله في الـ host.
 
 ## 7) تطبيق القرارات (`feature/marketplace-cleanup`)
 | # | القرار | اللي اتعمل |

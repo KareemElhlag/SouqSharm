@@ -9,6 +9,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Listings.Application.Offers;
@@ -236,7 +237,7 @@ internal sealed class RejectOfferHandler(IProductOfferRepository offers, IListin
     }
 }
 
-internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreDirectory stores, IClock clock)
+internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreDirectory stores, IStoredObjects files, IClock clock)
     : IQueryHandler<ListActiveOffersQuery, PagedList<ActiveOfferItem>>
 {
     public async Task<Result<PagedList<ActiveOfferItem>>> HandleAsync(ListActiveOffersQuery query, CancellationToken cancellationToken)
@@ -250,7 +251,9 @@ internal sealed class ListActiveOffersHandler(IOfferQueries queries, IStoreDirec
             .Where(s => s.CanSellProducts)
             .Select(s => s.StoreId)
             .ToHashSet();
-        var items = page.Items.Where(i => selling.Contains(i.StoreId)).ToList();
+        var shown = page.Items.Where(i => selling.Contains(i.StoreId)).ToList();
+        var urls = files.ReadUrls(shown.Where(i => i.ImageKey is not null).Select(i => i.ImageKey!).ToList());
+        var items = shown.Select(i => i with { ImageUrl = i.ImageKey is null ? null : urls.GetValueOrDefault(i.ImageKey) }).ToList();
         return new PagedList<ActiveOfferItem>(items, new PageRequest(page.Page, page.PageSize), page.TotalCount);
     }
 }

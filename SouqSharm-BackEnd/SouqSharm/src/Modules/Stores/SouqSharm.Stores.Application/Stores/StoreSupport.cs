@@ -89,7 +89,7 @@ internal static class StoreTexts
 
 internal static class StoreViews
 {
-    public static StoreDetailsResponse Details(Store store) => new(
+    public static StoreDetailsResponse Details(Store store, IReadOnlyDictionary<string, string>? urls = null) => new(
         store.Id.Value,
         store.Number.Value,
         store.CategoryId.Value,
@@ -114,7 +114,8 @@ internal static class StoreViews
                 m.Role.ToString().ToLowerInvariant(),
                 m.Item.SortOrder,
                 m.Approval.State.ToString(),
-                m.Approval.State == ApprovalState.Rejected ? m.Approval.LastReview?.Reason : null))
+                m.Approval.State == ApprovalState.Rejected ? m.Approval.LastReview?.Reason : null,
+                urls?.GetValueOrDefault(m.Item.FileKey)))
             .ToList());
 
     public static StoreInfo Info(Store store) => new(

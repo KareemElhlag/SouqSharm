@@ -7,6 +7,7 @@ public static class ListingsErrorCodes
     {
         public const string NotFound = "LST.Product.NotFound";
         public const string Archived = "LST.Product.Archived";
+        public const string NotArchived = "LST.Product.NotArchived";
         public const string StaleVersion = "LST.Product.StaleVersion";
         public const string NameInvalid = "LST.Product.NameInvalid";
         public const string DescriptionTooLong = "LST.Product.DescriptionTooLong";

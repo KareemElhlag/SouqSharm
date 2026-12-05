@@ -83,11 +83,13 @@ public sealed class StoreMediaTests
         Assert.Equal(newest, Assert.Single(store.PendingMedia).Id);
         Assert.Equal(StoresErrorCodes.Media.NotFound, store.ApproveMedia(waiting, TestData.Staff, TestData.Now).Error.Code);
 
+        var old = Assert.Single(store.VisibleMedia).Id;
         store.ApproveMedia(newest, TestData.Staff, TestData.Now).ThrowIfFailed();
 
         Assert.Equal("s/logo3.png", Assert.Single(store.Media).Item.FileKey);
-        Assert.Equal(StoresErrorCodes.Media.NotFound, store.RemoveMedia("s/logo1.png").Error.Code);
-        Assert.True(store.RemoveMedia("s/logo3.png").IsSuccess);
+        Assert.Equal(StoresErrorCodes.Media.NotFound, store.RemoveMedia(old).Error.Code);
+        Assert.True(store.RemoveMedia(newest).IsSuccess);
+        Assert.Empty(store.Media);
     }
 
     [Fact]
@@ -110,5 +112,17 @@ public sealed class StoreMediaTests
         var store = TestData.Draft();
 
         Assert.Equal(StoresErrorCodes.Media.NotFound, store.ApproveMedia(Guid.NewGuid(), TestData.Staff, TestData.Now).Error.Code);
+    }
+
+    [Fact]
+    public void SearchText_HasTheNumber_AndTheApprovedNamesInEveryLanguage()
+    {
+        var store = TestData.Active();
+
+        Assert.StartsWith(store.Number.Value.ToLowerInvariant(), store.SearchText, StringComparison.Ordinal);
+        foreach (var name in store.Profile!.Name.Values.Values)
+        {
+            Assert.Contains(name.ToLowerInvariant(), store.SearchText, StringComparison.Ordinal);
+        }
     }
 }

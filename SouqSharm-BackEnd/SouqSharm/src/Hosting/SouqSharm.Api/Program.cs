@@ -2,8 +2,12 @@ using SouqSharm.Api.Diagnostics;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.Api.Shared.Platform;
 using SouqSharm.Identity.Api;
+using SouqSharm.Listings.Api;
+using SouqSharm.Reviews.Api;
 using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedServices.NotificationCenter.Api;
+using SouqSharm.SharedServices.Storage.Api;
+using SouqSharm.Stores.Api;
 using SouqSharm.SharedServices.Notifications;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +20,10 @@ builder.Services.AddNotifications(builder.Configuration);
 // Modules (one line each). Diagnostics exists only in Development.
 builder.AddModule<NotificationCenterModule>();
 builder.AddModule<IdentityModule>();
+builder.AddModule<StorageModule>();
+builder.AddModule<StoresModule>();
+builder.AddModule<ListingsModule>();
+builder.AddModule<ReviewsModule>();
 if (builder.Environment.IsDevelopment())
 {
     builder.AddModule<DiagnosticsModule>();

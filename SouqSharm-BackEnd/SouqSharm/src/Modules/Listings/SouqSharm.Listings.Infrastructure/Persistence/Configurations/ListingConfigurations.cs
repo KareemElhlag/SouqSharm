@@ -35,6 +35,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.StoreId);
         builder.HasOne<ProductCategory>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
         builder.Property(p => p.Content).IsRequired();
+        builder.Property(p => p.SearchText).HasMaxLength(Product.MaxSearchTextLength).IsRequired();
+        builder.HasIndex(p => p.SearchText);
         builder.MapMoney(p => p.Price);
         builder.MapApproval(p => p.Approval);
 

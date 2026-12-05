@@ -1,4 +1,5 @@
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Paging;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
 
@@ -18,7 +19,39 @@ public interface IStoreRepository : IRepository<Store, StoreId>
     Task<IReadOnlyList<Store>> ListByIdsAsync(IReadOnlyCollection<StoreId> ids, CancellationToken cancellationToken = default);
 }
 
-public interface IStoreCategoryRepository : IRepository<StoreCategory, StoreCategoryId>;
+public interface IStoreCategoryRepository : IRepository<StoreCategory, StoreCategoryId>
+{
+    Task<IReadOnlyList<StoreCategory>> ListAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>Read-only lists for the team and the public (projections, no aggregates).</summary>
+public interface IStoreQueries
+{
+    /// <summary>Team list: any status, filtered by status, category and a search over the number and the names.</summary>
+    Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>Public list: active stores only, with their approved logo.</summary>
+    Task<PagedList<StoreRow>> ListActiveAsync(StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>Waiting profile edits and photos, oldest first (at most <paramref name="take"/>).</summary>
+    Task<IReadOnlyList<StoreReviewItem>> ReviewQueueAsync(int take, CancellationToken cancellationToken = default);
+}
+
+public sealed record StoreRow(
+    Guid Id,
+    string Number,
+    Guid CategoryId,
+    StoreStatus Status,
+    StoreProfile? Profile,
+    Guid? OwnerUserId,
+    bool HasPendingEdit,
+    int PendingMedia,
+    string? LogoKey,
+    DateTimeOffset CreatedAtUtc);
+
+/// <param name="Kind">"profile" or "media".</param>
+/// <param name="ItemId">The revision id or the media id to approve or reject.</param>
+public sealed record StoreReviewItem(Guid StoreId, string StoreNumber, string Kind, Guid ItemId, DateTimeOffset SubmittedAtUtc);
 
 /// <summary>Next store number from a database sequence (never MAX + 1).</summary>
 public interface IStoreNumberSequence

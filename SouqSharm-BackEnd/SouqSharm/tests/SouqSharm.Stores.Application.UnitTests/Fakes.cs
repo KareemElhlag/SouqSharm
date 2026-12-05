@@ -2,6 +2,7 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
@@ -44,6 +45,9 @@ internal sealed class FakeCategories : IStoreCategoryRepository
     public void Add(StoreCategory aggregate) => Items.Add(aggregate);
 
     public void Remove(StoreCategory aggregate) => Items.Remove(aggregate);
+
+    public Task<IReadOnlyList<StoreCategory>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<StoreCategory>>(Items.ToList());
 }
 
 internal sealed class FakeSequence : IStoreNumberSequence
@@ -166,4 +170,45 @@ internal static class Data
         store.ClearDomainEvents();
         return store;
     }
+}
+
+/// <summary>The storage as seen by Stores: which keys exist for whom, what was claimed and released.</summary>
+internal sealed class FakeFiles : IStoredObjects
+{
+    public Dictionary<string, Guid> Uploads { get; } = [];
+
+    public List<string> Claimed { get; } = [];
+
+    public List<string> Released { get; } = [];
+
+    public string Upload(Guid owner, string key)
+    {
+        Uploads[key] = owner;
+        return key;
+    }
+
+    public Task<Result> ClaimAsync(string key, Guid ownerId, string purpose, CancellationToken cancellationToken = default)
+    {
+        if (!Uploads.TryGetValue(key, out var owner))
+        {
+            return Task.FromResult(Result.Failure(new Error("STG.File.NotFound")));
+        }
+
+        if (owner != ownerId)
+        {
+            return Task.FromResult(Result.Failure(new Error("STG.File.NotOwner")));
+        }
+
+        Claimed.Add(key);
+        return Task.FromResult(Result.Success());
+    }
+
+    public Task ReleaseAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
+    {
+        Released.AddRange(keys);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyDictionary<string, string> ReadUrls(IReadOnlyCollection<string> keys) =>
+        keys.ToDictionary(k => k, k => "/files/" + k, StringComparer.Ordinal);
 }

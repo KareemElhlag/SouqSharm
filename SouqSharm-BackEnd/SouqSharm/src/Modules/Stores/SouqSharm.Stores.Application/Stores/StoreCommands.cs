@@ -74,7 +74,8 @@ public sealed record StoreDetailsResponse(
     IReadOnlyList<StoreMediaEntry> Media);
 
 /// <summary>A store photo with its review state (Pending, Approved, Rejected) for the merchant and the team.</summary>
-public sealed record StoreMediaEntry(Guid Id, string FileKey, string Kind, string Role, int SortOrder, string State, string? RejectionReason);
+/// <param name="Url">Signed read link (expires; ask again for a fresh one).</param>
+public sealed record StoreMediaEntry(Guid Id, string FileKey, string Kind, string Role, int SortOrder, string State, string? RejectionReason, string? Url);
 
 public sealed record StoreStatusEntry(string From, string To, string? Reason, Guid ActorId, DateTimeOffset AtUtc);
 
@@ -82,13 +83,13 @@ public sealed record StoreStatusEntry(string From, string To, string? Reason, Gu
 /// POST /api/merchant/store/media. Kind: "image" or "panorama360"; Role: "logo", "cover" or "gallery".
 /// The photo waits for the team's approval; returns its id.
 /// </summary>
-public sealed record AddStoreMediaCommand(Guid MerchantId, string FileKey, string Kind, string Role, int SortOrder) : ICommand<Guid>;
+public sealed record AddStoreMediaCommand(Guid MerchantId, string FileKey, string? Kind, string? Role, int SortOrder) : ICommand<Guid>;
 
 /// <summary>Merchant changes a photo (file, kind, order). An approved photo goes back to Pending.</summary>
-public sealed record UpdateStoreMediaCommand(Guid MerchantId, Guid MediaId, string FileKey, string Kind, int SortOrder) : ICommand;
+public sealed record UpdateStoreMediaCommand(Guid MerchantId, Guid MediaId, string FileKey, string? Kind, int SortOrder) : ICommand;
 
 public sealed record ApproveStoreMediaCommand(Guid StoreId, Guid MediaId, Guid ActorId) : ICommand;
 
 public sealed record RejectStoreMediaCommand(Guid StoreId, Guid MediaId, string Reason, Guid ActorId) : ICommand;
 
-public sealed record RemoveStoreMediaCommand(Guid MerchantId, string FileKey) : ICommand;
+public sealed record RemoveStoreMediaCommand(Guid MerchantId, Guid MediaId) : ICommand;

@@ -32,6 +32,7 @@ public sealed class Store : AggregateRoot<StoreId>
         Status = StoreStatus.Draft;
         CreatedBy = createdBy;
         CreatedAtUtc = now;
+        SearchText = BuildSearchText();
     }
 
     /// <summary>Required by EF Core.</summary>
@@ -65,6 +66,9 @@ public sealed class Store : AggregateRoot<StoreId>
     public Guid CreatedBy { get; private set; }
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    /// <summary>Lower-case store number and approved name in every language: what store searches match against.</summary>
+    public string SearchText { get; private set; } = string.Empty;
 
     public IReadOnlyList<StoreStatusChange> StatusHistory => _statusHistory.AsReadOnly();
 
@@ -301,6 +305,12 @@ public sealed class Store : AggregateRoot<StoreId>
             return StoreErrors.TranslationMissing(missing);
         }
 
+        // The team translates the merchant's texts; it cannot drop the description by leaving it out.
+        if (pending.Value.Proposed.Description is not null && final.Description is null)
+        {
+            return StoreErrors.TranslationMissing(requiredLanguages.Count > 0 ? requiredLanguages.First() : pending.Value.Proposed.SourceLanguage);
+        }
+
         var decided = pending.Value.Approval.Approve(reviewerId, now);
         if (decided.IsFailure)
         {
@@ -309,6 +319,7 @@ public sealed class Store : AggregateRoot<StoreId>
 
         pending.Value.Decide(decided.Value, final);
         Profile = final;
+        SearchText = BuildSearchText();
         Raise(new StoreProfileEditApproved(Id, revisionId, reviewerId, now));
         return Result.Success();
     }
@@ -523,16 +534,6 @@ public sealed class Store : AggregateRoot<StoreId>
         return Result.Success();
     }
 
-    public Result RemoveMedia(string fileKey)
-    {
-        if (Status == StoreStatus.Closed)
-        {
-            return StoreErrors.StoreClosed;
-        }
-
-        return _media.RemoveAll(m => m.Item.FileKey == fileKey) == 0 ? StoreErrors.MediaNotFound : Result.Success();
-    }
-
     /// <summary>
     /// Changes the store currency. Refused once the store has listings, because their prices are in the old currency.
     /// The caller (application layer) answers <paramref name="hasListings"/> from the listings module.
@@ -593,6 +594,26 @@ public sealed class Store : AggregateRoot<StoreId>
         _profileRevisions.Add(revision);
         Raise(new StoreProfileEditSubmitted(Id, revision.Id, submittedBy, now));
         return revision;
+    }
+
+    /// <summary>Removes a photo whatever its review state.</summary>
+    public Result RemoveMedia(Guid mediaId)
+    {
+        var media = FindMedia(mediaId);
+        if (media.IsFailure)
+        {
+            return media.Error;
+        }
+
+        _media.Remove(media.Value);
+        return Result.Success();
+    }
+
+    private string BuildSearchText()
+    {
+        var names = Profile?.Name.Values.Values ?? [];
+        var text = string.Join(' ', names.Prepend(Number.Value));
+        return text.ToLowerInvariant();
     }
 
     private Result<StoreMedia> FindMedia(Guid mediaId)

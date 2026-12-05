@@ -15,3 +15,6 @@ TestResults/
 appsettings.*.local.json
 *.env
 .env
+
+# Local object storage (Storage:LocalRootPath)
+App_Data/

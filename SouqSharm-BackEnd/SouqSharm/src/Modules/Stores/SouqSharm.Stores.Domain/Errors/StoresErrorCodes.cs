@@ -12,6 +12,7 @@ public static class StoresErrorCodes
     {
         public const string SlugInvalid = "STR.Category.SlugInvalid";
         public const string NotFound = "STR.Category.NotFound";
+        public const string SlugTaken = "STR.Category.SlugTaken";
     }
 
     public static class Capabilities
@@ -23,6 +24,7 @@ public static class StoresErrorCodes
     {
         public const string InvalidTransition = "STR.Status.InvalidTransition";
         public const string ReasonRequired = "STR.Status.ReasonRequired";
+        public const string Unknown = "STR.Status.Unknown";
     }
 
     public static class Store

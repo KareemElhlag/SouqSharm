@@ -1,4 +1,4 @@
-namespace SouqSharm.Identity.Api.Security;
+namespace SouqSharm.Api.Shared.Security;
 
 /// <summary>Authorization policies other modules use with [Authorize(Policy = …)].</summary>
 public static class AuthPolicies

@@ -1,6 +1,6 @@
 {
   "module": "Listings",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "prefixes": [
     "LST"
   ],
@@ -466,6 +466,15 @@
         "en": "The offer was changed after you opened it. Reload and review it again.",
         "ar": "العرض اتعدل بعد ما فتحته. حمّله تاني وراجعه.",
         "ru": "Предложение изменилось. Обновите и проверьте снова."
+      }
+    },
+    "LST.Product.NotArchived": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The product is not archived.",
+        "ar": "المنتج مش متأرشف.",
+        "ru": "Товар не в архиве."
       }
     }
   }

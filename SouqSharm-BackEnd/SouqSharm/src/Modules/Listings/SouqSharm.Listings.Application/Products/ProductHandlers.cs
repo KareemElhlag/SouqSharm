@@ -8,6 +8,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Listings.Application.Products;
@@ -237,30 +238,6 @@ internal sealed class RemoveExtraHandler(IStoreDirectory stores, IProductReposit
         product.RemoveExtra(command.ExtraId, clock.UtcNow);
 }
 
-internal sealed class AddProductMediaHandler(IStoreDirectory stores, IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock)
-    : MerchantProductChangeHandler<AddProductMediaCommand>(stores, products, unitOfWork)
-{
-    protected override (Guid MerchantId, Guid ProductId) Target(AddProductMediaCommand command) => (command.MerchantId, command.ProductId);
-
-    protected override Result Change(StoreInfo store, Product product, AddProductMediaCommand command)
-    {
-        var kind = string.Equals(command.Kind, "panorama360", StringComparison.OrdinalIgnoreCase) ? MediaKind.Panorama360 : MediaKind.Image;
-        var item = MediaItem.Create(command.FileKey, kind, command.SortOrder);
-        return item.IsFailure
-            ? item.Error.ForField("fileKey")
-            : product.AddMedia(item.Value, store.Allows360Media, clock.UtcNow);
-    }
-}
-
-internal sealed class RemoveProductMediaHandler(IStoreDirectory stores, IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock)
-    : MerchantProductChangeHandler<RemoveProductMediaCommand>(stores, products, unitOfWork)
-{
-    protected override (Guid MerchantId, Guid ProductId) Target(RemoveProductMediaCommand command) => (command.MerchantId, command.ProductId);
-
-    protected override Result Change(StoreInfo store, Product product, RemoveProductMediaCommand command) =>
-        product.RemoveMedia(command.FileKey?.Trim() ?? string.Empty, clock.UtcNow);
-}
-
 internal sealed class ArchiveProductHandler(IStoreDirectory stores, IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock)
     : MerchantProductChangeHandler<ArchiveProductCommand>(stores, products, unitOfWork)
 {
@@ -392,25 +369,25 @@ internal sealed class RejectProductHandler(IProductRepository products, IListing
         product.Reject(command.ActorId, command.Reason, clock.UtcNow);
 }
 
-internal sealed class GetProductHandler(IProductRepository products) : IQueryHandler<GetProductQuery, ProductDetailsResponse>
+internal sealed class GetProductHandler(IProductRepository products, IStoredObjects files) : IQueryHandler<GetProductQuery, ProductDetailsResponse>
 {
     public async Task<Result<ProductDetailsResponse>> HandleAsync(GetProductQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var product = await products.GetByIdAsync(new ProductId(query.ProductId), cancellationToken).ConfigureAwait(false);
-        return product is null ? Result.Failure<ProductDetailsResponse>(ListingErrors.ProductNotFound) : ProductViews.Details(product);
+        return product is null ? Result.Failure<ProductDetailsResponse>(ListingErrors.ProductNotFound) : ProductViews.Details(product, files.ReadUrls(ProductFiles.Keys(product)));
     }
 }
 
-internal sealed class GetMyProductHandler(IStoreDirectory stores, IProductRepository products) : IQueryHandler<GetMyProductQuery, ProductDetailsResponse>
+internal sealed class GetMyProductHandler(IStoreDirectory stores, IProductRepository products, IStoredObjects files) : IQueryHandler<GetMyProductQuery, ProductDetailsResponse>
 {
     public async Task<Result<ProductDetailsResponse>> HandleAsync(GetMyProductQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var scope = await MerchantScope.ProductAsync(stores, products, query.MerchantId, query.ProductId, cancellationToken).ConfigureAwait(false);
-        return scope.IsFailure ? Result.Failure<ProductDetailsResponse>(scope.Error) : ProductViews.Details(scope.Value.Product);
+        return scope.IsFailure ? Result.Failure<ProductDetailsResponse>(scope.Error) : ProductViews.Details(scope.Value.Product, files.ReadUrls(ProductFiles.Keys(scope.Value.Product)));
     }
 }
 
@@ -441,7 +418,7 @@ internal sealed class ListPendingProductsHandler(IProductQueries queries) : IQue
 
 internal static class ProductViews
 {
-    public static ProductDetailsResponse Details(Product product) => new(
+    public static ProductDetailsResponse Details(Product product, IReadOnlyDictionary<string, string>? urls = null) => new(
         product.Id.Value,
         product.StoreId,
         product.CategoryId.Value,
@@ -456,7 +433,7 @@ internal static class ProductViews
         product.TotalStock,
         product.Variants.Select(v => new VariantResponse(v.Id, v.Color, v.Size, v.Sku?.Value, v.Stock)).ToList(),
         product.Extras.Select(e => new ExtraResponse(e.Id, ListingTexts.ToIso(e.Name)!, e.Price.Amount, e.IsAvailable)).ToList(),
-        product.Media.Select(m => new MediaResponse(m.FileKey, m.Kind == MediaKind.Panorama360 ? "panorama360" : "image", m.SortOrder)).ToList(),
+        product.Media.Select(m => new MediaResponse(m.FileKey, m.Kind == MediaKind.Panorama360 ? "panorama360" : "image", m.SortOrder, urls?.GetValueOrDefault(m.FileKey))).ToList(),
         product.Approval.State.ToString(),
         product.Approval.State == ApprovalState.Rejected ? product.Approval.LastReview?.Reason : null,
         product.IsArchived,

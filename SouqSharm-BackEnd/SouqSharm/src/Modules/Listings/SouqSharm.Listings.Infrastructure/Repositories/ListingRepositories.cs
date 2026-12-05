@@ -35,7 +35,11 @@ internal sealed class ProductRepository(ListingsDbContext context)
 }
 
 internal sealed class ProductCategoryRepository(ListingsDbContext context)
-    : EfRepository<ListingsDbContext, ProductCategory, ProductCategoryId>(context), IProductCategoryRepository;
+    : EfRepository<ListingsDbContext, ProductCategory, ProductCategoryId>(context), IProductCategoryRepository
+{
+    public async Task<IReadOnlyList<ProductCategory>> ListAsync(CancellationToken cancellationToken = default) =>
+        await Set.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+}
 
 internal sealed class ProductOfferRepository(ListingsDbContext context)
     : EfRepository<ListingsDbContext, ProductOffer, ProductOfferId>(context), IProductOfferRepository
@@ -74,6 +78,85 @@ internal sealed class ProductQueries(ListingsDbContext context) : IProductQuerie
         return PageAsync(query.OrderByDescending(p => p.CreatedAtUtc), page, cancellationToken);
     }
 
+    public async Task<PagedList<CatalogRow>> BrowseAsync(CatalogFilter filter, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        var query = context.Products.AsNoTracking().Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved);
+        if (filter.CategoryIds.Count > 0)
+        {
+            query = query.Where(p => filter.CategoryIds.Contains(p.CategoryId));
+        }
+
+        if (filter.StoreId is { } storeId)
+        {
+            query = query.Where(p => p.StoreId == storeId);
+        }
+
+        if (!string.IsNullOrEmpty(filter.Search))
+        {
+            var pattern = "%" + filter.Search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            query = query.Where(p => EF.Functions.Like(p.SearchText, pattern));
+        }
+
+        if (filter.MinPrice is { } min)
+        {
+            query = query.Where(p => p.Price.Amount >= min);
+        }
+
+        if (filter.MaxPrice is { } max)
+        {
+            query = query.Where(p => p.Price.Amount <= max);
+        }
+
+        query = filter.Sort switch
+        {
+            "price" => query.OrderBy(p => p.Price.Amount).ThenBy(p => p.Id),
+            "-price" => query.OrderByDescending(p => p.Price.Amount).ThenBy(p => p.Id),
+            _ => query.OrderByDescending(p => p.Approval.SubmittedAtUtc).ThenBy(p => p.Id),
+        };
+
+        var rows = await query
+            .Select(p => new
+            {
+                p.Id,
+                p.StoreId,
+                p.CategoryId,
+                p.Content,
+                p.Price.Amount,
+                p.Price.Currency,
+                Stock = p.Variants.Any() ? p.Variants.Sum(v => v.Stock) : p.BaseStock,
+                Media = EF.Property<List<MediaItem>>(p, "_media"),
+            })
+            .ToPagedListAsync(page, cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Map(r => new CatalogRow(
+            r.Id.Value,
+            r.StoreId,
+            r.CategoryId.Value,
+            r.Content,
+            r.Amount,
+            r.Currency.Code,
+            r.Stock,
+            r.Media.Where(m => m.Kind == MediaKind.Image).OrderBy(m => m.SortOrder).Select(m => m.FileKey).FirstOrDefault()));
+    }
+
+    public async Task<PagedList<StockMovementItem>> StockMovementsAsync(ProductId productId, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var rows = await context.Products.AsNoTracking()
+            .Where(p => p.Id == productId)
+            .SelectMany(p => p.StockMovements)
+            .OrderByDescending(m => m.AtUtc)
+            .Select(m => new { m.VariantId, m.Delta, m.QuantityAfter, m.Source, m.Reference, m.ActorId, m.AtUtc })
+            .ToPagedListAsync(page, cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Map(m => new StockMovementItem(m.VariantId, m.Delta, m.QuantityAfter, m.Source.ToString(), m.Reference, m.ActorId, m.AtUtc));
+    }
+
+    public Task<bool> AnyForStoreAsync(Guid storeId, CancellationToken cancellationToken = default) =>
+        context.Products.AnyAsync(p => p.StoreId == storeId, cancellationToken);
+
     private static async Task<PagedList<ProductListItem>> PageAsync(IQueryable<Product> query, PageRequest page, CancellationToken cancellationToken)
     {
         var rows = await query.AsNoTracking()
@@ -110,6 +193,29 @@ internal sealed class ProductQueries(ListingsDbContext context) : IProductQuerie
 /// <summary>The offers section: running offers on approved, live products, soonest ending first.</summary>
 internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
 {
+    public Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
+        OffersAsync(context.Offers.Where(o => o.StoreId == storeId).OrderByDescending(o => o.Approval.SubmittedAtUtc), page, cancellationToken);
+
+    public Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
+        OffersAsync(context.Offers.Where(o => !o.IsCancelled && o.Approval.State == ApprovalState.Pending).OrderBy(o => o.Approval.SubmittedAtUtc), page, cancellationToken);
+
+    private static async Task<PagedList<OfferListItem>> OffersAsync(IQueryable<ProductOffer> offers, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = await offers.AsNoTracking().ToPagedListAsync(page, cancellationToken).ConfigureAwait(false);
+        return rows.Map(o => new OfferListItem(
+            o.Id.Value,
+            o.ProductId.Value,
+            o.StoreId,
+            o.Kind.ToString(),
+            o.Value,
+            o.StartsAtUtc,
+            o.EndsAtUtc,
+            o.Approval.State.ToString(),
+            o.Approval.State == ApprovalState.Rejected ? o.Approval.LastReview?.Reason : null,
+            o.IsCancelled,
+            o.Version));
+    }
+
     public async Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -123,7 +229,7 @@ internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
 
         var query = context.Offers.AsNoTracking()
             .Where(o => !o.IsCancelled && o.Approval.State == ApprovalState.Approved && o.StartsAtUtc <= now && o.EndsAtUtc > now)
-            .Join(products, o => o.ProductId, p => p.Id, (o, p) => new { Offer = o, p.StoreId, p.Content, p.Price.Amount, p.Price.Currency })
+            .Join(products, o => o.ProductId, p => p.Id, (o, p) => new { Offer = o, p.StoreId, p.Content, p.Price.Amount, p.Price.Currency, Media = EF.Property<List<MediaItem>>(p, "_media") })
             .OrderBy(x => x.Offer.EndsAtUtc);
 
         var rows = await query.ToPagedListAsync(page, cancellationToken).ConfigureAwait(false);
@@ -136,7 +242,7 @@ internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
                 r.Offer.ProductId.Value,
                 r.StoreId,
                 r.Content.Name.Values.ToDictionary(p => p.Key.ToIsoCode(), p => p.Value),
-                null,
+                r.Media.Where(m => m.Kind == MediaKind.Image).OrderBy(m => m.SortOrder).Select(m => m.FileKey).FirstOrDefault(),
                 price.Amount,
                 discount.Amount,
                 price.Amount - discount.Amount,
