@@ -1,0 +1,128 @@
+{
+  "id": "20261205-1400-commerce-endpoints-checkout-commerce-hos",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-12-05 14:00:07",
+  "text": "Commerce endpoints: السلة والـ Checkout والطلبات للعميل والتاجر والفريق، وتسجيل Commerce في الـ host",
+  "class": "FEATURE",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/**",
+    "SouqSharm-BackEnd/SouqSharm/tests/**",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/**",
+    ".env"
+  ],
+  "layers": [
+    "application",
+    "api",
+    "tests",
+    "docs"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "841279514d2d2974",
+    "full": false
+  },
+  "plan": "plan.md (2789 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "c5cca3c4e8def3ae",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Code unchanged since R6 (e22f4ff); same Visual Studio build/test results"
+    },
+    "at": "2026-12-05 14:33:55",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "موافق؛_الـCheckout_للحساب_المتأكد_بس",
+      "at": "2026-12-05 14:21:01"
+    },
+    {
+      "type": "scope-expansion",
+      "reason": ".env: pre-existing untracked file of Karim's, not touched",
+      "files": [
+        ".env"
+      ]
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the Commerce plan ('موافق') which registers Commerce and its settings in appsettings and adds Commerce.Api to the solution; .env untouched",
+      "files": [
+        ".env",
+        "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-05 14:00:07"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-05 14:20:06"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-05 14:20:06"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-05 14:21:01"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-05 14:21:01"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-05 14:21:16"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-05 14:31:54"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-05 14:32:26"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-05 14:34:13"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-05 14:35:00"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-05 14:35:53"
+    }
+  ],
+  "trigger": "new-HTTP-surface-for-Commerce",
+  "start_fingerprint": "841279514d2d2974",
+  "start_head": "e23fa9203a4ebd026540fd8e9c4098f28cce6e93",
+  "review": "review.md complete",
+  "security": "JWT-only identity; checkout needs individual+verified; merchant orders read-only; admin orders behind orders.manage",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Commerce.Api endpoints, host registration, system overview doc",
+    "improved": "Endpoint inventory generated from controllers",
+    "remaining": "Migrations + HTTP integration tests; WhatsApp number setting before go-live"
+  }
+}
