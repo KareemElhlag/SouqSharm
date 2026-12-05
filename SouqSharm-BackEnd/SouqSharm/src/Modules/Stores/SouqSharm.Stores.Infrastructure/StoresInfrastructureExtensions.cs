@@ -30,12 +30,13 @@ public static class StoresInfrastructureExtensions
         services.AddModuleDbContext<StoresDbContext>(configuration, StoresDbContext.SchemaName);
         services.AddScoped<IStoresUnitOfWork>(sp => sp.GetRequiredService<StoresDbContext>());
 
-        services.AddUniqueConstraintError(StoresConstraints.UniqueCategorySlug, StoreErrors.CategorySlugInvalid.ForField("slug"));
+        services.AddUniqueConstraintError(StoresConstraints.UniqueCategorySlug, StoreErrors.CategorySlugTaken.ForField("slug"));
         services.AddUniqueConstraintError(StoresConstraints.UniqueMemberUser, StoreErrors.MerchantHasStore.ForField("userId"));
         services.AddUniqueConstraintError(StoresConstraints.UniqueStoreOwner, StoreErrors.OwnerAlreadyLinked);
 
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IStoreCategoryRepository, StoreCategoryRepository>();
+        services.AddScoped<IStoreQueries, StoreQueries>();
         services.AddScoped<IStoreNumberSequence, StoreNumberSequence>();
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IStoreDirectory, StoreDirectory>();

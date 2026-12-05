@@ -74,6 +74,9 @@ internal sealed class ProductQueries(ListingsDbContext context) : IProductQuerie
         return PageAsync(query.OrderByDescending(p => p.CreatedAtUtc), page, cancellationToken);
     }
 
+    public Task<bool> AnyForStoreAsync(Guid storeId, CancellationToken cancellationToken = default) =>
+        context.Products.AnyAsync(p => p.StoreId == storeId, cancellationToken);
+
     private static async Task<PagedList<ProductListItem>> PageAsync(IQueryable<Product> query, PageRequest page, CancellationToken cancellationToken)
     {
         var rows = await query.AsNoTracking()

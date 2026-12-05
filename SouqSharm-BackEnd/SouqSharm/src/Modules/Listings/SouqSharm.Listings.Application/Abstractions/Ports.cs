@@ -26,6 +26,9 @@ public interface IProductQueries
 
     /// <summary>The merchant's products, optionally by approval state ("Pending", "Approved", "Rejected", "Archived").</summary>
     Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>Whether the store has any product, archived ones included (its currency is then locked).</summary>
+    Task<bool> AnyForStoreAsync(Guid storeId, CancellationToken cancellationToken = default);
 }
 
 public sealed record ProductListItem(

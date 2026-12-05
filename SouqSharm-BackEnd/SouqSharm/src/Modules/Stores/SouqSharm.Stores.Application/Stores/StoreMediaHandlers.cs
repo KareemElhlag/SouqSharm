@@ -2,6 +2,7 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Errors;
 using SouqSharm.Stores.Domain.Stores;
@@ -27,7 +28,25 @@ internal static class StoreMediaInput
     }
 }
 
-internal sealed class AddStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock) : ICommandHandler<AddStoreMediaCommand, Guid>
+/// <summary>
+/// Store photos and the object storage: a new key is claimed for the merchant before the store is saved (so nobody
+/// attaches somebody else's upload), and keys the store no longer uses are released after the save.
+/// </summary>
+internal static class StoreFiles
+{
+    public static IReadOnlyCollection<string> Keys(Store store) =>
+        store.Media.Select(m => m.Item.FileKey).ToHashSet(StringComparer.Ordinal);
+
+    public static Task ReleaseRemovedAsync(IStoredObjects files, IReadOnlyCollection<string> before, Store store, CancellationToken cancellationToken)
+    {
+        var now = Keys(store);
+        var removed = before.Where(k => !now.Contains(k)).ToList();
+        return removed.Count == 0 ? Task.CompletedTask : files.ReleaseAsync(removed, cancellationToken);
+    }
+}
+
+internal sealed class AddStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files, IClock clock)
+    : ICommandHandler<AddStoreMediaCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(AddStoreMediaCommand command, CancellationToken cancellationToken)
     {
@@ -45,18 +64,27 @@ internal sealed class AddStoreMediaHandler(IStoreRepository stores, IStoresUnitO
             return item.Error;
         }
 
+        var before = StoreFiles.Keys(store);
         var added = store.AddMedia(item.Value, StoreMediaInput.Role(command.Role), clock.UtcNow);
         if (added.IsFailure)
         {
             return added.Error;
         }
 
+        var claimed = await files.ClaimAsync(item.Value.FileKey, command.MerchantId, StoragePurposes.StoreMedia, cancellationToken).ConfigureAwait(false);
+        if (claimed.IsFailure)
+        {
+            return claimed.Error.ForField("fileKey");
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
         return added.Value;
     }
 }
 
-internal sealed class UpdateStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock) : ICommandHandler<UpdateStoreMediaCommand>
+internal sealed class UpdateStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files, IClock clock)
+    : ICommandHandler<UpdateStoreMediaCommand>
 {
     public async Task<Result> HandleAsync(UpdateStoreMediaCommand command, CancellationToken cancellationToken)
     {
@@ -74,18 +102,30 @@ internal sealed class UpdateStoreMediaHandler(IStoreRepository stores, IStoresUn
             return item.Error;
         }
 
+        var before = StoreFiles.Keys(store);
         var updated = store.UpdateMedia(command.MediaId, item.Value, clock.UtcNow);
         if (updated.IsFailure)
         {
             return updated;
         }
 
+        if (!before.Contains(item.Value.FileKey))
+        {
+            var claimed = await files.ClaimAsync(item.Value.FileKey, command.MerchantId, StoragePurposes.StoreMedia, cancellationToken).ConfigureAwait(false);
+            if (claimed.IsFailure)
+            {
+                return claimed.Error.ForField("fileKey");
+            }
+        }
+
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
 
-internal sealed class RemoveStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork) : ICommandHandler<RemoveStoreMediaCommand>
+internal sealed class RemoveStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files)
+    : ICommandHandler<RemoveStoreMediaCommand>
 {
     public async Task<Result> HandleAsync(RemoveStoreMediaCommand command, CancellationToken cancellationToken)
     {
@@ -97,24 +137,44 @@ internal sealed class RemoveStoreMediaHandler(IStoreRepository stores, IStoresUn
             return StoreErrors.StoreNotFound;
         }
 
-        var removed = store.RemoveMedia(command.FileKey?.Trim() ?? string.Empty);
+        var before = StoreFiles.Keys(store);
+        var removed = store.RemoveMedia(command.MediaId);
         if (removed.IsFailure)
         {
             return removed;
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
 
-internal sealed class ApproveStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
-    : StoreChangeHandler<ApproveStoreMediaCommand>(stores, unitOfWork)
+internal sealed class ApproveStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files, IClock clock)
+    : ICommandHandler<ApproveStoreMediaCommand>
 {
-    protected override Guid StoreIdOf(ApproveStoreMediaCommand command) => command.StoreId;
+    public async Task<Result> HandleAsync(ApproveStoreMediaCommand command, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
 
-    protected override Result Change(Store store, ApproveStoreMediaCommand command) =>
-        store.ApproveMedia(command.MediaId, command.ActorId, clock.UtcNow);
+        var store = await stores.GetByIdAsync(new StoreId(command.StoreId), cancellationToken).ConfigureAwait(false);
+        if (store is null)
+        {
+            return StoreErrors.StoreNotFound;
+        }
+
+        var before = StoreFiles.Keys(store);
+        var approved = store.ApproveMedia(command.MediaId, command.ActorId, clock.UtcNow);
+        if (approved.IsFailure)
+        {
+            return approved;
+        }
+
+        // An approved logo/cover replaces the previous one: its file is released.
+        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
+        return Result.Success();
+    }
 }
 
 internal sealed class RejectStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)

@@ -73,3 +73,9 @@ public interface IStockReservations
 
     Task<Result> ReleaseAsync(IReadOnlyList<StockReservationLine> lines, string reference, CancellationToken cancellationToken = default);
 }
+
+/// <summary>For Stores: whether a store already has products (its currency is then locked).</summary>
+public interface IStoreListings
+{
+    Task<bool> HasProductsAsync(Guid storeId, CancellationToken cancellationToken = default);
+}

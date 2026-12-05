@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Paging;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
@@ -28,7 +30,104 @@ internal sealed class StoreRepository(StoresDbContext context)
 }
 
 internal sealed class StoreCategoryRepository(StoresDbContext context)
-    : EfRepository<StoresDbContext, StoreCategory, StoreCategoryId>(context), IStoreCategoryRepository;
+    : EfRepository<StoresDbContext, StoreCategory, StoreCategoryId>(context), IStoreCategoryRepository
+{
+    public async Task<IReadOnlyList<StoreCategory>> ListAsync(CancellationToken cancellationToken = default) =>
+        await Set.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+}
+
+/// <summary>Team and public store lists, and the review queue (projections, no tracking).</summary>
+internal sealed class StoreQueries(StoresDbContext context) : IStoreQueries
+{
+    public Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var stores = Filter(context.Stores.AsNoTracking(), categoryId, search);
+        if (status is { } wanted)
+        {
+            stores = stores.Where(s => s.Status == wanted);
+        }
+
+        return PageAsync(stores.OrderByDescending(s => s.CreatedAtUtc), page, cancellationToken);
+    }
+
+    public Task<PagedList<StoreRow>> ListActiveAsync(StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var stores = Filter(context.Stores.AsNoTracking(), categoryId, search)
+            .Where(s => s.Status == StoreStatus.Active && s.Profile != null);
+        return PageAsync(stores.OrderBy(s => s.Number), page, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<StoreReviewItem>> ReviewQueueAsync(int take, CancellationToken cancellationToken = default)
+    {
+        var edits = await context.Stores.AsNoTracking()
+            .Where(s => s.Status != StoreStatus.Closed)
+            .SelectMany(s => s.ProfileRevisions
+                .Where(r => r.Approval.State == ApprovalState.Pending)
+                .Select(r => new { StoreId = s.Id, s.Number, ItemId = r.Id, r.Approval.SubmittedAtUtc }))
+            .OrderBy(x => x.SubmittedAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var media = await context.Stores.AsNoTracking()
+            .Where(s => s.Status != StoreStatus.Closed)
+            .SelectMany(s => s.Media
+                .Where(m => m.Approval.State == ApprovalState.Pending)
+                .Select(m => new { StoreId = s.Id, s.Number, ItemId = m.Id, m.Approval.SubmittedAtUtc }))
+            .OrderBy(x => x.SubmittedAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return edits.Select(e => new StoreReviewItem(e.StoreId.Value, e.Number.Value, "profile", e.ItemId, e.SubmittedAtUtc))
+            .Concat(media.Select(m => new StoreReviewItem(m.StoreId.Value, m.Number.Value, "media", m.ItemId, m.SubmittedAtUtc)))
+            .OrderBy(i => i.SubmittedAtUtc)
+            .Take(take)
+            .ToList();
+    }
+
+    private static IQueryable<Store> Filter(IQueryable<Store> stores, StoreCategoryId? categoryId, string? search)
+    {
+        if (categoryId is { } category)
+        {
+            stores = stores.Where(s => s.CategoryId == category);
+        }
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            var pattern = "%" + search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            stores = stores.Where(s => EF.Functions.Like(s.SearchText, pattern));
+        }
+
+        return stores;
+    }
+
+    private static async Task<PagedList<StoreRow>> PageAsync(IQueryable<Store> stores, PageRequest page, CancellationToken cancellationToken)
+    {
+        var rows = await stores
+            .Select(s => new
+            {
+                s.Id,
+                s.Number,
+                s.CategoryId,
+                s.Status,
+                s.Profile,
+                Owner = s.Members.Where(m => m.Role == StoreRole.Owner).Select(m => (Guid?)m.UserId).FirstOrDefault(),
+                HasPendingEdit = s.ProfileRevisions.Any(r => r.Approval.State == ApprovalState.Pending),
+                PendingMedia = s.Media.Count(m => m.Approval.State == ApprovalState.Pending),
+                Logo = s.Media
+                    .Where(m => m.Role == StoreMediaRole.Logo && m.Approval.State == ApprovalState.Approved)
+                    .Select(m => m.Item.FileKey)
+                    .FirstOrDefault(),
+                s.CreatedAtUtc,
+            })
+            .ToPagedListAsync(page, cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows.Map(r => new StoreRow(
+            r.Id.Value, r.Number.Value, r.CategoryId.Value, r.Status, r.Profile, r.Owner, r.HasPendingEdit, r.PendingMedia, r.Logo, r.CreatedAtUtc));
+    }
+}
 
 internal sealed class StoreNumberSequence(StoresDbContext context) : IStoreNumberSequence
 {

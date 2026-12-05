@@ -60,6 +60,7 @@
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Contracts/SouqSharm.Stores.Contracts.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Application/SouqSharm.Stores.Application.csproj" />
     <Project Path="src/Modules/Stores/SouqSharm.Stores.Infrastructure/SouqSharm.Stores.Infrastructure.csproj" />
+    <Project Path="src/Modules/Stores/SouqSharm.Stores.Api/SouqSharm.Stores.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Listings/">
     <Project Path="src/Modules/Listings/SouqSharm.Listings.Domain/SouqSharm.Listings.Domain.csproj" />

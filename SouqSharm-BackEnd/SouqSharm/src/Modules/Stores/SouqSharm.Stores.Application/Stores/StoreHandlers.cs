@@ -1,3 +1,4 @@
+using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
@@ -306,24 +307,24 @@ internal sealed class SubmitStoreProfileHandler(IStoreRepository stores, IStores
     }
 }
 
-internal sealed class GetStoreHandler(IStoreRepository stores) : IQueryHandler<GetStoreQuery, StoreDetailsResponse>
+internal sealed class GetStoreHandler(IStoreRepository stores, IStoredObjects files) : IQueryHandler<GetStoreQuery, StoreDetailsResponse>
 {
     public async Task<Result<StoreDetailsResponse>> HandleAsync(GetStoreQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var store = await stores.GetByIdAsync(new StoreId(query.StoreId), cancellationToken).ConfigureAwait(false);
-        return store is null ? Result.Failure<StoreDetailsResponse>(StoreErrors.StoreNotFound) : StoreViews.Details(store);
+        return store is null ? Result.Failure<StoreDetailsResponse>(StoreErrors.StoreNotFound) : StoreViews.Details(store, files.ReadUrls(StoreFiles.Keys(store)));
     }
 }
 
-internal sealed class GetMyStoreHandler(IStoreRepository stores) : IQueryHandler<GetMyStoreQuery, StoreDetailsResponse>
+internal sealed class GetMyStoreHandler(IStoreRepository stores, IStoredObjects files) : IQueryHandler<GetMyStoreQuery, StoreDetailsResponse>
 {
     public async Task<Result<StoreDetailsResponse>> HandleAsync(GetMyStoreQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
         var store = await stores.GetByOwnerAsync(query.MerchantId, cancellationToken).ConfigureAwait(false);
-        return store is null ? Result.Failure<StoreDetailsResponse>(StoreErrors.StoreNotFound) : StoreViews.Details(store);
+        return store is null ? Result.Failure<StoreDetailsResponse>(StoreErrors.StoreNotFound) : StoreViews.Details(store, files.ReadUrls(StoreFiles.Keys(store)));
     }
 }

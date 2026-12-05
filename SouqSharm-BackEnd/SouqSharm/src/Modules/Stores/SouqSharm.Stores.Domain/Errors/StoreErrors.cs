@@ -19,6 +19,8 @@ public static class StoreErrors
     public static readonly Error OwnerRequiredWhileActive = new(StoresErrorCodes.Owner.RequiredWhileActive);
     public static readonly Error StoreNotFound = new(StoresErrorCodes.Store.NotFound);
     public static readonly Error CategoryNotFound = new(StoresErrorCodes.Category.NotFound);
+    public static readonly Error CategorySlugTaken = new(StoresErrorCodes.Category.SlugTaken);
+    public static readonly Error StatusInvalid = new(StoresErrorCodes.Status.Unknown);
     public static readonly Error AccountNotFound = new(StoresErrorCodes.Owner.AccountNotFound);
     public static readonly Error NotMerchant = new(StoresErrorCodes.Owner.NotMerchant);
     public static readonly Error AccountInactive = new(StoresErrorCodes.Owner.AccountInactive);
