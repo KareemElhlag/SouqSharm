@@ -73,6 +73,7 @@
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Domain/SouqSharm.Reviews.Domain.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Application/SouqSharm.Reviews.Application.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Infrastructure/SouqSharm.Reviews.Infrastructure.csproj" />
+    <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Api/SouqSharm.Reviews.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Commerce/">
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Domain/SouqSharm.Commerce.Domain.csproj" />
