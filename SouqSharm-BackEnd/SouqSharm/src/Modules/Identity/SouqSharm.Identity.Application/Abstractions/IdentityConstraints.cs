@@ -8,5 +8,4 @@ public static class IdentityConstraints
 {
     public const string UniqueEmail = "ux_users_email";
     public const string UniquePhone = "ux_users_phone_number";
-    public const string UniqueStoreNumber = "ux_stores_store_number";
 }

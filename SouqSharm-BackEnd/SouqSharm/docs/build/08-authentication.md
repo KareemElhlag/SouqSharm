@@ -21,7 +21,7 @@
 ```
 Header:  { "alg": "ES256", "typ": "at+jwt", "kid": "2026-11-a" }
 Payload: { "iss", "aud", "sub": userId, "sid": sessionId, "jti", "iat", "nbf", "exp" (+15 min),
-           "auth_time", "amr": ["pwd"], "account_type": "individual"|"store", "store_number"?, "verified", "lang" }
+           "auth_time", "amr": ["pwd"], "account_type": "individual"|"merchant"|"staff", "verified", "lang" }
 ```
 - مفيش إيميل ولا موبايل جوه التوكن، لأن أي حد معاه التوكن يقدر يقراه.
 - **التحقق:** ES256 بس، و `typ` لازم يكون `at+jwt`، و `kid` لازم يكون معروف، والـ iss والـ aud والمدة بفرق 30 ثانية، والتوقيع إلزامي، و `MapInboundClaims=false`، وبعد كده **الـ Session لازم تكون شغالة** (`ISessionValidator` مع Cache لمدة 30 ثانية).
@@ -80,8 +80,8 @@ sequenceDiagram
 ## Policies و ICurrentUser
 - **Fail-closed:** فيه `FallbackPolicy` = مستخدم داخل. أي Endpoint من غير `[Authorize]` أو `[AllowAnonymous]` بيطلب تسجيل دخول، والاختبار المعماري `ControllerSecurityTests` بيتأكد إن كل Action كاتب واحدة منهم صراحة. الـ Health و الجذر `/` و OpenAPI (Development) و الـ Diagnostics مفتوحين صراحة. طلب مجهول لمسار مش موجود بيرجع 401 (مايبانش إيه المسارات الموجودة)، والمستخدم الداخل بياخد 404.
 - **Rate limiting:** المستخدم الداخل له حصته (`user:<sub>`)، والمجهول بالـ IP (اللي بييجي صح من البروكسي الموثوق، شوف `04-hosting-config.md`).
-- `[Authorize(Policy = AuthPolicies.Individual)]` و `AuthPolicies.Store` و `AuthPolicies.Verified` (لأي حاجة فيها فلوس).
-- `ICurrentUser` (UserId و PreferredLanguage) و `ICurrentBusiness` (الاستور = الحساب) بيقروا من الـ Claims (`ClaimsCurrentUser` في Api.Shared). رسايل الأخطاء بتطلع بلغة المستخدم المسجل.
+- `[Authorize(Policy = AuthPolicies.Individual)]` و `AuthPolicies.Merchant` و `AuthPolicies.Staff` و `AuthPolicies.Verified` (لأي حاجة فيها فلوس).
+- `ICurrentUser` (UserId و PreferredLanguage) بيقرا من الـ Claims (`ClaimsCurrentUser` في Api.Shared). رسايل الأخطاء بتطلع بلغة المستخدم المسجل.
 
 ## الإعدادات
 

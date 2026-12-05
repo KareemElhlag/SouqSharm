@@ -42,14 +42,14 @@ internal static class TestData
     public static Store Active(StoreCategory? category = null)
     {
         var store = Draft(category);
-        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, FullProfile(), Staff, Now).ThrowIfFailed();
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, FullProfile(), LanguageCode.Defaults, Staff, Now).ThrowIfFailed();
         store.LinkOwner(Merchant, Staff, Now).ThrowIfFailed();
         store.Activate(Staff, Now).ThrowIfFailed();
         store.ClearDomainEvents();
         return store;
     }
 
-    private static void ThrowIfFailed(this Result result)
+    internal static void ThrowIfFailed(this Result result)
     {
         if (result.IsFailure)
         {

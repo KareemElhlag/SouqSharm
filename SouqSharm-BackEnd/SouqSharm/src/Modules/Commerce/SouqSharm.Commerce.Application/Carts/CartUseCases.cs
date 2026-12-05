@@ -7,7 +7,6 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.ExchangeRates;
 
 namespace SouqSharm.Commerce.Application.Carts;
 
@@ -20,8 +19,8 @@ public sealed record ChangeCartLineCommand(Guid CustomerId, Guid LineId, int Qua
 /// <summary>DELETE /api/cart/lines/{lineId}.</summary>
 public sealed record RemoveCartLineCommand(Guid CustomerId, Guid LineId) : ICommand;
 
-/// <summary>GET /api/cart?currency=USD: lines with today's prices and flags, totals per store, estimates.</summary>
-public sealed record GetCartQuery(Guid CustomerId, string? EstimateCurrency) : IQuery<CartView>;
+/// <summary>GET /api/cart: lines with today's prices and flags, totals per store.</summary>
+public sealed record GetCartQuery(Guid CustomerId) : IQuery<CartView>;
 
 public sealed record CartView(IReadOnlyList<CartLineView> Lines, IReadOnlyList<CartStoreTotal> Stores);
 
@@ -43,8 +42,8 @@ public sealed record CartLineView(
     bool PriceChanged,
     string? Block);
 
-/// <summary>Total of one store in its currency (each store becomes its own purchase request), with an estimate.</summary>
-public sealed record CartStoreTotal(Guid StoreId, decimal Total, string Currency, decimal? Estimate, string? EstimateCurrency);
+/// <summary>Total of one store in its currency (each store becomes its own purchase request).</summary>
+public sealed record CartStoreTotal(Guid StoreId, decimal Total, string Currency);
 
 internal static class CartQuotes
 {
@@ -165,24 +164,12 @@ internal sealed class RemoveCartLineHandler(ICartRepository carts, ICommerceUnit
 
 internal sealed class GetCartHandler(
     IListingCatalog catalog,
-    ICartRepository carts,
-    IExchangeRates rates) : IQueryHandler<GetCartQuery, CartView>
+    ICartRepository carts) : IQueryHandler<GetCartQuery, CartView>
 {
     public async Task<Result<CartView>> HandleAsync(GetCartQuery query, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        Currency? estimateCurrency = null;
-        if (!string.IsNullOrWhiteSpace(query.EstimateCurrency))
-        {
-            var parsed = Currency.FromCode(query.EstimateCurrency);
-            if (parsed.IsFailure)
-            {
-                return CommerceErrors.CurrencyUnsupported.ForField("currency");
-            }
-
-            estimateCurrency = parsed.Value;
-        }
 
         var cart = await carts.GetForCustomerAsync(query.CustomerId, CartType.Physical, cancellationToken).ConfigureAwait(false);
         if (cart is null || cart.Lines.Count == 0)
@@ -207,51 +194,12 @@ internal sealed class GetCartHandler(
             quote.Price is not null && quote.Price.UnitWithExtras != line.UnitPriceSeen,
             CartQuotes.BlockOf(quote, line.Quantity))).ToList();
 
-        var stores = new List<CartStoreTotal>();
-        foreach (var group in lines.Where(l => l.Block is null && l.UnitPriceNow is not null).GroupBy(l => (l.StoreId, l.Currency)))
-        {
-            var total = group.Sum(l => l.UnitPriceNow!.Value * l.Quantity);
-            decimal? estimate = null;
-            if (estimateCurrency is not null)
-            {
-                var rate = await Estimates.RateAsync(rates, group.Key.Currency, estimateCurrency, cancellationToken).ConfigureAwait(false);
-                estimate = rate is null ? null : decimal.Round(total * rate.Rate, estimateCurrency.DecimalPlaces, MidpointRounding.AwayFromZero);
-            }
-
-            stores.Add(new CartStoreTotal(group.Key.StoreId, total, group.Key.Currency, estimate, estimate is null ? null : estimateCurrency!.Code));
-        }
+        var stores = lines
+            .Where(l => l.Block is null && l.UnitPriceNow is not null)
+            .GroupBy(l => (l.StoreId, l.Currency))
+            .Select(g => new CartStoreTotal(g.Key.StoreId, g.Sum(l => l.UnitPriceNow!.Value * l.Quantity), g.Key.Currency))
+            .ToList();
 
         return new CartView(lines, stores);
-    }
-}
-
-/// <summary>Display estimates; a missing rate or a failing provider gives no estimate, never an error.</summary>
-internal static class Estimates
-{
-    public static async Task<ExchangeRate?> RateAsync(IExchangeRates rates, string fromCode, Currency to, CancellationToken cancellationToken)
-    {
-        var from = Currency.FromCode(fromCode);
-        if (from.IsFailure)
-        {
-            return null;
-        }
-
-        if (from.Value == to)
-        {
-            return new ExchangeRate(1m, DateTimeOffset.MinValue);
-        }
-
-        try
-        {
-            return await rates.GetAsync(from.Value, to, cancellationToken).ConfigureAwait(false);
-        }
-        catch (HttpRequestException)
-        {
-            return null;
-        }
-        catch (TimeoutException)
-        {
-            return null;
-        }
     }
 }

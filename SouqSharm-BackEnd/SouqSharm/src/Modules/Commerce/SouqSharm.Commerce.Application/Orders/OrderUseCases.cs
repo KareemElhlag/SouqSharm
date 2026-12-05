@@ -49,8 +49,6 @@ public sealed record OrderDetails(
     decimal Subtotal,
     decimal Discount,
     decimal Total,
-    decimal? EstimateTotal,
-    string? EstimateCurrency,
     DateTimeOffset CreatedAtUtc,
     IReadOnlyList<OrderLineDetails> Lines,
     IReadOnlyList<OrderStatusEntry> History);
@@ -179,8 +177,6 @@ internal static class OrderViews
         order.Subtotal.Amount,
         order.Discount.Amount,
         order.Total.Amount,
-        order.EstimateTotal?.Amount,
-        order.EstimateTotal?.Currency.Code,
         order.CreatedAtUtc,
         order.Lines.Select(l => new OrderLineDetails(
             l.ProductId,

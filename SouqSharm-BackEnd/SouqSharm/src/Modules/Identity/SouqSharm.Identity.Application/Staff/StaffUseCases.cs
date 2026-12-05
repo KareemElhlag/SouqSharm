@@ -35,14 +35,15 @@ public sealed record GetStaffMeQuery(Guid UserId) : IQuery<StaffResponse>;
 public sealed record StaffResponse(Guid Id, string Name, string Email, string Status, IReadOnlyList<string> Permissions)
 {
     internal static StaffResponse From(StaffMember staff) =>
-        new(staff.Id.Value, staff.DisplayName, staff.Email.Value, staff.Status.ToString(), staff.Permissions);
+        new(staff.Id.Value, staff.DisplayName, staff.Email?.Value ?? string.Empty, staff.Status.ToString(), staff.Permissions);
 }
 
 internal sealed class CreateStaffHandler(
     IStaffRepository staff,
     IIdentityUnitOfWork unitOfWork,
     IPasswordHasher passwordHasher,
-    IPhoneNumberParser phoneParser) : ICommandHandler<CreateStaffCommand, CreateStaffResponse>
+    IPhoneNumberParser phoneParser,
+    ISupportedLanguages languages) : ICommandHandler<CreateStaffCommand, CreateStaffResponse>
 {
     public async Task<Result<CreateStaffResponse>> HandleAsync(CreateStaffCommand command, CancellationToken cancellationToken)
     {
@@ -67,7 +68,7 @@ internal sealed class CreateStaffHandler(
             errors.Add(name.Error.ForField("firstName"));
         }
 
-        if (!LanguageCodeExtensions.TryParseIsoCode(command.PreferredLanguage, out var language))
+        if (!LanguageCode.TryParse(command.PreferredLanguage, out var language) || !languages.IsSupported(language))
         {
             errors.Add(new Error(IdentityErrorCodes.Registration.LanguageUnsupported).ForField("preferredLanguage"));
         }

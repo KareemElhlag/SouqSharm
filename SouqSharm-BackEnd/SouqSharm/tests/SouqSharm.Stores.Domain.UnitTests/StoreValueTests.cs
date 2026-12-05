@@ -29,8 +29,8 @@ public sealed class StoreValueTests
     [Fact]
     public void Profile_FirstMissingLanguage()
     {
-        Assert.Equal(LanguageCode.English, TestData.ArabicProfile().FirstMissingLanguage());
-        Assert.Null(TestData.FullProfile().FirstMissingLanguage());
+        Assert.Equal(LanguageCode.English, TestData.ArabicProfile().FirstMissingLanguage(LanguageCode.Defaults));
+        Assert.Null(TestData.FullProfile().FirstMissingLanguage(LanguageCode.Defaults));
     }
 
     [Theory]

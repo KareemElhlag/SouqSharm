@@ -11,8 +11,8 @@ public sealed record GetMeQuery(Guid UserId) : IQuery<MeResponse>;
 
 public sealed record MeResponse(
     AccountSummary Account,
-    string Email,
-    string Phone,
+    string? Email,
+    string? Phone,
     bool EmailConfirmed,
     bool PhoneConfirmed,
     string Status,
@@ -32,8 +32,8 @@ internal sealed class GetMeHandler(IUserRepository users) : IQueryHandler<GetMeQ
 
         return new MeResponse(
             AccountSummary.From(user),
-            user.Email.Value,
-            user.PhoneNumber.Value,
+            user.Email?.Value,
+            user.PhoneNumber?.Value,
             user.EmailConfirmed,
             user.PhoneConfirmed,
             user.Status.ToString(),

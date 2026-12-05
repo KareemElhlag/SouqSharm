@@ -1,5 +1,5 @@
-using SouqSharm.SharedKernel.Errors;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Errors;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.Stores.Domain.Errors;
 using SouqSharm.Stores.Domain.Stores;
@@ -15,7 +15,7 @@ public sealed class StoreProfileApprovalTests
         var revision = store.PendingProfileEdit!;
         var final = TestData.FullProfile();
 
-        Assert.True(store.ApproveProfileEdit(revision.Id, final, TestData.Staff, TestData.Now).IsSuccess);
+        Assert.True(store.ApproveProfileEdit(revision.Id, final, LanguageCode.Defaults, TestData.Staff, TestData.Now).IsSuccess);
 
         Assert.Equal(final, store.Profile);
         Assert.Null(store.PendingProfileEdit);
@@ -30,7 +30,7 @@ public sealed class StoreProfileApprovalTests
         var store = TestData.Draft();
         var arabicOnly = TestData.ArabicProfile();
 
-        var error = store.ApproveProfileEdit(store.PendingProfileEdit!.Id, arabicOnly, TestData.Staff, TestData.Now).Error;
+        var error = store.ApproveProfileEdit(store.PendingProfileEdit!.Id, arabicOnly, LanguageCode.Defaults, TestData.Staff, TestData.Now).Error;
 
         Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, error.Code);
         Assert.NotNull(store.PendingProfileEdit);
@@ -43,7 +43,7 @@ public sealed class StoreProfileApprovalTests
         var store = TestData.Draft();
         var final = StoreProfile.Create(LanguageCode.Arabic, TestData.AllLanguages("n"), TestData.Text("وصف")).Value;
 
-        Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, store.ApproveProfileEdit(store.PendingProfileEdit!.Id, final, TestData.Staff, TestData.Now).Error.Code);
+        Assert.Equal(StoresErrorCodes.Profile.TranslationMissing, store.ApproveProfileEdit(store.PendingProfileEdit!.Id, final, LanguageCode.Defaults, TestData.Staff, TestData.Now).Error.Code);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class StoreProfileApprovalTests
     {
         var store = TestData.Draft();
 
-        Assert.Equal(StoresErrorCodes.Profile.StaleRevision, store.ApproveProfileEdit(Guid.NewGuid(), TestData.FullProfile(), TestData.Staff, TestData.Now).Error.Code);
+        Assert.Equal(StoresErrorCodes.Profile.StaleRevision, store.ApproveProfileEdit(Guid.NewGuid(), TestData.FullProfile(), LanguageCode.Defaults, TestData.Staff, TestData.Now).Error.Code);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class StoreProfileApprovalTests
     {
         var store = TestData.Active();
 
-        Assert.Equal(StoresErrorCodes.Profile.NoPendingEdit, store.ApproveProfileEdit(Guid.NewGuid(), TestData.FullProfile(), TestData.Staff, TestData.Now).Error.Code);
+        Assert.Equal(StoresErrorCodes.Profile.NoPendingEdit, store.ApproveProfileEdit(Guid.NewGuid(), TestData.FullProfile(), LanguageCode.Defaults, TestData.Staff, TestData.Now).Error.Code);
         Assert.Equal(StoresErrorCodes.Profile.NoPendingEdit, store.RejectProfileEdit(Guid.NewGuid(), "x", TestData.Staff, TestData.Now).Error.Code);
     }
 

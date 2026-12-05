@@ -5,7 +5,8 @@ namespace SouqSharm.SharedServices.Contracts.ExchangeRates;
 /// <summary>
 /// Exchange rates for price estimates only (decision 10): prices and payment stay in the store currency.
 /// Implementations cache (e.g. one hour) and answer null when the provider is down — callers then show the price
-/// without an estimate and never block a purchase.
+/// without an estimate and never block a purchase. No provider is chosen yet, so nothing implements or uses this and
+/// the estimate is off (cart, checkout and orders show the store currency only).
 /// </summary>
 public interface IExchangeRates
 {

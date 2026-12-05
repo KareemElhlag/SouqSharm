@@ -18,13 +18,17 @@ public sealed record RegistrationInput(
     string? PreferredLanguage,
     bool AcceptTerms,
     string? TermsVersion,
-    string? CaptchaToken);
-
-/// <summary>Checked, normalised login data, with the password already hashed.</summary>
-public sealed record AccountCredentials(Email Email, PhoneNumber Phone, LanguageCode Language, string PasswordHash);
+    string? CaptchaToken,
+    bool ContactOptional = false);
 
 /// <summary>
-/// The steps shared by "register individual" and "register store", in the order that closes the known gaps
+/// Checked, normalised login data, with the password already hashed. Email and phone are both set, except for a
+/// merchant, who needs at least one of them.
+/// </summary>
+public sealed record AccountCredentials(Email? Email, PhoneNumber? Phone, LanguageCode Language, string PasswordHash);
+
+/// <summary>
+/// The steps shared by "register individual" and "register merchant", in the order that closes the known gaps
 /// (see docs/build/07-registration.md):
 /// bot check → terms → field checks (all errors at once) → hash (always, so a taken email is not faster) →
 /// in one transaction: release abandoned registrations, reject live duplicates, create, save →
@@ -39,7 +43,8 @@ public sealed class AccountRegistrar(
     ICaptchaVerifier captcha,
     RegistrationSettings settings,
     OtpService otp,
-    IClock clock)
+    IClock clock,
+    ISupportedLanguages languages)
 {
     public async Task<Result<AccountCredentials>> PrepareAsync(
         RegistrationInput input,
@@ -65,31 +70,52 @@ public sealed class AccountRegistrar(
             errors.Add(new Error(IdentityErrorCodes.Terms.Outdated, ("version", settings.TermsVersion)).ForField("termsVersion"));
         }
 
-        if (!LanguageCodeExtensions.TryParseIsoCode(input.PreferredLanguage, out var language))
+        if (!LanguageCode.TryParse(input.PreferredLanguage, out var language) || !languages.IsSupported(language))
         {
             errors.Add(new Error(IdentityErrorCodes.Registration.LanguageUnsupported).ForField("preferredLanguage"));
         }
 
-        var email = Email.Create(input.Email);
-        if (email.IsFailure)
+        // A merchant may leave one of the two empty (not both); everyone else gives both.
+        var hasEmail = !string.IsNullOrWhiteSpace(input.Email);
+        var hasPhone = !string.IsNullOrWhiteSpace(input.Phone);
+        if (input.ContactOptional && !hasEmail && !hasPhone)
         {
-            errors.Add(email.Error.ForField("email"));
-        }
-        else if (DisposableEmailDomains.IsDisposable(email.Value.Domain))
-        {
-            errors.Add(new Error(IdentityErrorCodes.Email.Disposable).ForField("email"));
+            errors.Add(UserErrors.ContactRequired);
         }
 
-        var phone = phoneParser.Parse(input.Phone);
-        if (phone.IsFailure)
+        Email? email = null;
+        if (hasEmail || !input.ContactOptional)
         {
-            errors.Add(phone.Error.ForField("phone"));
+            var parsed = Email.Create(input.Email);
+            if (parsed.IsFailure)
+            {
+                errors.Add(parsed.Error.ForField("email"));
+            }
+            else if (DisposableEmailDomains.IsDisposable(parsed.Value.Domain))
+            {
+                errors.Add(new Error(IdentityErrorCodes.Email.Disposable).ForField("email"));
+            }
+            else
+            {
+                email = parsed.Value;
+            }
         }
 
-        var password = PasswordPolicy.Validate(
-            input.Password,
-            email.IsSuccess ? email.Value.Value : input.Email,
-            phone.IsSuccess ? phone.Value.Value : null);
+        PhoneNumber? phone = null;
+        if (hasPhone || !input.ContactOptional)
+        {
+            var parsed = phoneParser.Parse(input.Phone);
+            if (parsed.IsFailure)
+            {
+                errors.Add(parsed.Error.ForField("phone"));
+            }
+            else
+            {
+                phone = parsed.Value;
+            }
+        }
+
+        var password = PasswordPolicy.Validate(input.Password, email?.Value ?? input.Email, phone?.Value);
         if (password.IsFailure)
         {
             errors.Add(password.Error.ForField("password"));
@@ -105,7 +131,7 @@ public sealed class AccountRegistrar(
             return Result.Failure<AccountCredentials>(new ValidationError(errors));
         }
 
-        return new AccountCredentials(email.Value, phone.Value, language, passwordHash);
+        return new AccountCredentials(email, phone, language, passwordHash);
     }
 
     /// <summary>
@@ -144,7 +170,7 @@ public sealed class AccountRegistrar(
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        if (created.IsSuccess)
+        if (created.IsSuccess && created.Value.Email is not null)
         {
             // The account is committed: send the email verification code right away (queued, the response does not
             // wait for the email). If this ever fails, the user simply asks for a code from the verification endpoint.
@@ -160,7 +186,7 @@ public sealed class AccountRegistrar(
         var ttl = TimeSpan.FromDays(settings.UnverifiedAccountTtlDays);
         var released = false;
 
-        var byEmail = await users.GetByEmailAsync(credentials.Email, cancellationToken).ConfigureAwait(false);
+        var byEmail = credentials.Email is null ? null : await users.GetByEmailAsync(credentials.Email, cancellationToken).ConfigureAwait(false);
         if (byEmail is not null)
         {
             if (!byEmail.IsAbandonedRegistration(now, ttl))
@@ -172,7 +198,7 @@ public sealed class AccountRegistrar(
             released = true;
         }
 
-        var byPhone = await users.GetByPhoneAsync(credentials.Phone, cancellationToken).ConfigureAwait(false);
+        var byPhone = credentials.Phone is null ? null : await users.GetByPhoneAsync(credentials.Phone, cancellationToken).ConfigureAwait(false);
         if (byPhone is not null && !ReferenceEquals(byPhone, byEmail))
         {
             if (!byPhone.IsAbandonedRegistration(now, ttl))

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SouqSharm.Api.Shared.Platform;
 using SouqSharm.Identity.Application.Registration.RegisterIndividual;
-using SouqSharm.Identity.Application.Registration.RegisterStore;
+using SouqSharm.Identity.Application.Registration.RegisterMerchant;
 using SouqSharm.SharedKernel.Messaging;
 
 namespace SouqSharm.Identity.Api.Controllers;
@@ -35,19 +35,22 @@ public sealed class RegistrationController : IdentityControllerBase
         return FromResult(result, response => Created($"/api/identity/users/{response.UserId}", response));
     }
 
-    /// <summary>Create a store account with its first activity (Draft until an admin verifies it).</summary>
-    [HttpPost("store")]
-    [ProducesResponseType<RegisterStoreResponse>(StatusCodes.Status201Created)]
+    /// <summary>
+    /// Create a merchant account (email or phone, at least one). It can do nothing on the merchant side until the
+    /// team links it to a store.
+    /// </summary>
+    [HttpPost("merchant")]
+    [ProducesResponseType<RegisterMerchantResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
-    public async Task<IActionResult> RegisterStore(
-        RegisterStoreCommand command,
-        [FromServices] ICommandHandler<RegisterStoreCommand, RegisterStoreResponse> handler,
+    public async Task<IActionResult> RegisterMerchant(
+        RegisterMerchantCommand command,
+        [FromServices] ICommandHandler<RegisterMerchantCommand, RegisterMerchantResponse> handler,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         var result = await handler.HandleAsync(command, cancellationToken);
-        return FromResult(result, response => Created($"/api/identity/stores/{response.StoreNumber}", response));
+        return FromResult(result, response => Created($"/api/identity/users/{response.UserId}", response));
     }
 }

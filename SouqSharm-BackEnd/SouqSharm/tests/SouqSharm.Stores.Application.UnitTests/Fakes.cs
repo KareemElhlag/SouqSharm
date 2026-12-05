@@ -124,10 +124,11 @@ internal sealed class FakeAccounts : IAccountDirectory, IAccountSuspension
         return Task.FromResult(Result.Success());
     }
 
-    public Guid AddMerchant(bool verified = true, AccountState state = AccountState.Active, AccountKind kind = AccountKind.Merchant)
+    /// <summary><paramref name="verified"/>: the email was confirmed. <paramref name="hasEmail"/> false = phone only.</summary>
+    public Guid AddMerchant(bool verified = true, AccountState state = AccountState.Active, AccountKind kind = AccountKind.Merchant, bool hasEmail = true)
     {
         var id = Guid.CreateVersion7();
-        Items[id] = new AccountInfo(id, kind, state, verified, "Mona Hassan", "en");
+        Items[id] = new AccountInfo(id, kind, state, verified && hasEmail, "Mona Hassan", "en", hasEmail, hasEmail && verified);
         return id;
     }
 }
@@ -159,7 +160,7 @@ internal static class Data
             [LanguageCode.English] = "Restaurant",
             [LanguageCode.Russian] = "Ресторан",
         }).Value;
-        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, StoreProfile.Create(LanguageCode.Arabic, all, null).Value, Staff, Now);
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, StoreProfile.Create(LanguageCode.Arabic, all, null).Value, LanguageCode.Defaults, Staff, Now);
         store.LinkOwner(ownerId, Staff, Now);
         store.Activate(Staff, Now);
         store.ClearDomainEvents();

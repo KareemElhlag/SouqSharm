@@ -1,5 +1,4 @@
 using SouqSharm.Identity.Domain.Errors;
-using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.ValueObjects;
 using SouqSharm.SharedKernel.Primitives;
 
@@ -44,49 +43,6 @@ public sealed class RegistrationRulesTests
     {
         Assert.True(PersonName.Create("منى", "حسن").IsSuccess);
         Assert.True(PersonName.Create("Мона", "Хасан").IsSuccess);
-    }
-
-    [Theory]
-    [InlineData("SouqSharm")]
-    [InlineData("Souq-Sharm Shop")]
-    [InlineData("سوق شرم")]
-    [InlineData("الإدارة")]
-    [InlineData("ادارة المنصة")]
-    [InlineData("Official Store")]
-    [InlineData("Поддержка")]
-    public void StoreName_Reserved(string name) =>
-        Assert.True(StoreNamePolicy.IsReserved(LocalizedText.Create(LanguageCode.Arabic, name).Value));
-
-    [Theory]
-    [InlineData("مطعم منى")]
-    [InlineData("Sharm Diving Center")]
-    [InlineData("Naama Bay Market")]
-    [InlineData("Badminton Club")]
-    public void StoreName_Normal(string name) =>
-        Assert.False(StoreNamePolicy.IsReserved(LocalizedText.Create(LanguageCode.English, name).Value));
-
-    [Fact]
-    public void Store_CannotRegister_OrRename_WithAReservedName()
-    {
-        var reserved = LocalizedText.Create(LanguageCode.English, "SouqSharm Support").Value;
-
-        var register = Store.Register(
-            Email.Create("s@example.com").Value, PhoneNumber.Create("+201001234567").Value, "hash", LanguageCode.Arabic,
-            StoreNumber.FromSequence(100001), reserved, "Owner", TestData.Activity("retail"), TestData.Now);
-        Assert.Equal(StoreErrors.NameReserved, register.Error);
-
-        Assert.Equal(StoreErrors.NameReserved, TestData.NewStore().Rename(reserved).Error);
-    }
-
-    [Fact]
-    public void Store_OwnerName_WithHiddenCharacters_IsRejected()
-    {
-        var result = Store.Register(
-            Email.Create("s@example.com").Value, PhoneNumber.Create("+201001234567").Value, "hash", LanguageCode.Arabic,
-            StoreNumber.FromSequence(100001), LocalizedText.Create(LanguageCode.Arabic, "محل").Value, "Own\u200Ber",
-            TestData.Activity("retail"), TestData.Now);
-
-        Assert.Equal(IdentityErrorCodes.Store.OwnerNameInvalid, result.Error.Code);
     }
 
     [Fact]

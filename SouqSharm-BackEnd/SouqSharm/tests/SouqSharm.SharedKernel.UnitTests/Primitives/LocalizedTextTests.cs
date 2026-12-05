@@ -28,11 +28,14 @@ public sealed class LocalizedTextTests
     }
 
     [Fact]
-    public void Create_WithUndefinedLanguage_Fails()
+    public void Create_AcceptsAnyLanguage_WhichOnesAreOfferedIsASettingsCheck()
     {
-        var result = LocalizedText.Create((LanguageCode)99, "x");
+        Assert.True(LanguageCode.TryParse("de", out var german));
 
-        Assert.Equal(SharedKernelErrorCodes.LocalizedText.UnsupportedLanguage, result.Error.Code);
+        var result = LocalizedText.Create(german, "Hotel");
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal("Hotel", result.Value.Get(german));
     }
 
     [Fact]
@@ -66,11 +69,12 @@ public sealed class LocalizedTextTests
     }
 
     [Theory]
-    [InlineData("ar", LanguageCode.Arabic)]
-    [InlineData("EN", LanguageCode.English)]
-    [InlineData(" ru ", LanguageCode.Russian)]
-    public void LanguageCode_ParsesIsoCodes(string iso, LanguageCode expected)
+    [InlineData("ar", "ar")]
+    [InlineData("EN", "en")]
+    [InlineData(" ru ", "ru")]
+    public void LanguageCode_ParsesIsoCodes(string iso, string code)
     {
+        Assert.True(LanguageCode.TryParse(code, out var expected));
         Assert.True(LanguageCodeExtensions.TryParseIsoCode(iso, out var language));
         Assert.Equal(expected, language);
         Assert.Equal(expected.ToIsoCode(), iso.Trim().ToLowerInvariant());

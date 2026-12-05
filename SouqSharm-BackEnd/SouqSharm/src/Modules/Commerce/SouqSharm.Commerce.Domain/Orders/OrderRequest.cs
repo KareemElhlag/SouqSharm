@@ -27,7 +27,8 @@ public enum OrderStatus
 /// A purchase request for one store (Q5): created at checkout, then followed by the team on WhatsApp.
 /// Prices, names and discounts are copied at creation and never change afterwards. Statuses only move forward
 /// (a step may be skipped); Cancelled is possible until Shipped, with a reason. Every change is logged.
-/// Payment is in the store currency; the estimate in the customer's currency is for display only (decision 10).
+/// Payment is in the store currency (decision 10). The estimate in the customer's currency is off until a rate
+/// provider is chosen.
 /// </summary>
 public sealed class OrderRequest : AggregateRoot<OrderRequestId>
 {
@@ -110,11 +111,6 @@ public sealed class OrderRequest : AggregateRoot<OrderRequestId>
 
     public Money Total { get; private set; }
 
-    /// <summary>The total in the customer's currency at checkout (display only; null when no rate was available).</summary>
-    public Money? EstimateTotal { get; private set; }
-
-    public DateTimeOffset? EstimateRateAtUtc { get; private set; }
-
     public OrderStatus Status { get; private set; }
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
@@ -164,19 +160,6 @@ public sealed class OrderRequest : AggregateRoot<OrderRequestId>
         order._statusLog.Add(new OrderStatusChange(null, OrderStatus.Requested, null, customerId, now));
         order.Raise(new OrderRequested(order.Id, order.Number, storeId, customerId, now));
         return order;
-    }
-
-    /// <summary>Stores the display estimate in the customer's currency (rate × total, rounded to that currency).</summary>
-    public void SetEstimate(Currency currency, decimal rate, DateTimeOffset rateAtUtc)
-    {
-        ArgumentNullException.ThrowIfNull(currency);
-        if (rate <= 0)
-        {
-            return;
-        }
-
-        EstimateTotal = Money.Create(decimal.Round(Total.Amount * rate, currency.DecimalPlaces, MidpointRounding.AwayFromZero), currency).Value;
-        EstimateRateAtUtc = rateAtUtc;
     }
 
     /// <summary>

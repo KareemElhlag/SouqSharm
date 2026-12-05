@@ -11,12 +11,13 @@ using SouqSharm.SharedKernel.Results;
 namespace SouqSharm.Identity.Application.Registration.RegisterMerchant;
 
 /// <summary>
-/// Body of POST /api/auth/register/merchant. Same checks as an individual (password policy, terms, captcha, email code);
-/// the account can do nothing on /api/merchant until the team links it to a store.
+/// Body of POST /api/identity/register/merchant. Email or phone, at least one (the other may be left out). Same checks
+/// as an individual otherwise (password policy, terms, captcha; the email code when there is an email). The account can
+/// do nothing on /api/merchant until the team links it to a store.
 /// </summary>
 public sealed record RegisterMerchantCommand(
-    string Email,
-    string Phone,
+    string? Email,
+    string? Phone,
     string Password,
     string FirstName,
     string LastName,
@@ -26,7 +27,7 @@ public sealed record RegisterMerchantCommand(
     string? CaptchaToken = null) : ICommand<RegisterMerchantResponse>
 {
     internal RegistrationInput ToInput() =>
-        new(Email, Phone, Password, PreferredLanguage, AcceptTerms, TermsVersion, CaptchaToken);
+        new(Email, Phone, Password, PreferredLanguage, AcceptTerms, TermsVersion, CaptchaToken, ContactOptional: true);
 
     /// <summary>Never print the password.</summary>
     public override string ToString() => $"{nameof(RegisterMerchantCommand)} {{ Email = {Email} }}";
@@ -38,8 +39,11 @@ public sealed class RegisterMerchantValidator : AbstractValidator<RegisterMercha
 {
     public RegisterMerchantValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().MaximumLength(Email.MaxLength);
-        RuleFor(x => x.Phone).NotEmpty().MaximumLength(32);
+        RuleFor(x => x.Email).MaximumLength(Email.MaxLength);
+        RuleFor(x => x.Phone).MaximumLength(32);
+        RuleFor(x => x.Email)
+            .Must((command, _) => !string.IsNullOrWhiteSpace(command.Email) || !string.IsNullOrWhiteSpace(command.Phone))
+            .WithErrorCode(IdentityErrorCodes.Registration.ContactRequired);
         RuleFor(x => x.Password).NotEmpty();
         RuleFor(x => x.FirstName).NotEmpty().MaximumLength(PersonName.MaxLength);
         RuleFor(x => x.LastName).NotEmpty().MaximumLength(PersonName.MaxLength);
@@ -79,8 +83,12 @@ internal sealed class RegisterMerchantHandler(
                     name.Value,
                     credentials.Value.Language,
                     clock.UtcNow);
-                merchants.Add(merchant);
-                return Task.FromResult(Result.Success(merchant));
+                if (merchant.IsSuccess)
+                {
+                    merchants.Add(merchant.Value);
+                }
+
+                return Task.FromResult(merchant);
             },
             cancellationToken).ConfigureAwait(false);
 

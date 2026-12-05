@@ -64,7 +64,6 @@ public Result<Money> Add(Money other)
 |---|---|
 | `IUnitOfWork` | `SaveChangesAsync` — حفظ العملية كلها كـ Transaction واحدة. |
 | `ICurrentUser` | المستخدم الحالي (Id، مسجل دخول؟، اللغة المفضلة). التنفيذ في Hosting. |
-| `ICurrentBusiness` | الشركة اللي الطلب شغال باسمها (المستخدم ممكن يكون عضو في أكتر من شركة). |
 | `IDomainEventDispatcher` / `IDomainEventHandler<T>` | نشر الأحداث بعد الحفظ. التنفيذ في `SharedKernel.Infrastructure`. |
 | `IErrorCatalog` | قراءة كتالوجات الأخطاء (`All`، `TryGet`). التنفيذ `ErrorCatalog` في `Errors/`. |
 | الوقت | **الكل بيستخدم `IClock`** (`SharedKernel.Abstractions`)، وهو فوق `TimeProvider` المدمج في .NET (`SystemClock` هو الوحيد اللي بيلمسه، ومسجل كـ `TimeProvider.System`). ممنوع حقن `TimeProvider` أو استخدام `DateTime`/`DateTimeOffset` `Now/UtcNow/Today` في أي كود تاني: `kmg.py verify` بيفشل لو حصل. |

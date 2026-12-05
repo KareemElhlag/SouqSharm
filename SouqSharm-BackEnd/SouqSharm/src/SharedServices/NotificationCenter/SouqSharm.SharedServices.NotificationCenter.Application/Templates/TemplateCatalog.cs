@@ -126,7 +126,7 @@ public sealed partial class TemplateCatalog
         }
 
         var parameters = Names(titles[LanguageCode.English]).Union(Names(bodies[LanguageCode.English])).ToHashSet(StringComparer.Ordinal);
-        foreach (var language in Enum.GetValues<LanguageCode>())
+        foreach (var language in LanguageCode.Defaults)
         {
             var found = Names(titles[language]).Union(Names(bodies[language])).ToHashSet(StringComparer.Ordinal);
             if (!found.SetEquals(parameters))
@@ -147,7 +147,7 @@ public sealed partial class TemplateCatalog
         }
 
         var result = new Dictionary<LanguageCode, string>();
-        foreach (var language in Enum.GetValues<LanguageCode>())
+        foreach (var language in LanguageCode.Defaults)
         {
             if (texts.TryGetProperty(language.ToIsoCode(), out var text) && !string.IsNullOrWhiteSpace(text.GetString()))
             {
@@ -159,7 +159,16 @@ public sealed partial class TemplateCatalog
             }
         }
 
-        return result.Count == Enum.GetValues<LanguageCode>().Length ? result : null;
+        // Other languages present in the file are read too (a language added in the settings, no code change).
+        foreach (var property in texts.EnumerateObject())
+        {
+            if (LanguageCode.TryParse(property.Name, out var extra) && !result.ContainsKey(extra) && !string.IsNullOrWhiteSpace(property.Value.GetString()))
+            {
+                result[extra] = property.Value.GetString()!;
+            }
+        }
+
+        return LanguageCode.Defaults.All(result.ContainsKey) ? result : null;
     }
 
     private static IEnumerable<string> Names(string text) =>

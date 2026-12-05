@@ -49,9 +49,9 @@ public sealed class StoreProfile : ValueObject
         return new StoreProfile(sourceLanguage, name, description);
     }
 
-    /// <summary>The first language missing from the name or the description, if any (approval needs all of them).</summary>
-    public LanguageCode? FirstMissingLanguage() =>
-        Enum.GetValues<LanguageCode>()
+    /// <summary>The first of <paramref name="required"/> missing from the name or the description (approval needs them all).</summary>
+    public LanguageCode? FirstMissingLanguage(IEnumerable<LanguageCode> required) =>
+        (required ?? throw new ArgumentNullException(nameof(required)))
             .Where(language => !Name.Has(language) || (Description is not null && !Description.Has(language)))
             .Select(language => (LanguageCode?)language)
             .FirstOrDefault();

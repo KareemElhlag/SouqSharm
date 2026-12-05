@@ -9,8 +9,9 @@ namespace SouqSharm.Listings.Application.Common;
 /// <summary>Builds domain values from request values (iso codes, plain strings, amounts).</summary>
 internal static class ListingTexts
 {
-    public static Result<LanguageCode> Language(string? iso) =>
-        LanguageCodeExtensions.TryParseIsoCode(iso, out var language)
+    /// <summary>A language the platform offers (settings).</summary>
+    public static Result<LanguageCode> Language(string? iso, ISupportedLanguages languages) =>
+        LanguageCode.TryParse(iso, out var language) && languages.IsSupported(language)
             ? language
             : ListingErrors.LanguageUnsupported.ForField("sourceLanguage");
 
@@ -61,9 +62,10 @@ internal static class ListingTexts
         LanguageCode sourceLanguage,
         IReadOnlyDictionary<string, string>? names,
         IReadOnlyDictionary<string, string>? descriptions,
-        IReadOnlyList<IReadOnlyDictionary<string, string>>? features)
+        IReadOnlyList<IReadOnlyDictionary<string, string>>? features,
+        ISupportedLanguages languages)
     {
-        var name = Localized(names, "names");
+        var name = Localized(names, "names", languages);
         if (name.IsFailure)
         {
             return name.Error;
@@ -72,7 +74,7 @@ internal static class ListingTexts
         LocalizedText? description = null;
         if (descriptions is { Count: > 0 })
         {
-            var created = Localized(descriptions, "descriptions");
+            var created = Localized(descriptions, "descriptions", languages);
             if (created.IsFailure)
             {
                 return created.Error;
@@ -84,7 +86,7 @@ internal static class ListingTexts
         var list = new List<LocalizedText>();
         foreach (var feature in features ?? [])
         {
-            var created = Localized(feature, "features");
+            var created = Localized(feature, "features", languages);
             if (created.IsFailure)
             {
                 return created.Error;
@@ -96,12 +98,13 @@ internal static class ListingTexts
         return ProductContent.Create(sourceLanguage, name.Value, description, list);
     }
 
-    public static Result<LocalizedText> Localized(IReadOnlyDictionary<string, string>? values, string field)
+    /// <summary>iso code → text. Languages the platform does not offer (settings) are refused.</summary>
+    public static Result<LocalizedText> Localized(IReadOnlyDictionary<string, string>? values, string field, ISupportedLanguages languages)
     {
         var map = new Dictionary<LanguageCode, string>();
         foreach (var (iso, text) in values ?? new Dictionary<string, string>())
         {
-            if (!LanguageCodeExtensions.TryParseIsoCode(iso, out var language))
+            if (!LanguageCode.TryParse(iso, out var language) || !languages.IsSupported(language))
             {
                 return ListingErrors.LanguageUnsupported.ForField(field);
             }

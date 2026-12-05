@@ -39,7 +39,7 @@ public sealed class StoreLifecycleTests
     public void Activate_NeedsAnOwner()
     {
         var store = TestData.Draft();
-        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, TestData.FullProfile(), TestData.Staff, TestData.Now);
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, TestData.FullProfile(), LanguageCode.Defaults, TestData.Staff, TestData.Now);
 
         Assert.Equal(StoresErrorCodes.Activation.OwnerMissing, store.Activate(TestData.Staff, TestData.Now).Error.Code);
     }
@@ -48,7 +48,7 @@ public sealed class StoreLifecycleTests
     public void Activate_WhenReady_LogsTheChange_AndRaisesAnEvent()
     {
         var store = TestData.Draft();
-        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, TestData.FullProfile(), TestData.Staff, TestData.Now);
+        store.ApproveProfileEdit(store.PendingProfileEdit!.Id, TestData.FullProfile(), LanguageCode.Defaults, TestData.Staff, TestData.Now);
         store.LinkOwner(TestData.Merchant, TestData.Staff, TestData.Now);
         store.ClearDomainEvents();
 

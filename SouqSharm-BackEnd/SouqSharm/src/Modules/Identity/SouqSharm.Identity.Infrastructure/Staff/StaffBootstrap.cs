@@ -65,7 +65,8 @@ internal sealed partial class StaffBootstrap(
         var phone = scope.ServiceProvider.GetRequiredService<IPhoneNumberParser>().Parse(settings.Phone);
         var name = PersonName.Create(settings.FirstName, settings.LastName);
         if (email.IsFailure || phone.IsFailure || name.IsFailure || string.IsNullOrWhiteSpace(settings.Password)
-            || !LanguageCodeExtensions.TryParseIsoCode(settings.Language, out var language))
+            || !LanguageCode.TryParse(settings.Language, out var language)
+            || !(scope.ServiceProvider.GetService<ISupportedLanguages>() ?? SupportedLanguages.Default).IsSupported(language))
         {
             throw new InvalidOperationException(
                 $"{StaffBootstrapSettings.SectionName}: Email, Phone (international), Password, FirstName/LastName and Language must be valid.");

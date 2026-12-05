@@ -88,4 +88,17 @@ public sealed class StoreOwnerLinkTests
         Assert.True(moved.IsSuccess);
         Assert.Equal(next, store.Owner!.UserId);
     }
+
+    [Fact]
+    public async Task Link_PhoneOnlyMerchant_IsAllowed_TheTeamChecksItOnLinking()
+    {
+        var store = Data.Draft();
+        _stores.Add(store);
+        var merchant = _accounts.AddMerchant(verified: false, hasEmail: false);
+
+        var result = await Handler().HandleAsync(new LinkStoreOwnerCommand(store.Id.Value, merchant, Data.Staff), CancellationToken.None);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(merchant, store.Owner!.UserId);
+    }
 }

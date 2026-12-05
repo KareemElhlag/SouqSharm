@@ -8,7 +8,7 @@ namespace SouqSharm.Identity.Domain.Users;
 
 /// <summary>
 /// The login part shared by every account type (table identity.users).
-/// <see cref="Individuals.Individual"/>, <see cref="Merchants.Merchant"/>, <see cref="Staff.StaffMember"/> and the legacy <see cref="Stores.Store"/> inherit from it (EF Core TPT).
+/// <see cref="Individuals.Individual"/>, <see cref="Merchants.Merchant"/> and <see cref="Staff.StaffMember"/> inherit from it (EF Core TPT).
 /// Password hashing happens outside the domain; the domain only stores the hash.
 /// </summary>
 [Audited]
@@ -21,14 +21,17 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
     protected User(
         UserId id,
         AccountType accountType,
-        Email email,
-        PhoneNumber phoneNumber,
+        Email? email,
+        PhoneNumber? phoneNumber,
         string passwordHash,
         LanguageCode preferredLanguage)
         : base(id)
     {
-        ArgumentNullException.ThrowIfNull(email);
-        ArgumentNullException.ThrowIfNull(phoneNumber);
+        if (email is null && phoneNumber is null)
+        {
+            throw new ArgumentException("An account needs an email or a phone number.", nameof(email));
+        }
+
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
 
         AccountType = accountType;
@@ -43,16 +46,16 @@ public abstract class User : AggregateRoot<UserId>, IAuditable, ISoftDeletable
     /// <summary>Required by EF Core.</summary>
     protected User()
     {
-        Email = null!;
-        PhoneNumber = null!;
         PasswordHash = string.Empty;
     }
 
     public AccountType AccountType { get; private set; }
 
-    public Email Email { get; private set; }
+    /// <summary>Null only for a merchant who signed up with a phone (at least one of email/phone is always set).</summary>
+    public Email? Email { get; private set; }
 
-    public PhoneNumber PhoneNumber { get; private set; }
+    /// <summary>Null only for a merchant who signed up with an email.</summary>
+    public PhoneNumber? PhoneNumber { get; private set; }
 
     public string PasswordHash { get; private set; }
 

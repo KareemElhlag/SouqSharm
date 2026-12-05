@@ -135,7 +135,7 @@ internal static class Data
             product.ApplyStock([new StockChange(null, StockChangeMode.Set, stock)], StockSource.Manual, null, Merchant, Now);
         }
 
-        product.Approve(FullContent(), Staff, Now);
+        product.Approve(FullContent(), LanguageCode.Defaults, Staff, Now);
         product.ClearDomainEvents();
         return product;
     }

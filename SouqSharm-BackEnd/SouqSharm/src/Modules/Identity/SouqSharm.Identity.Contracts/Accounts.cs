@@ -6,7 +6,6 @@ namespace SouqSharm.Identity.Contracts;
 public enum AccountKind
 {
     Individual = 1,
-    Store = 2,
     Staff = 3,
     Merchant = 4,
 }
@@ -19,7 +18,17 @@ public enum AccountState
 }
 
 /// <summary>What another module may know about an account.</summary>
-public sealed record AccountInfo(Guid UserId, AccountKind Kind, AccountState State, bool IsVerified, string DisplayName, string PreferredLanguage)
+/// <param name="HasEmail">False for a merchant who signed up with a phone only.</param>
+/// <param name="EmailConfirmed">The email (when there is one) was confirmed with a code.</param>
+public sealed record AccountInfo(
+    Guid UserId,
+    AccountKind Kind,
+    AccountState State,
+    bool IsVerified,
+    string DisplayName,
+    string PreferredLanguage,
+    bool HasEmail = true,
+    bool EmailConfirmed = true)
 {
     public bool IsActive => State == AccountState.Active;
 }

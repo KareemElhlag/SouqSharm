@@ -193,7 +193,6 @@ Hosting               → يدور على المفتاح في الكتالوج
 | `SK.Money.TooManyDecimals` | Validation | 400 | `decimalPlaces`, `currency` |
 | `SK.Money.CurrencyMismatch` | Validation | 400 | `left`, `right` |
 | `SK.LocalizedText.Empty` | Validation | 400 | — |
-| `SK.LocalizedText.UnsupportedLanguage` | Validation | 400 | — |
 
 > الترجمات الروسية مكتوبة مبدئياً وتحتاج مراجعة من حد بيتكلم روسي.
 

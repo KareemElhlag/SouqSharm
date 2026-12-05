@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Domain.Individuals;
-using SouqSharm.Identity.Domain.Stores;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Domain.ValueObjects;
 using SouqSharm.Identity.Infrastructure.Persistence;
@@ -10,11 +9,10 @@ namespace SouqSharm.Identity.Infrastructure.Repositories;
 
 internal sealed class UserRepository(AccountsDbContext context) : IUserRepository
 {
-    // Polymorphic: EF returns Individual or Store, with that type's children.
+    // Polymorphic: EF returns Individual, Merchant or StaffMember, with that type's children.
     private IQueryable<User> Users => context.Users
         .Include(u => ((Individual)u).Addresses)
         .Include(u => ((Individual)u).JobSeekerProfile)
-        .Include(u => ((Store)u).Activities)
         .AsSplitQuery();
 
     public Task<User?> GetByIdAsync(UserId id, CancellationToken cancellationToken = default) =>

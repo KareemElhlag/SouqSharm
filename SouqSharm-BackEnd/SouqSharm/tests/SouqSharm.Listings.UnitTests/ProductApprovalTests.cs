@@ -2,6 +2,7 @@ using SouqSharm.Listings.Domain.Errors;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Errors;
+using SouqSharm.SharedKernel.Primitives;
 
 namespace SouqSharm.Listings.UnitTests;
 
@@ -30,8 +31,8 @@ public sealed class ProductApprovalTests
     {
         var product = Data.Pending();
 
-        Assert.Equal(ListingsErrorCodes.Product.TranslationMissing, product.Approve(Data.Content(), Data.Staff, Data.Now).Error.Code);
-        Assert.True(product.Approve(Data.FullContent(), Data.Staff, Data.Now).IsSuccess);
+        Assert.Equal(ListingsErrorCodes.Product.TranslationMissing, product.Approve(Data.Content(), LanguageCode.Defaults, Data.Staff, Data.Now).Error.Code);
+        Assert.True(product.Approve(Data.FullContent(), LanguageCode.Defaults, Data.Staff, Data.Now).IsSuccess);
 
         Assert.True(product.IsVisible);
         Assert.Equal(Data.FullContent(), product.Content);
@@ -78,7 +79,7 @@ public sealed class ProductApprovalTests
         Assert.Equal(SharedKernelErrorCodes.Approval.ReasonRequired, product.Reject(Data.Staff, " ", Data.Now).Error.Code);
         Assert.True(product.Reject(Data.Staff, "blurry photos", Data.Now).IsSuccess);
         Assert.Equal(ApprovalState.Rejected, product.Approval.State);
-        Assert.Equal(SharedKernelErrorCodes.Approval.NotPending, product.Approve(Data.FullContent(), Data.Staff, Data.Now).Error.Code);
+        Assert.Equal(SharedKernelErrorCodes.Approval.NotPending, product.Approve(Data.FullContent(), LanguageCode.Defaults, Data.Staff, Data.Now).Error.Code);
     }
 
     [Fact]

@@ -1,6 +1,8 @@
+using SouqSharm.Identity.Domain.Errors;
 using SouqSharm.Identity.Domain.Merchants;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Domain.ValueObjects;
+using SouqSharm.SharedKernel.Primitives;
 
 namespace SouqSharm.Identity.Domain.UnitTests;
 
@@ -35,5 +37,26 @@ public sealed class MerchantTests
 
         Assert.True(merchant.Suspend("fake documents", TestData.Staff, TestData.Now).IsSuccess);
         Assert.Equal(UserStatus.Suspended, merchant.Status);
+    }
+
+    [Fact]
+    public void Register_WithPhoneOnly_OrEmailOnly_Works()
+    {
+        var phoneOnly = Merchant.Register(null, PhoneNumber.Create("+201005551234").Value, "hash", PersonName.Create("Mona", "Hassan").Value, LanguageCode.Arabic, TestData.Now);
+        var emailOnly = Merchant.Register(Email.Create("m@example.com").Value, null, "hash", PersonName.Create("Mona", "Hassan").Value, LanguageCode.Arabic, TestData.Now);
+
+        Assert.True(phoneOnly.IsSuccess);
+        Assert.Null(phoneOnly.Value.Email);
+        Assert.True(emailOnly.IsSuccess);
+        Assert.Null(emailOnly.Value.PhoneNumber);
+    }
+
+    [Fact]
+    public void Register_WithoutEmailAndPhone_IsRefused()
+    {
+        var result = Merchant.Register(null, null, "hash", PersonName.Create("Mona", "Hassan").Value, LanguageCode.Arabic, TestData.Now);
+
+        Assert.Equal(IdentityErrorCodes.Registration.ContactRequired, result.Error.Code);
+        Assert.Equal("email", result.Error.Field);
     }
 }

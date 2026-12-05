@@ -96,6 +96,6 @@ flowchart LR
 | البند | السبب |
 |---|---|
 | HTTPS redirection | الـ TLS بيتقفل عند الـ Reverse proxy. نفعّله لو الـ Api اتنشر من غير proxy |
-| Authentication / Authorization | مستني مواصفة الحسابات والصلاحيات. لما ييجي، `ICurrentUser` و `ICurrentBusiness` يتنفذوا، ومفتاح الـ Rate limit يبقى الـ user id بدل الـ IP |
+| Authentication / Authorization | مستني مواصفة الحسابات والصلاحيات. لما ييجي، `ICurrentUser` يتنفذ، ومفتاح الـ Rate limit يبقى الـ user id بدل الـ IP |
 | Idempotency | ييجي مع الدفع والحجز |
 | OpenTelemetry | بعد ما نحدد أداة المراقبة |

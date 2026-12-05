@@ -5,8 +5,6 @@ using Microsoft.Extensions.Logging;
 using SouqSharm.Commerce.Application.Abstractions;
 using SouqSharm.Commerce.Application.Orders;
 using SouqSharm.SharedKernel.Messaging;
-using SouqSharm.SharedKernel.Primitives;
-using SouqSharm.SharedServices.Contracts.ExchangeRates;
 
 namespace SouqSharm.Commerce.Infrastructure.Services;
 
@@ -28,13 +26,6 @@ internal sealed class ConfigurationCommerceSettings(IConfiguration configuration
 
         return Task.FromResult(new CommerceSettings(section["WhatsAppNumber"] ?? string.Empty, templates, TimeSpan.FromHours(hours)));
     }
-}
-
-/// <summary>No exchange-rate provider chosen yet: every estimate is skipped (purchases are never blocked).</summary>
-internal sealed class NoExchangeRates : IExchangeRates
-{
-    public Task<ExchangeRate?> GetAsync(Currency from, Currency to, CancellationToken cancellationToken = default) =>
-        Task.FromResult<ExchangeRate?>(null);
 }
 
 /// <summary>Every 15 minutes: cancels requests left in Requested past the expiry (Q9) and gives their stock back.</summary>

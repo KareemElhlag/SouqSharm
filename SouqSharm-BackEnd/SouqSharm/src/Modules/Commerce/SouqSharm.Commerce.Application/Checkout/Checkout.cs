@@ -10,7 +10,6 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.ExchangeRates;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.Application.Checkout;
@@ -20,18 +19,17 @@ namespace SouqSharm.Commerce.Application.Checkout;
 /// per store (Q5), takes the stock (Q2) and answers the numbers with the WhatsApp link to the team (decision 13).
 /// The same key again returns the same requests.
 /// </summary>
-public sealed record CheckoutCommand(Guid CustomerId, string? IdempotencyKey, string? EstimateCurrency, IReadOnlyList<Guid>? LineIds) : ICommand<CheckoutResponse>;
+public sealed record CheckoutCommand(Guid CustomerId, string? IdempotencyKey, IReadOnlyList<Guid>? LineIds) : ICommand<CheckoutResponse>;
 
 public sealed record CheckoutResponse(Guid CheckoutId, IReadOnlyList<PlacedOrder> Orders, string WhatsAppUrl);
 
-public sealed record PlacedOrder(Guid Id, string Number, Guid StoreId, decimal Total, string Currency, decimal? Estimate, string? EstimateCurrency);
+public sealed record PlacedOrder(Guid Id, string Number, Guid StoreId, decimal Total, string Currency);
 
 internal sealed class CheckoutHandler(
     IAccountDirectory accounts,
     IStoreDirectory stores,
     IListingCatalog catalog,
     IStockReservations reservations,
-    IExchangeRates rates,
     ICartRepository carts,
     IOrderRequestRepository orders,
     IOrderNumberSequence numbers,
@@ -66,17 +64,6 @@ internal sealed class CheckoutHandler(
             return customer.Error;
         }
 
-        Currency? estimateCurrency = null;
-        if (!string.IsNullOrWhiteSpace(command.EstimateCurrency))
-        {
-            var parsed = Currency.FromCode(command.EstimateCurrency);
-            if (parsed.IsFailure)
-            {
-                return CommerceErrors.CurrencyUnsupported.ForField("currency");
-            }
-
-            estimateCurrency = parsed.Value;
-        }
 
         var cart = await carts.GetForCustomerAsync(command.CustomerId, CartType.Physical, cancellationToken).ConfigureAwait(false);
         var lines = cart?.Lines.Where(l => command.LineIds is null || command.LineIds.Contains(l.Id)).ToList() ?? [];
@@ -139,15 +126,6 @@ internal sealed class CheckoutHandler(
                 return order.Error;
             }
 
-            if (estimateCurrency is not null)
-            {
-                var rate = await Estimates.RateAsync(rates, currency.Code, estimateCurrency, cancellationToken).ConfigureAwait(false);
-                if (rate is not null)
-                {
-                    order.Value.SetEstimate(estimateCurrency, rate.Rate, rate.AsOfUtc == DateTimeOffset.MinValue ? now : rate.AsOfUtc);
-                }
-            }
-
             placed.Add(order.Value);
         }
 
@@ -201,7 +179,7 @@ internal sealed class CheckoutHandler(
 
     private static CheckoutResponse Respond(IReadOnlyList<OrderRequest> placed, CommerceSettings config, string customerName, string language) => new(
         placed[0].CheckoutId,
-        placed.Select(o => new PlacedOrder(o.Id.Value, o.Number, o.StoreId, o.Total.Amount, o.Currency.Code, o.EstimateTotal?.Amount, o.EstimateTotal?.Currency.Code)).ToList(),
+        placed.Select(o => new PlacedOrder(o.Id.Value, o.Number, o.StoreId, o.Total.Amount, o.Currency.Code)).ToList(),
         WhatsAppLink.Build(config, language, customerName, placed.Select(o => o.Number).ToList()));
 }
 

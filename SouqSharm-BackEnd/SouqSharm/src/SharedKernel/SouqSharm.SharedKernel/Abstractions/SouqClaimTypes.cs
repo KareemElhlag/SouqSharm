@@ -14,11 +14,8 @@ public static class SouqClaimTypes
 
     public const string TokenId = "jti";
 
-    /// <summary>"individual", "store", "staff" or "merchant".</summary>
+    /// <summary>"individual", "merchant" or "staff".</summary>
     public const string AccountType = "account_type";
-
-    /// <summary>Store number (SS-…), stores only.</summary>
-    public const string StoreNumber = "store_number";
 
     /// <summary>"true" when the email or phone is confirmed.</summary>
     public const string Verified = "verified";
@@ -33,8 +30,6 @@ public static class SouqClaimTypes
     public const string AuthenticationTime = "auth_time";
 
     public const string AccountTypeIndividual = "individual";
-
-    public const string AccountTypeStore = "store";
 
     public const string AccountTypeStaff = "staff";
 

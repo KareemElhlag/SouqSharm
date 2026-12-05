@@ -107,15 +107,6 @@ public sealed class OrderRequestTests
         Assert.False(order.StockReleased);
     }
 
-    [Fact]
-    public void Estimate_IsRoundedToTheCustomerCurrency()
-    {
-        var order = Order();
-
-        order.SetEstimate(Currency.USD, 0.0203m, World.Start);
-
-        Assert.Equal(3.86m, order.EstimateTotal!.Amount);
-    }
 }
 
 public sealed class CheckoutTests
@@ -141,12 +132,12 @@ public sealed class CheckoutTests
     {
         var (customer, a, b) = CartWithTwoStores();
 
-        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", "USD", null), CancellationToken.None);
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(2, result.Value.Orders.Count);
-        Assert.Contains(result.Value.Orders, o => o.StoreId == a && o.Total == 200m && o.Currency == "EGP" && o.Estimate == 4m);
-        Assert.Contains(result.Value.Orders, o => o.StoreId == b && o.Total == 20m && o.Currency == "USD" && o.Estimate == 20m);
+        Assert.Contains(result.Value.Orders, o => o.StoreId == a && o.Total == 200m && o.Currency == "EGP");
+        Assert.Contains(result.Value.Orders, o => o.StoreId == b && o.Total == 20m && o.Currency == "USD");
         Assert.Empty(_world.Carts[0].Lines);
         Assert.Equal(2, _world.StockCalls.Count(c => c.StartsWith("reserve", StringComparison.Ordinal)));
         Assert.StartsWith("https://wa.me/201000000000?text=", result.Value.WhatsAppUrl, StringComparison.Ordinal);
@@ -154,12 +145,24 @@ public sealed class CheckoutTests
     }
 
     [Fact]
+    public async Task Cart_TotalsEachStoreInItsOwnCurrency_WithoutAnEstimate()
+    {
+        var (customer, a, b) = CartWithTwoStores();
+
+        var cart = await _world.GetCart().HandleAsync(new GetCartQuery(customer), CancellationToken.None);
+
+        Assert.True(cart.IsSuccess);
+        Assert.Contains(new CartStoreTotal(a, 200m, "EGP"), cart.Value.Stores);
+        Assert.Contains(new CartStoreTotal(b, 20m, "USD"), cart.Value.Stores);
+    }
+
+    [Fact]
     public async Task SameKey_ReturnsTheSameRequests()
     {
         var (customer, _, _) = CartWithTwoStores();
 
-        var first = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
-        var again = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var first = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        var again = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
 
         Assert.Equal(first.Value.CheckoutId, again.Value.CheckoutId);
         Assert.Equal(2, _world.Orders.Count);
@@ -173,7 +176,7 @@ public sealed class CheckoutTests
         var product = _world.Products[line.ProductId];
         _world.Products[line.ProductId] = (product.Store, Money.Create(120, Currency.EGP).Value, product.Stock, product.Block);
 
-        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
 
         Assert.Equal(CommerceErrorCodes.Checkout.CartChanged, result.Error.Code);
         Assert.Equal(120m, _world.Carts[0].Lines[0].UnitPriceSeen.Amount);
@@ -187,7 +190,7 @@ public sealed class CheckoutTests
         var (customer, _, _) = CartWithTwoStores();
         _world.ReserveFailsFor = new Error("LST.Stock.Insufficient");
 
-        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
 
         Assert.Equal("LST.Stock.Insufficient", result.Error.Code);
         Assert.Equal(1, _world.StockCalls.Count(c => c.StartsWith("release", StringComparison.Ordinal)));
@@ -196,24 +199,12 @@ public sealed class CheckoutTests
     }
 
     [Fact]
-    public async Task RatesDown_NoEstimate_StillBuys()
-    {
-        var (customer, _, _) = CartWithTwoStores();
-        _world.RatesDown = true;
-
-        var result = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", "RUB", null), CancellationToken.None);
-
-        Assert.True(result.IsSuccess);
-        Assert.All(result.Value.Orders, o => Assert.Null(o.Estimate));
-    }
-
-    [Fact]
     public async Task Checkout_NeedsAKey_AndACustomer()
     {
         var (customer, _, _) = CartWithTwoStores();
 
-        var noKey = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, " ", null, null), CancellationToken.None);
-        var suspended = await _world.Checkout().HandleAsync(new CheckoutCommand(_world.Customer(state: AccountState.Suspended), "k", null, null), CancellationToken.None);
+        var noKey = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, " ", null), CancellationToken.None);
+        var suspended = await _world.Checkout().HandleAsync(new CheckoutCommand(_world.Customer(state: AccountState.Suspended), "k", null), CancellationToken.None);
 
         Assert.Equal(CommerceErrorCodes.Checkout.KeyRequired, noKey.Error.Code);
         Assert.Equal(CommerceErrorCodes.Customer.Inactive, suspended.Error.Code);
@@ -223,7 +214,7 @@ public sealed class CheckoutTests
     public async Task CancelByTheTeam_AndExpiry_GiveTheStockBack()
     {
         var (customer, _, _) = CartWithTwoStores();
-        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null, null), CancellationToken.None);
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         var change = new ChangeOrderStatusHandler(_world, _world, _world, _world);
 
         var cancelled = await change.HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "cancelled", "no answer", Guid.NewGuid()), CancellationToken.None);

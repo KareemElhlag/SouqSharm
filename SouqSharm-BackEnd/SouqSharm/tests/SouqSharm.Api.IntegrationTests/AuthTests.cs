@@ -60,13 +60,13 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
     }
 
     [Fact]
-    public async Task StoreLogin_CarriesTheStoreClaims()
+    public async Task MerchantLogin_CarriesTheMerchantAccountType()
     {
-        var store = await RegisterStoreAsync();
-        var payload = Part((await LoginAsync(store.Email, "mobile")).AccessToken, 1);
+        var merchant = await RegisterMerchantAsync();
+        var payload = Part((await LoginAsync(merchant.LocalPhone, "mobile")).AccessToken, 1);
 
-        Assert.Equal("store", payload.GetProperty("account_type").GetString());
-        Assert.Equal(store.StoreNumber, payload.GetProperty("store_number").GetString());
+        Assert.Equal("merchant", payload.GetProperty("account_type").GetString());
+        Assert.False(payload.TryGetProperty("store_number", out _));
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
 
         var badSignature = $"{parts[0]}.{parts[1]}.{(parts[2][0] == 'A' ? 'B' : 'A')}{parts[2][1..]}";
         var unsigned = $"{Base64Url("{\"alg\":\"none\",\"typ\":\"at+jwt\"}")}.{parts[1]}.";
-        var otherPayload = $"{parts[0]}.{Base64Url(Part(login.AccessToken, 1).GetRawText().Replace("\"individual\"", "\"store\"", StringComparison.Ordinal))}.{parts[2]}";
+        var otherPayload = $"{parts[0]}.{Base64Url(Part(login.AccessToken, 1).GetRawText().Replace("\"individual\"", "\"merchant\"", StringComparison.Ordinal))}.{parts[2]}";
 
         foreach (var token in new[] { badSignature, unsigned, otherPayload, "not-a-jwt" })
         {
@@ -328,7 +328,7 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
 
     // ---------- Helpers ----------
 
-    private sealed record Account(Guid UserId, string Email, string LocalPhone, string? StoreNumber);
+    private sealed record Account(Guid UserId, string Email, string LocalPhone);
 
     private sealed record LoginTokens(Guid SessionId, string AccessToken, string RefreshToken);
 
@@ -355,27 +355,25 @@ public sealed class AuthTests(AuthApiFactory factory) : IClassFixture<AuthApiFac
             termsVersion = "2026-11",
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return new Account((await Json(response)).GetProperty("userId").GetGuid(), email, phone, null);
+        return new Account((await Json(response)).GetProperty("userId").GetGuid(), email, phone);
     }
 
-    private async Task<Account> RegisterStoreAsync()
+    private async Task<Account> RegisterMerchantAsync()
     {
         var (email, phone) = NewIdentity();
-        using var response = await PostAsync("/api/identity/register/store", new
+        using var response = await PostAsync("/api/identity/register/merchant", new
         {
             email,
             phone,
             password = Password,
-            storeName = new Dictionary<string, string> { ["ar"] = "مطعم منى" },
-            ownerName = "Mona Hassan",
-            activity = "restaurant",
+            firstName = "Mona",
+            lastName = "Hassan",
             preferredLanguage = "ar",
             acceptTerms = true,
             termsVersion = "2026-11",
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await Json(response);
-        return new Account(body.GetProperty("userId").GetGuid(), email, phone, body.GetProperty("storeNumber").GetString());
+        return new Account((await Json(response)).GetProperty("userId").GetGuid(), email, phone);
     }
 
     private async Task<LoginTokens> LoginAsync(string identifier, string clientType, string? device = null)

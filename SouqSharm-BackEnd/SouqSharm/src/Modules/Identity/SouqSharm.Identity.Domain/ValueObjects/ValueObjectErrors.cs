@@ -8,8 +8,6 @@ public static class ValueObjectErrors
 {
     public static readonly Error InvalidEmail = new(IdentityErrorCodes.Email.Invalid);
     public static readonly Error InvalidPhone = new(IdentityErrorCodes.Phone.Invalid);
-    public static readonly Error InvalidStoreNumber = new(IdentityErrorCodes.StoreNumber.Invalid);
-    public static readonly Error InvalidActivityCode = new(IdentityErrorCodes.Activity.InvalidCode);
     public static readonly Error InvalidCharacters = new(IdentityErrorCodes.Text.InvalidCharacters);
 
     public static Error InvalidName(int max) =>
