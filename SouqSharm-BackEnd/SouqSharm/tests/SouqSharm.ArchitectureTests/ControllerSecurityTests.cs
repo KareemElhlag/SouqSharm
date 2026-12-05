@@ -14,7 +14,16 @@ namespace SouqSharm.ArchitectureTests;
 /// </summary>
 public sealed class ControllerSecurityTests
 {
-    private static readonly Assembly[] ControllerAssemblies = [typeof(IdentityModule).Assembly, typeof(NotificationCenterModule).Assembly, typeof(Program).Assembly];
+    private static readonly Assembly[] ControllerAssemblies =
+    [
+        typeof(IdentityModule).Assembly,
+        typeof(NotificationCenterModule).Assembly,
+        typeof(SouqSharm.SharedServices.Storage.Api.StorageModule).Assembly,
+        typeof(SouqSharm.Stores.Api.StoresModule).Assembly,
+        typeof(SouqSharm.Listings.Api.ListingsModule).Assembly,
+        typeof(SouqSharm.Reviews.Api.ReviewsModule).Assembly,
+        typeof(Program).Assembly,
+    ];
 
     [Fact]
     public void EveryControllerAction_DeclaresAuthorizeOrAllowAnonymous()

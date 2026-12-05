@@ -48,6 +48,12 @@ public sealed class DependencyRulesTests
     private static readonly Assembly CenterApplication = typeof(NotificationService).Assembly;
     private static readonly Assembly CenterInfrastructure = typeof(NotificationCenterDbContext).Assembly;
     private static readonly Assembly CenterApi = typeof(NotificationCenterModule).Assembly;
+    private static readonly Assembly StorageApplication = typeof(SouqSharm.SharedServices.Storage.Application.StorageSettings).Assembly;
+    private static readonly Assembly StorageInfrastructure = typeof(SouqSharm.SharedServices.Storage.Infrastructure.Persistence.StorageDbContext).Assembly;
+    private static readonly Assembly StorageApi = typeof(SouqSharm.SharedServices.Storage.Api.StorageModule).Assembly;
+    private static readonly Assembly StoresApi = typeof(SouqSharm.Stores.Api.StoresModule).Assembly;
+    private static readonly Assembly ListingsApi = typeof(SouqSharm.Listings.Api.ListingsModule).Assembly;
+    private static readonly Assembly ReviewsApi = typeof(SouqSharm.Reviews.Api.ReviewsModule).Assembly;
 
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string AspNetCore = "Microsoft.AspNetCore";
@@ -293,6 +299,40 @@ public sealed class DependencyRulesTests
         { CommerceInfrastructure.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
         { CommerceInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
         { CommerceInfrastructure.GetName().Name!, "SouqSharm.Listings.Infrastructure" },
+
+        // Object storage: a shared service, never a business module; use cases without EF Core or HTTP.
+        { StorageApplication.GetName().Name!, EfCore },
+        { StorageApplication.GetName().Name!, Npgsql },
+        { StorageApplication.GetName().Name!, AspNetCore },
+        { StorageApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { StorageApplication.GetName().Name!, "SouqSharm.Api" },
+        { StorageApplication.GetName().Name!, "SouqSharm.Identity" },
+        { StorageApplication.GetName().Name!, "SouqSharm.Stores" },
+        { StorageApplication.GetName().Name!, "SouqSharm.Listings" },
+        { StorageInfrastructure.GetName().Name!, AspNetCore },
+        { StorageInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { StorageInfrastructure.GetName().Name!, "SouqSharm.Identity" },
+        { StorageInfrastructure.GetName().Name!, "SouqSharm.Stores" },
+        { StorageInfrastructure.GetName().Name!, "SouqSharm.Listings" },
+
+        // Module Api projects: HTTP only — handlers, never EF Core, the database or another module's Api.
+        { StorageApi.GetName().Name!, EfCore },
+        { StorageApi.GetName().Name!, Npgsql },
+        { StorageApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { StoresApi.GetName().Name!, EfCore },
+        { StoresApi.GetName().Name!, Npgsql },
+        { StoresApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { StoresApi.GetName().Name!, "SouqSharm.Listings" },
+        { StoresApi.GetName().Name!, "SouqSharm.Identity.Api" },
+        { ListingsApi.GetName().Name!, EfCore },
+        { ListingsApi.GetName().Name!, Npgsql },
+        { ListingsApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { ListingsApi.GetName().Name!, "SouqSharm.Stores.Api" },
+        { ListingsApi.GetName().Name!, "SouqSharm.Identity.Api" },
+        { ReviewsApi.GetName().Name!, EfCore },
+        { ReviewsApi.GetName().Name!, Npgsql },
+        { ReviewsApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { ReviewsApi.GetName().Name!, "SouqSharm.Identity.Api" },
     };
 
     [Theory]
@@ -332,7 +372,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, StorageApplication, StorageInfrastructure, StorageApi, StoresApi, ListingsApi, ReviewsApi, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0
