@@ -40,6 +40,7 @@ public static class StoresInfrastructureExtensions
         services.AddScoped<IStoreNumberSequence, StoreNumberSequence>();
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IStoreDirectory, StoreDirectory>();
+        services.AddScoped<IStoreSellingIndex, StoreSellingIndex>();
         services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
         return services;
     }

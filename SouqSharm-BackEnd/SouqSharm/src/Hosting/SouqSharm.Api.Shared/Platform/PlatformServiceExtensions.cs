@@ -160,6 +160,17 @@ public static class PlatformServiceExtensions
                 });
             });
 
+            options.AddPolicy(RateLimitPolicies.Uploads, context =>
+            {
+                var settings = context.RequestServices.GetRequiredService<IOptions<PlatformOptions>>().Value.RateLimiting;
+                return RateLimitPartition.GetFixedWindowLimiter(ClientKey(context), _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = settings.UploadPermitLimit,
+                    Window = TimeSpan.FromSeconds(settings.UploadWindowSeconds),
+                    QueueLimit = 0,
+                });
+            });
+
             options.OnRejected = async (context, cancellationToken) =>
             {
                 if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

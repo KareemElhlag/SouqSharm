@@ -92,6 +92,12 @@ internal sealed class ProductQueries(ListingsDbContext context) : IProductQuerie
             query = query.Where(p => p.StoreId == storeId);
         }
 
+        if (filter.ExcludedStoreIds is { Count: > 0 } excluded)
+        {
+            var blocked = excluded.ToList();
+            query = query.Where(p => !blocked.Contains(p.StoreId));
+        }
+
         if (!string.IsNullOrEmpty(filter.Search))
         {
             var pattern = "%" + filter.Search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
@@ -216,11 +222,13 @@ internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
             o.Version));
     }
 
-    public async Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default)
+    public async Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, IReadOnlyCollection<Guid> excludedStoreIds, PageRequest page, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(excludedStoreIds);
 
-        var products = context.Products.AsNoTracking().Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved);
+        var blocked = excludedStoreIds.ToList();
+        var products = context.Products.AsNoTracking().Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved && !blocked.Contains(p.StoreId));
         if (categoryId is { } id)
         {
             var category = new ProductCategoryId(id);

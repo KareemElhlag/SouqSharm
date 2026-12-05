@@ -3,6 +3,7 @@ using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.Stores.Application.Abstractions;
+using SouqSharm.Stores.Contracts;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
 using SouqSharm.Stores.Infrastructure.Persistence;
@@ -34,6 +35,20 @@ internal sealed class StoreCategoryRepository(StoresDbContext context)
 {
     public async Task<IReadOnlyList<StoreCategory>> ListAsync(CancellationToken cancellationToken = default) =>
         await Set.AsNoTracking().ToListAsync(cancellationToken).ConfigureAwait(false);
+}
+
+/// <summary><see cref="IStoreSellingIndex"/>: one query over the store status and capabilities.</summary>
+internal sealed class StoreSellingIndex(StoresDbContext context) : IStoreSellingIndex
+{
+    public async Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default)
+    {
+        var ids = await context.Stores.AsNoTracking()
+            .Where(s => s.Status != StoreStatus.Active || ((int)s.Capabilities & (int)StoreCapabilities.Products) == 0)
+            .Select(s => s.Id)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return ids.Select(id => id.Value).ToList();
+    }
 }
 
 /// <summary>Team and public store lists, and the review queue (projections, no tracking).</summary>

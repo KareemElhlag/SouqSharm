@@ -41,6 +41,7 @@ Uploaded ──claim (نفس الصاحب ونفس الغرض)──▶ Attached
 
 ## الحماية
 - الـ key من السيرفر بس. أي قراءة أو مسح بيتأكد إن الـ key سليم (`ObjectKeys.IsValid`) وإن المسار فاضل جوه الـ root، فمفيش path traversal.
+- حد للرفع: 30 رفعة في الدقيقة لكل مستخدم (`Platform:RateLimiting:UploadPermitLimit` و `UploadWindowSeconds`، policy اسمها `uploads`)، وبعدها 429.
 - الحجم بيتعد وهو بيتقري (الطول المعلن ممكن يكون كدب)، والـ endpoint بيرفض أي body أكبر من 51 ميجا قبل ما يقراه.
 - الـ SVG والـ PDF مرفوضين (مش ضمن الأنواع المسموحة).
 

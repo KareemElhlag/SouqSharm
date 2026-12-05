@@ -37,3 +37,13 @@ public interface IStoreDirectory
 
     Task<IReadOnlyList<StoreInfo>> GetManyAsync(IReadOnlyCollection<Guid> storeIds, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// For catalog queries in other modules: the stores whose products must not show (not Active, or without the
+/// Products capability). Small compared to all stores, so callers exclude these ids inside their own query and keep
+/// full pages and exact counts.
+/// </summary>
+public interface IStoreSellingIndex
+{
+    Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default);
+}

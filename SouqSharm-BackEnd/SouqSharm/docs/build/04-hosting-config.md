@@ -40,6 +40,7 @@
 - **`Observability`** (اللوجز والتتبع — [11](11-observability-and-audit.md)): `Seq:Url`، `Seq:ApiKey` (سر)، `Otlp:TracesEndpoint`، `Otlp:MetricsEndpoint`، `Otlp:Headers` (سر)، `ServiceName`. كله اختياري: من غيره اللوجز بتروح Console بس.
 - **`Identity:Staff:Bootstrap`** (أول Admin — [14](14-staff-access.md)): `Email`، `Phone`، `Password` (سر: user-secrets/Environment فقط)، `FirstName`، `LastName`، `Language`. بيشتغل مرة واحدة لما مايبقاش فيه أي موظف.
 - **`Storage`** (تخزين الملفات — [17](17-object-storage.md)): `MaxUploadBytes` (10 ميجا)، `ReadUrlMinutes` (60)، `UnclaimedHours` (24)، `LocalRootPath`، `SigningKey` (سر، مطلوب برا الـ Development)، `AllowDevelopmentSigningKey` (Development بس). والمزود من `Providers:ObjectStorage:Default` (`local`).
+- **`Platform:RateLimiting:UploadPermitLimit`** (30) و **`UploadWindowSeconds`** (60): حد رفع الملفات لكل مستخدم.
 - **الموديولات المسجلة**: Identity، NotificationCenter، Storage، Stores، Listings، Reviews ([18](18-marketplace-endpoints.md)).
 - **`Identity:Cleanup`** (التنظيف اليومي — [13](13-maintenance-jobs.md)): `Enabled`، `RetentionDays` (30)، `AbandonedBatchSize` (500).
 - **ورا Reverse proxy / Load balancer:** حط عنوان البروكسي في `Platform:ForwardedHeaders` (`KnownProxies` عناوين IP، أو `KnownNetworks` بصيغة CIDR زي `10.0.0.0/8`، و `ForwardLimit`). الـ API بيصدّق `X-Forwarded-For/Proto` من البروكسيات دي بس (والـ loopback دايماً). من غيرها كل العملاء هيبانوا IP واحد (حدود الـ Rate limit تبقى مشتركة)، ولو البروكسي بيقفل الـ TLS ممكن يحصل لف في الـ HTTPS redirection. القيم الغلط بتوقف التشغيل.

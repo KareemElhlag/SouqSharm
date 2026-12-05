@@ -95,6 +95,6 @@ DELETE `api/admin/reviews/{id}` (`moderation`)، بسبب.
 | فئات | فئة واحدة (مسطحة) | شجرة |
 
 ## حدود معروفة
-- القوايم العامة للمنتجات والعروض بتشيل المتاجر اللي مينفعش تبيع بعد ما الصفحة تيجي، فالصفحة ممكن ترجع أقصر من `pageSize` (نفس طريقة العروض).
+- القوايم العامة للمنتجات والعروض بتستبعد المتاجر اللي مينفعش تبيع **جوه الـ query** (`IStoreSellingIndex` من Stores)، فالصفحات بتبقى كاملة و `totalCount` مظبوط.
 - البحث `LIKE` على عمود نصي عليه index عادي. لما الحجم يكبر هنحتاج `pg_trgm`.
 - مفيش migrations للجداول والأعمدة الجديدة (`storage.stored_objects`، و `stores.search_text`، و `listings.search_text`). هتتعمل مع `feature/initial-migrations`، ولحد ما ده يحصل الـ endpoints دي مش هتشتغل على داتابيز حقيقية.
