@@ -54,6 +54,7 @@ public sealed class DependencyRulesTests
     private static readonly Assembly StoresApi = typeof(SouqSharm.Stores.Api.StoresModule).Assembly;
     private static readonly Assembly ListingsApi = typeof(SouqSharm.Listings.Api.ListingsModule).Assembly;
     private static readonly Assembly ReviewsApi = typeof(SouqSharm.Reviews.Api.ReviewsModule).Assembly;
+    private static readonly Assembly CommerceApi = typeof(SouqSharm.Commerce.Api.CommerceModule).Assembly;
 
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string AspNetCore = "Microsoft.AspNetCore";
@@ -333,6 +334,12 @@ public sealed class DependencyRulesTests
         { ReviewsApi.GetName().Name!, Npgsql },
         { ReviewsApi.GetName().Name!, "SouqSharm.Api.dll" },
         { ReviewsApi.GetName().Name!, "SouqSharm.Identity.Api" },
+        { CommerceApi.GetName().Name!, EfCore },
+        { CommerceApi.GetName().Name!, Npgsql },
+        { CommerceApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { CommerceApi.GetName().Name!, "SouqSharm.Identity.Api" },
+        { CommerceApi.GetName().Name!, "SouqSharm.Stores.Api" },
+        { CommerceApi.GetName().Name!, "SouqSharm.Listings.Api" },
     };
 
     [Theory]
@@ -372,7 +379,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, StorageApplication, StorageInfrastructure, StorageApi, StoresApi, ListingsApi, ReviewsApi, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, StorageApplication, StorageInfrastructure, StorageApi, StoresApi, ListingsApi, ReviewsApi, CommerceApi, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

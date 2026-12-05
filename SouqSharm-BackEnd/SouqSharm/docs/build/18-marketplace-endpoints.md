@@ -1,7 +1,7 @@
 # 18 — Endpoints السوق (المتاجر، المنتجات، العروض، التقييمات)
 
 > الطلب: `.kmg/requests/20261205-1210-endpoints-abstraction-object-storage-end`. الفرع: `feature/marketplace-endpoints`، فوق `feature/marketplace-cleanup`.
-> الموديولات المسجلة في الـ host: Storage، Stores، Listings، Reviews. Commerce لسه مش مسجل.
+> الموديولات المسجلة في الـ host: Storage، Stores، Listings، Reviews، Commerce (من `feature/marketplace-closeout`). القايمة الكاملة للسيستم في [19](19-system-overview.md).
 
 ## قواعد عامة
 - **التاجر**: `[Authorize(Policy = account:merchant)]`. المتجر بيتحدد من ربط الحساب بس، ومنتج متجر تاني بيرجع 404.
@@ -77,6 +77,17 @@
 | GET `api/product-categories` | الشجرة (الفئات المفعلة بس). |
 | GET `api/offers?categoryId` | قسم العروض مع صورة المنتج. |
 | GET / PUT / DELETE `api/products/{id}/reviews[/mine]` | التقييمات. الكتابة لحسابات العملاء (Individual). |
+
+## Commerce
+| الطلب | مين | الدور |
+|---|---|---|
+| GET `api/cart` | عميل | السلة بأسعار النهارده (`priceChanged`)، والإجمالي لكل متجر. |
+| POST `api/cart/lines` · PUT / DELETE `api/cart/lines/{lineId}` | عميل | إضافة سطر، وتغيير الكمية، والحذف. |
+| POST `api/checkout` (هيدر `Idempotency-Key`، و body اختياري `{ lineIds }`) | عميل **متأكد** | طلب لكل متجر، وخصم المخزون، ورابط WhatsApp. نفس المفتاح بيرجّع نفس الرد. |
+| GET `api/orders` · GET `api/orders/{id}` | عميل | طلباتي. |
+| GET `api/merchant/orders?status` · GET `{id}` | تاجر | طلبات متجري، قراءة بس. |
+| GET `api/admin/order-requests?status&storeId&number&from&to` · GET `{id}` | `orders.manage` | كل الطلبات. |
+| POST `api/admin/order-requests/{id}/status` `{ status, note }` | `orders.manage` | Contacted / Paid / Shipped / Delivered / Cancelled (الإلغاء بسبب، والمخزون بيرجع). |
 
 ## التقييمات — الفريق
 DELETE `api/admin/reviews/{id}` (`moderation`)، بسبب.
