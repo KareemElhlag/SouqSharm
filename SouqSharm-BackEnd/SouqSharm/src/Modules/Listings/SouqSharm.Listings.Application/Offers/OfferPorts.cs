@@ -18,6 +18,12 @@ public interface IProductOfferRepository : IRepository<ProductOffer, ProductOffe
 public interface IOfferQueries
 {
     Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>The merchant's offers, newest first (cancelled ones included).</summary>
+    Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>The team's queue: offers waiting for approval, oldest first.</summary>
+    Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One product in the offers section, prices in the store currency.</summary>
@@ -33,4 +39,18 @@ public sealed record ActiveOfferItem(
     string Currency,
     string Kind,
     decimal Value,
-    DateTimeOffset EndsAtUtc);
+    DateTimeOffset EndsAtUtc,
+    string? ImageUrl = null);
+
+public sealed record OfferListItem(
+    Guid Id,
+    Guid ProductId,
+    Guid StoreId,
+    string Kind,
+    decimal Value,
+    DateTimeOffset StartsAtUtc,
+    DateTimeOffset EndsAtUtc,
+    string ApprovalState,
+    string? RejectionReason,
+    bool IsCancelled,
+    uint Version);

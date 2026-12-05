@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Listings HTTP surface and wiring: ListingsModule (host: AddModule<ListingsModule>()) and products, stock, offers and categories for
+    merchants, the team and the public. Rule: endpoints only translate HTTP ↔ queries/commands; no EF Core, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Listings.Api</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Listings.Infrastructure\SouqSharm.Listings.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\Hosting\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

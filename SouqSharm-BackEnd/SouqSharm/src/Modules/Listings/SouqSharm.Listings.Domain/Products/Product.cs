@@ -24,6 +24,8 @@ public sealed class Product : AggregateRoot<ProductId>
     private readonly List<MediaItem> _media = [];
     private readonly List<StockMovement> _stockMovements = [];
 
+    public const int MaxSearchTextLength = 2000;
+
     private Product(ProductId id, Guid storeId, ProductCategoryId categoryId, ProductContent content, Money price, Barcode? barcode, Sku? sku, Guid createdBy, DateTimeOffset now)
         : base(id)
     {
@@ -36,6 +38,7 @@ public sealed class Product : AggregateRoot<ProductId>
         CreatedBy = createdBy;
         CreatedAtUtc = now;
         Approval = Approval.Submit(now);
+        SearchText = BuildSearchText();
     }
 
     /// <summary>Required by EF Core.</summary>
@@ -72,6 +75,9 @@ public sealed class Product : AggregateRoot<ProductId>
     public Guid CreatedBy { get; private set; }
 
     public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    /// <summary>Lower-case names in every language, SKU and barcode: what catalog searches match against.</summary>
+    public string SearchText { get; private set; } = string.Empty;
 
     public IReadOnlyList<ProductVariant> Variants => _variants.AsReadOnly();
 
@@ -158,6 +164,7 @@ public sealed class Product : AggregateRoot<ProductId>
         Price = price;
         Barcode = barcode;
         Sku = sku;
+        SearchText = BuildSearchText();
         Resubmit(now);
         return Result.Success();
     }
@@ -235,6 +242,49 @@ public sealed class Product : AggregateRoot<ProductId>
         }
 
         _variants.Remove(variant);
+        Resubmit(now);
+        return Result.Success();
+    }
+
+    /// <summary>Changes a variant's color, size or SKU (content: back to Pending). Its stock stays.</summary>
+    public Result UpdateVariant(Guid variantId, string? color, string? size, Sku? sku, DateTimeOffset now)
+    {
+        var editable = EnsureEditable();
+        if (editable.IsFailure)
+        {
+            return editable;
+        }
+
+        var variant = _variants.FirstOrDefault(v => v.Id == variantId);
+        if (variant is null)
+        {
+            return ListingErrors.VariantNotFound;
+        }
+
+        var cleanColor = CleanOption(color);
+        var cleanSize = CleanOption(size);
+        if ((cleanColor is null && cleanSize is null)
+            || cleanColor?.Length > ProductVariant.MaxOptionLength || cleanSize?.Length > ProductVariant.MaxOptionLength)
+        {
+            return ListingErrors.VariantOptionRequired(ProductVariant.MaxOptionLength);
+        }
+
+        if (_variants.Any(v => v.Id != variantId && v.Matches(cleanColor, cleanSize)))
+        {
+            return ListingErrors.VariantDuplicate;
+        }
+
+        if (sku is not null && (sku == Sku || _variants.Any(v => v.Id != variantId && v.Sku == sku)))
+        {
+            return ListingErrors.SkuDuplicate(sku.Value);
+        }
+
+        if (variant.Matches(cleanColor, cleanSize) && variant.Sku == sku)
+        {
+            return Result.Success();
+        }
+
+        variant.Change(cleanColor, cleanSize, sku);
         Resubmit(now);
         return Result.Success();
     }
@@ -461,6 +511,7 @@ public sealed class Product : AggregateRoot<ProductId>
 
         Approval = decided.Value;
         Content = final;
+        SearchText = BuildSearchText();
         Raise(new ProductApproved(Id, reviewerId, now));
         return Result.Success();
     }
@@ -498,7 +549,27 @@ public sealed class Product : AggregateRoot<ProductId>
         return Result.Success();
     }
 
+    /// <summary>Brings an archived product back; it waits for the team again before it shows (decision of 2026-12-05).</summary>
+    public Result Unarchive(DateTimeOffset now)
+    {
+        if (!IsArchived)
+        {
+            return ListingErrors.NotArchived;
+        }
+
+        IsArchived = false;
+        Resubmit(now);
+        return Result.Success();
+    }
+
     // ---- Helpers ---------------------------------------------------------------------------------------------------
+
+    private string BuildSearchText()
+    {
+        var parts = Content.Name.Values.Values.Append(Sku?.Value).Append(Barcode?.Value).Where(p => !string.IsNullOrWhiteSpace(p));
+        var text = string.Join(' ', parts!).ToLowerInvariant();
+        return text.Length > MaxSearchTextLength ? text[..MaxSearchTextLength] : text;
+    }
 
     private static string? CleanOption(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

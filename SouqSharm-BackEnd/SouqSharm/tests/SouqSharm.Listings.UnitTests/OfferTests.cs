@@ -132,7 +132,7 @@ public sealed class OfferTests
             Item(open.StoreId),
             Item(closed.StoreId),
         ]);
-        var handler = new ListActiveOffersHandler(queries, stores, new FakeClock());
+        var handler = new ListActiveOffersHandler(queries, stores, new FakeFiles(), new FakeClock());
 
         var page = await handler.HandleAsync(new ListActiveOffersQuery(null), CancellationToken.None);
 
@@ -146,6 +146,12 @@ public sealed class OfferTests
     {
         public Task<PagedList<ActiveOfferItem>> ListActiveAsync(DateTimeOffset now, Guid? categoryId, PageRequest page, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedList<ActiveOfferItem>(items, page, items.Count));
+
+        public Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PagedList<OfferListItem>([], page, 0));
+
+        public Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PagedList<OfferListItem>([], page, 0));
     }
 }
 

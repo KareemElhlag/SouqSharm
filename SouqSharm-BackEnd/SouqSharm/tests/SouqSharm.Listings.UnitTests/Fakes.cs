@@ -40,6 +40,45 @@ internal sealed class FakeCategories : IProductCategoryRepository
     public void Add(ProductCategory aggregate) => Items.Add(aggregate);
 
     public void Remove(ProductCategory aggregate) => Items.Remove(aggregate);
+
+    public Task<IReadOnlyList<ProductCategory>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<ProductCategory>>(Items.ToList());
+}
+
+/// <summary>The storage as seen by Listings: uploads per owner, claims and releases.</summary>
+internal sealed class FakeFiles : SouqSharm.SharedServices.Contracts.Storage.IStoredObjects
+{
+    public Dictionary<string, Guid> Uploads { get; } = [];
+
+    public List<string> Claimed { get; } = [];
+
+    public List<string> Released { get; } = [];
+
+    public string Upload(Guid owner, string key)
+    {
+        Uploads[key] = owner;
+        return key;
+    }
+
+    public Task<SouqSharm.SharedKernel.Results.Result> ClaimAsync(string key, Guid ownerId, string purpose, CancellationToken cancellationToken = default)
+    {
+        if (!Uploads.TryGetValue(key, out var owner) || owner != ownerId)
+        {
+            return Task.FromResult(SouqSharm.SharedKernel.Results.Result.Failure(new SouqSharm.SharedKernel.Results.Error("STG.File.NotOwner")));
+        }
+
+        Claimed.Add(key);
+        return Task.FromResult(SouqSharm.SharedKernel.Results.Result.Success());
+    }
+
+    public Task ReleaseAsync(IReadOnlyCollection<string> keys, CancellationToken cancellationToken = default)
+    {
+        Released.AddRange(keys);
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyDictionary<string, string> ReadUrls(IReadOnlyCollection<string> keys) =>
+        keys.ToDictionary(k => k, k => "/files/" + k, StringComparer.Ordinal);
 }
 
 internal sealed class FakeUnitOfWork : IListingsUnitOfWork

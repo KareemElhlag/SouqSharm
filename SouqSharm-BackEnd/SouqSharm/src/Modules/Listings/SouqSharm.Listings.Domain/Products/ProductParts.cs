@@ -60,6 +60,13 @@ public sealed class ProductVariant : Entity<Guid>
         string.Equals(Color, color, StringComparison.OrdinalIgnoreCase) && string.Equals(Size, size, StringComparison.OrdinalIgnoreCase);
 
     internal void SetStock(int quantity) => Stock = quantity;
+
+    internal void Change(string? color, string? size, Sku? sku)
+    {
+        Color = color;
+        Size = size;
+        Sku = sku;
+    }
 }
 
 /// <summary>An add-on the customer may pick with the product, for an extra price (0 = free).</summary>
