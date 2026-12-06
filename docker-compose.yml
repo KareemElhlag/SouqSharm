@@ -1,5 +1,6 @@
 # SouqSharm local developer environment (docs: SouqSharm-BackEnd/SouqSharm/docs/build/docker-environment.md).
-# Everything needed to generate/verify EF Core migrations and run the tests, without a local .NET SDK or PostgreSQL.
+# Everything needed to generate/verify EF Core migrations, run the tests and run the backend, without a local .NET SDK or
+# PostgreSQL: postgres (data) + api (backend, profile "app") + tools (SDK, profile "tools").
 #
 #   powershell -ExecutionPolicy Bypass -File scripts/verify-local.ps1    # everything (up -> migrations -> tests -> checks)
 #
@@ -49,6 +50,33 @@ services:
       postgres:
         condition: service_healthy
 
+  # The backend (SouqSharm.Api) as its own container, next to the data container above. Started on demand:
+  #   powershell -ExecutionPolicy Bypass -File scripts/docker-app.ps1     (migrations -> database update -> api)
+  # Development settings (dev JWT/storage keys, no Seq); the database is the compose PostgreSQL above.
+  api:
+    profiles: ["app"]
+    build:
+      context: ./SouqSharm-BackEnd/SouqSharm
+      dockerfile: ../../docker/api/Dockerfile
+      args:
+        SDK_VERSION: ${DOTNET_SDK_VERSION:-11.0.100}
+    image: souqsharm-api:local
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__SouqSharm: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Storage__LocalRootPath: /data/storage
+      Observability__Seq__Url: ""
+      Observability__Otlp__TracesEndpoint: ""
+      Platform__TimeZone: Africa/Cairo
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-5080}:8080"
+    volumes:
+      - apidata:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
   nuget:
+  apidata:

@@ -63,6 +63,25 @@ RESULT: OK
 
 الاختبارات: `Passed! ... Total: 401` (أو أكتر لو اتضاف) و `RESULT: OK`. ملفات `.trx` في `.kmg/temp/test-results/`.
 
+## تشغيل الباك إند في Docker (داتا + كود)
+- **حاويتين:** `postgres` للداتا (فيها volume دايم)، و `api` للكود (`SouqSharm.Api`، profile `app`، و `docker/api/Dockerfile`).
+- **أمر واحد بيعمل كل حاجة بالترتيب:**
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/docker-app.ps1
+```
+  1. PostgreSQL + صورة الأدوات.
+  2. الـ migrations للـ 9 DbContexts، والسكريبت بيعمل الآتي:
+     - يضيف InitialCreate للي ناقصه.
+     - يتأكد إن مفيش تغييرات ناقصة.
+     - يطلع الـ SQL.
+     - يعمل update مرتين على داتابيز مؤقتة.
+  3. `tools update-db`: الـ migrations بتتطبق على الداتابيز الأساسية (`POSTGRES_DB`).
+  4. الـ api بيتبني ويشتغل، والسكريبت بيستنى `/health/ready`.
+- **الـ API:** `http://127.0.0.1:5080` (`API_HOST_PORT` في `.env`).
+- **الإعدادات:** الـ api شغال بإعدادات Development: مفاتيح JWT والتخزين بتاعة التطوير، ومن غير Seq. الملفات المرفوعة في volume اسمه `apidata`.
+- **الإيقاف:** `docker compose --profile app down`. الداتا بتفضل موجودة، و `down -v` بيمسحها.
+- **تطبيق الـ migrations لوحدها:** `docker compose --profile tools run --rm tools update-db`.
+
 ## الاختبارات و Testcontainers
 الاختبارات بتعمل PostgreSQL لنفسها بـ Testcontainers. جوه `tools` الـ Docker socket متركب (`/var/run/docker.sock`) فبتعمل containers جنب بعض على نفس Docker Desktop، و `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` بيخليها توصل للبورتات المفتوحة على الجهاز. (البديل: Test Explorer في Visual Studio، وده بيشتغل كده كده.)
 تنبيه: الـ socket بيدي الـ container تحكم في Docker؛ مقبول على جهاز التطوير بس.

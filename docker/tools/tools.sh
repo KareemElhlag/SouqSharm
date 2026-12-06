@@ -6,6 +6,7 @@
 #                           and when SOUQ_TEMP_DB is set: update twice (2nd must be a no-op) + migrations list
 #   souq-tools test         full test suite (Testcontainers through the mounted Docker socket)
 #   souq-tools verify       dotnet format --verify-no-changes + vulnerable packages
+#   souq-tools update-db    apply every DbContext's migrations to the main compose database ($POSTGRES_DB)
 #   souq-tools shell        interactive shell in the working copy
 #
 # Sources are copied from /src to /work without bin/obj (no clash with Visual Studio's Windows builds, and fast Linux
@@ -141,6 +142,28 @@ update_is_noop() {
   echo "$output" | grep -qiE 'No migrations were applied|already up to date' || { echo "Second update applied something."; return 1; }
 }
 
+# The real (non-temporary) compose database: every context, in order, then the applied list.
+cmd_update_db() {
+  prepare
+  local entry ctx proj dir
+  local conn="Host=${POSTGRES_HOST};Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    if ! ls "$WORK/$proj/$dir"/*_InitialCreate.cs >/dev/null 2>&1; then
+      echo "=== $ctx has no migrations: run 'souq-tools migrations' first"; FAILED=1; finish
+    fi
+  done
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "database update $ctx -> $POSTGRES_DB" ef database update --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+  done
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "migrations list $ctx" ef migrations list --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+  done
+  finish
+}
+
 cmd_test() {
   prepare
   step "tests" bash -c "cd '$WORK' && dotnet test '$SOLUTION' --no-build -nologo -v minimal --logger trx --results-directory '$OUT/test-results'"
@@ -168,6 +191,7 @@ case "${1:-help}" in
   migrations) cmd_migrations ;;
   test) cmd_test ;;
   verify) cmd_verify ;;
+  update-db) cmd_update_db ;;
   shell) prepare; cd "$WORK" && exec bash ;;
   *) sed -n '2,14p' "$0"; exit 0 ;;
 esac
