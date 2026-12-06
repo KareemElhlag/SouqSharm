@@ -3,6 +3,7 @@ using SouqSharm.Listings.Application.Common;
 using SouqSharm.Listings.Domain.Categories;
 using SouqSharm.Listings.Domain.Errors;
 using SouqSharm.Listings.Domain.Products;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
@@ -15,7 +16,7 @@ public sealed record CreateProductCategoryCommand(string Slug, IReadOnlyDictiona
 /// <summary>PUT /api/admin/product-categories/{id}.</summary>
 public sealed record UpdateProductCategoryCommand(Guid CategoryId, IReadOnlyDictionary<string, string> Names, bool IsActive) : ICommand;
 
-internal sealed class CreateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork, ISupportedLanguages languages)
+internal sealed class CreateProductCategoryHandler(IProductCategoryRepository categories, IListingsUnitOfWork unitOfWork, ISupportedLanguages languages, IClock clock)
     : ICommandHandler<CreateProductCategoryCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(CreateProductCategoryCommand command, CancellationToken cancellationToken)
@@ -38,7 +39,7 @@ internal sealed class CreateProductCategoryHandler(IProductCategoryRepository ca
             return names.Error;
         }
 
-        var created = ProductCategory.Create(command.Slug, names.Value, parent);
+        var created = ProductCategory.Create(command.Slug, names.Value, parent, clock.UtcNow);
         if (created.IsFailure)
         {
             return created.Error.ForField("slug");

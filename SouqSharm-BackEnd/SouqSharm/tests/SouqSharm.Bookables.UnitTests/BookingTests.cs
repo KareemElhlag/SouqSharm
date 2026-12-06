@@ -2,6 +2,7 @@ using SouqSharm.Bookables.Application.Bookings;
 using SouqSharm.Bookables.Domain.Bookings;
 using SouqSharm.Bookables.Domain.Catalog;
 using SouqSharm.Bookables.Domain.Errors;
+using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.Stores.Contracts;
 
@@ -163,6 +164,30 @@ public sealed class BookingTests
         Assert.Null(booking.StatusLog[^1].ActorId);
     }
 
+    [Fact]
+    public async Task Today_IsTheCairoDay_NotTheUtcDay()
+    {
+        var activity = Listed(BookableKind.Activity);
+        _clock.UtcNow = new DateTimeOffset(2026, 12, 7, 23, 30, 0, TimeSpan.Zero); // Tuesday 01:30 in Cairo
+
+        var monday = await Book(activity, new DateOnly(2026, 12, 7), "09:00");
+
+        Assert.Equal((BookablesErrorCodes.Booking.DateInvalid, "date"), (monday.Error.Code, monday.Error.Field));
+    }
+
+    [Fact]
+    public async Task LeadTime_ReadsTheVisitInCairoTime()
+    {
+        var service = Listed(BookableKind.Service); // now: Monday 12:00 Cairo, 24 h lead time
+
+        var tooSoon = await Book(service, new DateOnly(2026, 12, 8), "11:00", 1);
+        var inTime = await Book(service, new DateOnly(2026, 12, 8), "12:30", 1, key: "k-4");
+
+        Assert.Equal(BookablesErrorCodes.Booking.DateInvalid, tooSoon.Error.Code);
+        Assert.True(inTime.IsSuccess, inTime.IsFailure ? inTime.Error.Code : null);
+        Assert.Equal(new DateOnly(2026, 12, 8), _bookings.Items.Single().Date);
+    }
+
     private Bookable Listed(BookableKind kind)
     {
         if (_stores.Items.Count == 0)
@@ -184,7 +209,7 @@ public sealed class BookingTests
         string key = "key",
         Guid? customer = null)
     {
-        var handler = new RequestBookingHandler(_accounts, _stores, _bookables, _bookings, _bookings, _settings, _unitOfWork, _notifications, _clock);
+        var handler = new RequestBookingHandler(_accounts, _stores, _bookables, _bookings, _bookings, _settings, _unitOfWork, _notifications, PlatformTimeZone.Default, _clock);
         return handler.HandleAsync(new RequestBookingCommand(customer ?? Data.Customer, key, bookable.Id.Value, date, time, people, options, null), CancellationToken.None);
     }
 }

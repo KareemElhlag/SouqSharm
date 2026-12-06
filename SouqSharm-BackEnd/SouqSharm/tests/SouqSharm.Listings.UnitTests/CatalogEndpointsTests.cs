@@ -59,9 +59,9 @@ public sealed class ProductChangesTests
     public void CategoryTree_IncludesEveryLevelBelow()
     {
         var root = Data.Category();
-        var child = ProductCategory.Create("shirts", Data.Ar("قمصان"), root).Value;
-        var grandChild = ProductCategory.Create("polo", Data.Ar("بولو"), child).Value;
-        var other = ProductCategory.Create("shoes", Data.Ar("أحذية"), null).Value;
+        var child = ProductCategory.Create("shirts", Data.Ar("قمصان"), root, Data.Now).Value;
+        var grandChild = ProductCategory.Create("polo", Data.Ar("بولو"), child, Data.Now).Value;
+        var other = ProductCategory.Create("shoes", Data.Ar("أحذية"), null, Data.Now).Value;
 
         var ids = CategoryTree.WithDescendants([root, child, grandChild, other], root.Id);
 

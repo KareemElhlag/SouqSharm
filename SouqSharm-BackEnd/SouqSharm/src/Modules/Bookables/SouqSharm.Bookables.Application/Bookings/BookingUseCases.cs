@@ -26,6 +26,7 @@ internal sealed class RequestBookingHandler(
     IBookablesSettings settings,
     IBookablesUnitOfWork unitOfWork,
     INotificationService notifications,
+    IPlatformTimeZone timeZone,
     IClock clock) : ICommandHandler<RequestBookingCommand, BookingPlaced>
 {
     public async Task<Result<BookingPlaced>> HandleAsync(RequestBookingCommand command, CancellationToken cancellationToken)
@@ -66,7 +67,7 @@ internal sealed class RequestBookingHandler(
 
         var (bookable, store) = visible.Value;
         var now = clock.UtcNow;
-        var when = BookingRules.Check(bookable, command.Date, command.Time, command.People, now);
+        var when = BookingRules.Check(bookable, command.Date, command.Time, command.People, now, timeZone);
         if (when.IsFailure)
         {
             return when.Error;
@@ -114,14 +115,17 @@ internal sealed class RequestBookingHandler(
         BookingWhatsAppLink.Build(config, booking.CustomerLanguage, booking.CustomerName, booking.Number));
 }
 
-/// <summary>When and how many, per kind (the team confirms places on WhatsApp in v1: no automatic capacity).</summary>
+/// <summary>
+/// When and how many, per kind (the team confirms places on WhatsApp in v1: no automatic capacity). Dates and times
+/// from the customer are local to the platform time zone (Platform:TimeZone); "today" and the lead time use it too.
+/// </summary>
 internal static class BookingRules
 {
     private static readonly string[] Days = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
-    public static Result<TimeOnly?> Check(Bookable bookable, DateOnly? date, string? time, int people, DateTimeOffset now)
+    public static Result<TimeOnly?> Check(Bookable bookable, DateOnly? date, string? time, int people, DateTimeOffset now, IPlatformTimeZone timeZone)
     {
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var today = timeZone.Today(now);
         TimeOnly? at = null;
         if (!string.IsNullOrWhiteSpace(time))
         {
@@ -184,7 +188,7 @@ internal static class BookingRules
                     return BookableErrors.DateInvalid.ForField(at is null ? "date" : "time");
                 }
 
-                var moment = new DateTimeOffset(day.ToDateTime(at ?? service.Availability.To), TimeSpan.Zero);
+                var moment = timeZone.ToInstant(day, at ?? service.Availability.To);
                 return moment < now.AddHours(service.LeadTimeHours)
                     ? Result.Failure<TimeOnly?>(BookableErrors.DateInvalid.ForField("date"))
                     : Result.Success(at);

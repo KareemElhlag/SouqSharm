@@ -77,6 +77,10 @@
   - العميل يقدر يلغي قبل `Confirmed` بس.
   - الفريق بس هو اللي يغيّر الحالة (`orders.manage`)، والتاجر بيقرا بس.
 - **الانتهاء:** `BookingExpiryJob` كل 15 دقيقة بيلغي اللي فضل `Requested` أكتر من 48 ساعة.
+- **التوقيت:**
+  - التاريخ والساعة اللي العميل بيبعتهم محليين بتوقيت المنصة (`Platform:TimeZone`، الافتراضي `Africa/Cairo`).
+  - "النهارده" والـ lead time بيتحسبوا بنفس التوقيت (`IPlatformTimeZone` في SharedKernel، والتوقيت الصيفي محسوب).
+  - التخزين بيفضل UTC (`created_at_utc` وسجل الحالات)، و `date`/`time` في الطلب بيتسجلوا محليين زي ما العميل اختارهم.
 - **الإشعارات:**
   - `BKB.Booking.Requested` للتاجر، و `BKB.Booking.StatusChanged` للعميل.
   - best-effort: لو الإشعار فشل، الحجز ما بيقعش.
@@ -116,6 +120,8 @@
 
 `Bookables:RequestedExpiryHours`: الافتراضي 48.
 
+`Platform:TimeZone`: IANA id، والافتراضي `Africa/Cairo`. لو الـ id مش معروف، التشغيل بيقف برسالة واضحة.
+
 ## اتنفذ بالترتيب
 1. Capabilities
 2. `Translations` في SharedKernel (المنتج بيستخدمه من غير ما سلوكه يتغير)
@@ -129,5 +135,4 @@
 
 ## المتبقي
 - الـ migration، وبعدها اختبارات persistence و HTTP على Docker.
-- منطقة زمنية للمنصة: "النهارده" في الحجز بـ UTC في v1.
 - رسالة 409 مخصوصة لحجزين بنفس المفتاح في نفس اللحظة.

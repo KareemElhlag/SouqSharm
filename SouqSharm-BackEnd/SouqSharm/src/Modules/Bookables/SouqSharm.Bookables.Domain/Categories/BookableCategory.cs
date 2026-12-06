@@ -42,7 +42,8 @@ public sealed class BookableCategory : AggregateRoot<BookableCategoryId>
 
     public bool IsActive { get; private set; }
 
-    public static Result<BookableCategory> Create(BookableKind kind, string? slug, LocalizedText name, BookableCategory? parent)
+    /// <summary>The id is time-ordered from <paramref name="now"/> (IClock), like items and bookings.</summary>
+    public static Result<BookableCategory> Create(BookableKind kind, string? slug, LocalizedText name, BookableCategory? parent, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -67,7 +68,7 @@ public sealed class BookableCategory : AggregateRoot<BookableCategoryId>
             return BookableErrors.CategoryInactive;
         }
 
-        return new BookableCategory(BookableCategoryId.New(), kind, normalized, name, parent?.Id);
+        return new BookableCategory(new BookableCategoryId(Guid.CreateVersion7(now)), kind, normalized, name, parent?.Id);
     }
 
     public void Rename(LocalizedText name)

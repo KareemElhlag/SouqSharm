@@ -140,11 +140,11 @@ public sealed class BookableTests
     [Fact]
     public void Category_BelongsToOneKind()
     {
-        var parent = BookableCategory.Create(BookableKind.Activity, "diving", Data.Text("Diving"), null).Value;
+        var parent = BookableCategory.Create(BookableKind.Activity, "diving", Data.Text("Diving"), null, Data.Now).Value;
 
-        Assert.Equal(BookablesErrorCodes.Category.KindMismatch, BookableCategory.Create(BookableKind.Course, "padi", Data.Text("PADI"), parent).Error.Code);
-        Assert.Equal(BookablesErrorCodes.Category.SlugInvalid, BookableCategory.Create(BookableKind.Course, "-x", Data.Text("X"), null).Error.Code);
-        Assert.True(BookableCategory.Create(BookableKind.Activity, "night-diving", Data.Text("Night"), parent).IsSuccess);
+        Assert.Equal(BookablesErrorCodes.Category.KindMismatch, BookableCategory.Create(BookableKind.Course, "padi", Data.Text("PADI"), parent, Data.Now).Error.Code);
+        Assert.Equal(BookablesErrorCodes.Category.SlugInvalid, BookableCategory.Create(BookableKind.Course, "-x", Data.Text("X"), null, Data.Now).Error.Code);
+        Assert.True(BookableCategory.Create(BookableKind.Activity, "night-diving", Data.Text("Night"), parent, Data.Now).IsSuccess);
     }
 
     [Fact]

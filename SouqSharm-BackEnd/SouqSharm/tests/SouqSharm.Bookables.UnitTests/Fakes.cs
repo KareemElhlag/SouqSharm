@@ -191,7 +191,7 @@ internal sealed class FakeCategories : IBookableCategoryRepository
 
     public BookableCategory Add(BookableKind kind, string slug)
     {
-        var category = BookableCategory.Create(kind, slug, Data.Text(slug), null).Value;
+        var category = BookableCategory.Create(kind, slug, Data.Text(slug), null, Data.Now).Value;
         Items.Add(category);
         return category;
     }

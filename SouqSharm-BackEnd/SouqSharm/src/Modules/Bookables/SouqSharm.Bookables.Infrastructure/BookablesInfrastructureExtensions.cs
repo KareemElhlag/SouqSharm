@@ -39,6 +39,7 @@ public static class BookablesInfrastructureExtensions
         services.AddScoped<IBookingQueries, BookingQueries>();
         services.AddSingleton<IBookablesSettings, ConfigurationBookablesSettings>();
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
+        services.TryAddSingleton<IPlatformTimeZone>(PlatformTimeZone.Default);
         services.AddScoped<IBookableDirectory, BookableDirectory>();
         services.AddHostedService<BookingExpiryJob>();
         services.AddHandlersFromAssembly(typeof(IBookablesUnitOfWork).Assembly);

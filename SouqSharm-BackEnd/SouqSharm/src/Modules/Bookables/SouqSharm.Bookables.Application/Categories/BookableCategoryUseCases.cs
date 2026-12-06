@@ -3,6 +3,7 @@ using SouqSharm.Bookables.Application.Common;
 using SouqSharm.Bookables.Domain.Catalog;
 using SouqSharm.Bookables.Domain.Categories;
 using SouqSharm.Bookables.Domain.Errors;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
@@ -20,7 +21,7 @@ public sealed record ListBookableCategoriesQuery(string Kind, bool IncludeInacti
 
 public sealed record BookableCategoryNode(Guid Id, string Kind, string Slug, IReadOnlyDictionary<string, string> Name, bool IsActive, IReadOnlyList<BookableCategoryNode> Children);
 
-internal sealed class CreateBookableCategoryHandler(IBookableCategoryRepository categories, IBookablesUnitOfWork unitOfWork, ISupportedLanguages languages)
+internal sealed class CreateBookableCategoryHandler(IBookableCategoryRepository categories, IBookablesUnitOfWork unitOfWork, ISupportedLanguages languages, IClock clock)
     : ICommandHandler<CreateBookableCategoryCommand, Guid>
 {
     public async Task<Result<Guid>> HandleAsync(CreateBookableCategoryCommand command, CancellationToken cancellationToken)
@@ -49,7 +50,7 @@ internal sealed class CreateBookableCategoryHandler(IBookableCategoryRepository 
             return names.Error;
         }
 
-        var created = BookableCategory.Create(kind.Value, command.Slug, names.Value, parent);
+        var created = BookableCategory.Create(kind.Value, command.Slug, names.Value, parent, clock.UtcNow);
         if (created.IsFailure)
         {
             return created.Error.ForField(created.Error.Code == BookablesErrorCodes.Category.SlugInvalid ? "slug" : "parentId");

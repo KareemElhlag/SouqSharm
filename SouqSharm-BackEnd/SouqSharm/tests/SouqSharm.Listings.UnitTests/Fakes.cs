@@ -171,7 +171,7 @@ internal static class Data
     public static ProductContent FullContent(string name = "Shirt") =>
         ProductContent.Create(LanguageCode.Arabic, All(name), All("cotton"), [All("wide")]).Value;
 
-    public static ProductCategory Category() => ProductCategory.Create("clothes", Ar("ملابس"), null).Value;
+    public static ProductCategory Category() => ProductCategory.Create("clothes", Ar("ملابس"), null, Now).Value;
 
     /// <summary>A pending product of <see cref="StoreId"/>.</summary>
     public static Product Pending(decimal price = 100, string? sku = null) =>
