@@ -1,6 +1,6 @@
 # 19 — نظرة على السيستم كله (الموديولات، الـ Endpoints، الداتا)
 
-> اتحدّث 2026-12-05 على `feature/marketplace-closeout`. الجدول اللي تحت اتولّد من الـ Controllers نفسها.
+> اتحدّث 2026-12-06 على `feature/bookables` (موديول Bookables: `20-bookables.md`). الجداول اللي تحت اتولّدت من الـ Controllers نفسها.
 
 ## الشكل العام
 Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schema لوحده. الموديولات بتكلم بعض عن طريق Contracts بس، والـ Architecture tests بتتأكد من ده.
@@ -15,8 +15,9 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 | Storage | Application، Infrastructure، Api | `storage` | تخزين الصور كـ objects (مزود `local`)، وروابط موقّعة، وتنظيف |
 | Stores | Domain، Application، Contracts، Infrastructure، Api | `stores` | المتاجر، وصاحبها، والبيانات والصور بموافقة، والفئات، والإعدادات، والحالات |
 | Listings | Domain، Application، Contracts، Infrastructure، Api | `listings` | المنتجات (الـ variants والإضافات والصور)، والمخزون وسجله، والعروض، وفئات المنتجات، والكتالوج |
-| Reviews | Domain، Application، Infrastructure، Api | `reviews` | تقييمات المتاجر والمنتجات + ملخص |
+| Reviews | Domain، Application، Infrastructure، Api | `reviews` | تقييمات المتاجر والمنتجات والأنشطة والكورسات والخدمات + ملخص |
 | Commerce | Domain، Application، Infrastructure، Api | `commerce` | السلة، والـ Checkout لطلب لكل متجر + WhatsApp، وحالات الطلب، وانتهاء الطلبات |
+| Bookables | Domain، Application، Contracts، Infrastructure، Api | `bookables` | الأنشطة والكورسات والخدمات (تفاصيل jsonb بنسخة)، وفئاتها، وطلبات الحجز + WhatsApp |
 | Audit | جوه SharedKernel.Infrastructure | `audit` | سجل التعديلات وأحداث الأمان |
 
 ## الصلاحيات
@@ -25,7 +26,7 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 - **عميل**: `account:individual`. **تاجر**: `account:merchant`. **متأكد**: `account:verified` (إيميل أو تليفون متأكد).
 - **الفريق**: `account:staff` + صلاحية: `staff.manage`، `stores.manage`، `catalog.manage`، `stock.manage`، `moderation`، `orders.manage`، `users.manage`، `settings.manage`.
 
-## كل الـ Endpoints (116 + 10 للمنصة والتطوير)
+## كل الـ Endpoints (144 + 10 للمنصة والتطوير)
 
 ### Identity (20)
 
@@ -155,9 +156,9 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 
 | Method | المسار | مين |
 |---|---|---|
-| GET | `/api/{stores` | products}/{targetId:guid}/reviews |
-| PUT | `/api/{stores` | products}/{targetId:guid}/reviews/mine |
-| DELETE | `/api/{stores` | products}/{targetId:guid}/reviews/mine |
+| GET | `/api/{stores\|products\|activities\|courses\|services}/{targetId:guid}/reviews` | عام |
+| PUT | `/api/{stores\|products\|activities\|courses\|services}/{targetId:guid}/reviews/mine` | عميل |
+| DELETE | `/api/{stores\|products\|activities\|courses\|services}/{targetId:guid}/reviews/mine` | عميل |
 | GET | `/api/merchant/store/reviews` | تاجر |
 | DELETE | `/api/admin/reviews/{id:guid}` | فريق: `moderation` |
 
@@ -178,6 +179,40 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 | GET | `/api/admin/order-requests/{id:guid}` | فريق: `orders.manage` |
 | POST | `/api/admin/order-requests/{id:guid}/status` | فريق: `orders.manage` |
 
+### Bookables (28)
+
+| Method | المسار | مين |
+|---|---|---|
+| POST | `/api/merchant/{kind}` | تاجر (الـ capability) |
+| GET | `/api/merchant/{kind}` | تاجر |
+| GET | `/api/merchant/{kind}/{id:guid}` | تاجر |
+| PUT | `/api/merchant/{kind}/{id:guid}` | تاجر |
+| PUT | `/api/merchant/{kind}/{id:guid}/details` | تاجر |
+| POST | `/api/merchant/{kind}/{id:guid}/media` | تاجر |
+| DELETE | `/api/merchant/{kind}/{id:guid}/media` | تاجر |
+| POST | `/api/merchant/{kind}/{id:guid}/archive` | تاجر |
+| POST | `/api/merchant/{kind}/{id:guid}/unarchive` | تاجر |
+| GET | `/api/merchant/bookings` | تاجر |
+| GET | `/api/merchant/bookings/{id:guid}` | تاجر |
+| GET | `/api/admin/bookables/pending` | فريق: `catalog.manage` |
+| GET | `/api/admin/bookables/{id:guid}` | فريق: `catalog.manage` |
+| POST | `/api/admin/bookables/{id:guid}/approve` | فريق: `catalog.manage` |
+| POST | `/api/admin/bookables/{id:guid}/reject` | فريق: `catalog.manage` |
+| GET | `/api/admin/bookable-categories` | فريق: `catalog.manage` |
+| POST | `/api/admin/bookable-categories` | فريق: `catalog.manage` |
+| PUT | `/api/admin/bookable-categories/{id:guid}` | فريق: `catalog.manage` |
+| GET | `/api/admin/bookings` | فريق: `orders.manage` |
+| GET | `/api/admin/bookings/{id:guid}` | فريق: `orders.manage` |
+| POST | `/api/admin/bookings/{id:guid}/status` | فريق: `orders.manage` |
+| GET | `/api/{kind}` | عام |
+| GET | `/api/{kind}/{id:guid}` | عام |
+| GET | `/api/{kind}/categories` | عام |
+| POST | `/api/bookings` | عميل متأكد (`Idempotency-Key`) |
+| GET | `/api/bookings` · `/api/bookings/{id:guid}` | عميل |
+| POST | `/api/bookings/{id:guid}/cancel` | عميل |
+
+`{kind}` = `activities` أو `courses` أو `services`.
+
 ### المنصة والتطوير (10)
 | Method | المسار | مين |
 |---|---|---|
@@ -197,6 +232,7 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 | `listings` | product_categories، products، product_variants، product_extras، stock_movements، product_offers |
 | `reviews` | reviews، rating_summaries |
 | `commerce` | carts، cart_lines، order_requests، order_request_lines، order_status_log |
+| `bookables` | bookables، bookable_categories، booking_requests (+ sequence booking_number_seq) |
 
 **مهم:** الـ migrations لسه مش متعمولة (`feature/initial-migrations` مستني يتعمل تاني بعد شيل المتجر القديم وإضافة الجداول دي).
 
@@ -207,6 +243,7 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 | `NotificationCleanup` | يومياً | بيمسح الإشعارات المقروءة والرسايل اللي خلصت |
 | `IdentityCleanup` | يومياً | بيمسح التوكنات والجلسات والأكواد القديمة، والتسجيلات المهجورة |
 | `StorageCleanup` | كل ساعة | بيمسح الملفات اللي اتسابت أو محدش ربطها خلال 24 ساعة |
+| `BookingExpiryJob` | كل 15 دقيقة | بيلغي طلبات الحجز اللي فضلت Requested أكتر من 48 ساعة |
 | `OrderExpiryJob` | كل 15 دقيقة | بيلغي الطلبات اللي فضلت Requested أكتر من 48 ساعة، وبيرجّع المخزون |
 | `StaffBootstrap` | مرة عند التشغيل | أول Admin لو مفيش موظفين |
 
@@ -221,11 +258,12 @@ Modular monolith على .NET 11 و PostgreSQL، وكل موديول ليه schem
 | Listings | 1.2.0 | 47 | LST |
 | Reviews | 1.0.0 | 11 | REV |
 | Commerce | 2.0.0 | 13 | COM |
+| Bookables | 1.0.0 | 42 | BKB |
 
 ## الحالة
-- **Build:** 49 مشروع، 0 أخطاء، 0 تحذيرات (Visual Studio).
-- **الاختبارات:** 654 نجحوا، 0 فشلوا، 118 Skipped (اختبارات الداتابيز محتاجة Docker).
-- **قرارات مقفولة:** التاجر بإيميل أو تليفون. اللغات من الإعدادات. صور المتجر بموافقة. التعليق جوه التقييم ومفيش رد للتاجر. تقدير العملة مقفول. الموقع من غير موافقة. الرجوع من الأرشيف Pending. حد الصورة 10 ميجا. الـ Checkout لحساب متأكد بس.
+- **Build:** 55 مشروع، 0 أخطاء، 0 تحذيرات (Visual Studio).
+- **الاختبارات:** 763 نجحوا، 0 فشلوا، 118 Skipped (اختبارات الداتابيز محتاجة Docker).
+- **قرارات مقفولة:** التاجر بإيميل أو تليفون. اللغات من الإعدادات. صور المتجر بموافقة. التعليق جوه التقييم ومفيش رد للتاجر. تقدير العملة مقفول. الموقع من غير موافقة. الرجوع من الأرشيف Pending. حد الصورة 10 ميجا. الـ Checkout لحساب متأكد بس. موديول واحد `Bookables` للأنشطة والكورسات والخدمات، والحجز طلب → WhatsApp، والفريق بس هو اللي بيغيّر الحالة.
 
 ## الباقي
 1. الـ **Migrations** لكل الـ schemas، وبعدها اختبارات HTTP المتكاملة.
