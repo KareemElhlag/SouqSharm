@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Migrations;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.Reviews.Infrastructure.Persistence;
 
@@ -14,7 +15,7 @@ public sealed class ReviewsDbContextFactory : IDesignTimeDbContextFactory<Review
         var connectionString = Environment.GetEnvironmentVariable("SOUQSHARM_CONNECTION") ?? LocalDevelopment;
         var options = new DbContextOptionsBuilder<ReviewsDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, ReviewsDbContext.SchemaName))
-            .UseSnakeCaseNamingConvention()
+            .UseSouqNaming()
             .Options;
 
         return new ReviewsDbContext(options);

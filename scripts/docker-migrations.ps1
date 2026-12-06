@@ -1,5 +1,6 @@
 <#
-  EF Core migrations for AccountsDbContext, NotificationCenterDbContext and AuditDbContext:
+  EF Core migrations for every DbContext (Accounts, NotificationCenter, Audit, Storage, Stores, Listings, Reviews,
+  Commerce, Bookables; the list lives in docker/tools/tools.sh):
   add InitialCreate (if missing) -> no pending model changes -> SQL to .kmg/temp/migrations-sql/ ->
   database update on a NEW temporary database -> second update must be a no-op -> schemas and tables -> drop it.
   Only the temporary database souqsharm_migcheck_<timestamp> inside the compose PostgreSQL is created and dropped.

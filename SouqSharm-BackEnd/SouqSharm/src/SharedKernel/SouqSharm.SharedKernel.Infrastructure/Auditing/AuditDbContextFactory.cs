@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Migrations;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Auditing;
 
@@ -17,7 +18,7 @@ public sealed class AuditDbContextFactory : IDesignTimeDbContextFactory<AuditDbC
         var connectionString = Environment.GetEnvironmentVariable("SOUQSHARM_CONNECTION") ?? LocalDevelopment;
         var options = new DbContextOptionsBuilder<AuditDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, AuditDbContext.SchemaName))
-            .UseSnakeCaseNamingConvention()
+            .UseSouqNaming()
             .Options;
 
         return new AuditDbContext(options);

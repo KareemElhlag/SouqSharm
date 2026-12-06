@@ -32,6 +32,25 @@ public sealed class IdentityPersistenceTests(IdentityDatabaseFixture fixture) : 
             tables.Order());
     }
 
+    /// <summary>pk_&lt;table&gt; everywhere, the TPT tables included (SnakeCasePrimaryKeyMigrationsSqlGenerator).</summary>
+    [Fact]
+    public async Task EveryPrimaryKey_IsNamedPkTable_IncludingTheTptTables()
+    {
+        await using var scope = Scope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
+
+        var keys = await db.Database
+            .SqlQuery<string>($"SELECT table_name::text || '=' || constraint_name::text AS \"Value\" FROM information_schema.table_constraints WHERE table_schema = {AccountsDbContext.SchemaName} AND constraint_type = 'PRIMARY KEY'")
+            .ToListAsync(Ct);
+
+        Assert.Equal(9, keys.Count);
+        Assert.All(keys, pair =>
+        {
+            var parts = pair.Split('=');
+            Assert.Equal("pk_" + parts[0], parts[1]);
+        });
+    }
+
     [Fact]
     public async Task Individual_WithAddressesAndJobSeekerProfile_RoundTrips()
     {

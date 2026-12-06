@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.EntityFrameworkCore.Migrations;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.Identity.Infrastructure.Persistence;
 
@@ -17,7 +18,7 @@ public sealed class AccountsDbContextFactory : IDesignTimeDbContextFactory<Accou
         var connectionString = Environment.GetEnvironmentVariable("SOUQSHARM_CONNECTION") ?? LocalDevelopment;
         var options = new DbContextOptionsBuilder<AccountsDbContext>()
             .UseNpgsql(connectionString, npgsql => npgsql.MigrationsHistoryTable(HistoryRepository.DefaultTableName, AccountsDbContext.SchemaName))
-            .UseSnakeCaseNamingConvention()
+            .UseSouqNaming()
             .Options;
 
         return new AccountsDbContext(options);

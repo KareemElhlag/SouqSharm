@@ -61,7 +61,7 @@ public static class PostgresModuleExtensions
                     maxRetryCount: (sp.GetService<PersistenceSettings>() ?? PersistenceSettings.Default).MaxRetries,
                     maxRetryDelay: TimeSpan.FromSeconds(1),
                     errorCodesToAdd: null))
-            .UseSnakeCaseNamingConvention()
+            .UseSouqNaming()
             .AddSharedKernelInterceptors(sp));
 
         services.AddHealthChecks().AddDbContextCheck<TContext>(name: $"db-{schema}", tags: ["ready"]);
