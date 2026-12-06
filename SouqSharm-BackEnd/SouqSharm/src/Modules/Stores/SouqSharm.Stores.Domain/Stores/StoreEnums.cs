@@ -26,12 +26,15 @@ public enum StoreCapabilities
     Trips = 8,
     Hotels = 16,
     Restaurants = 32,
+
+    /// <summary>Courses (diving, languages, training): published in the Bookables module.</summary>
+    Courses = 64,
 }
 
 public static class StoreCapabilitiesExtensions
 {
     public const StoreCapabilities All = StoreCapabilities.Products | StoreCapabilities.Services | StoreCapabilities.Activities
-        | StoreCapabilities.Trips | StoreCapabilities.Hotels | StoreCapabilities.Restaurants;
+        | StoreCapabilities.Trips | StoreCapabilities.Hotels | StoreCapabilities.Restaurants | StoreCapabilities.Courses;
 
     /// <summary>Only known flags (no stray bits from a bad request).</summary>
     public static bool IsValid(this StoreCapabilities capabilities) => (capabilities & ~All) == 0;

@@ -52,6 +52,9 @@ internal sealed class FakeSellingIndex(params Guid[] cannotSell) : IStoreSelling
 {
     public Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyCollection<Guid>>(cannotSell);
+
+    public Task<IReadOnlyCollection<Guid>> ListStoresThatCannotPublishAsync(PublishCapabilities capability, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Guid>>(cannotSell);
 }
 
 /// <summary>The storage as seen by Listings: uploads per owner, claims and releases.</summary>

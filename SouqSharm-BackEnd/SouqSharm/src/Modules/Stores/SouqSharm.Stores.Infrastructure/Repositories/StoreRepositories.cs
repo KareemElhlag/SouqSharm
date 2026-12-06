@@ -40,10 +40,14 @@ internal sealed class StoreCategoryRepository(StoresDbContext context)
 /// <summary><see cref="IStoreSellingIndex"/>: one query over the store status and capabilities.</summary>
 internal sealed class StoreSellingIndex(StoresDbContext context) : IStoreSellingIndex
 {
-    public async Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default)
+    public Task<IReadOnlyCollection<Guid>> ListStoresThatCannotSellAsync(CancellationToken cancellationToken = default) =>
+        ListStoresThatCannotPublishAsync(PublishCapabilities.Products, cancellationToken);
+
+    public async Task<IReadOnlyCollection<Guid>> ListStoresThatCannotPublishAsync(PublishCapabilities capability, CancellationToken cancellationToken = default)
     {
+        var flag = (int)capability;
         var ids = await context.Stores.AsNoTracking()
-            .Where(s => s.Status != StoreStatus.Active || ((int)s.Capabilities & (int)StoreCapabilities.Products) == 0)
+            .Where(s => s.Status != StoreStatus.Active || ((int)s.Capabilities & flag) != flag)
             .Select(s => s.Id)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);

@@ -126,5 +126,6 @@ internal static class StoreViews
         store.CanPublish(StoreCapabilities.Products),
         store.Currency.Code,
         store.Allows360Media,
-        store.Owner?.UserId);
+        store.Owner?.UserId,
+        (PublishCapabilities)(int)store.Capabilities);
 }
