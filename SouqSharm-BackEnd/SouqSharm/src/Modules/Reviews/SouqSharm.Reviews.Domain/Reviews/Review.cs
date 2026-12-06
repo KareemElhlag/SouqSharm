@@ -15,6 +15,9 @@ public enum ReviewTarget
 {
     Store = 1,
     Product = 2,
+
+    /// <summary>An activity, a course or a service (Bookables module).</summary>
+    Bookable = 3,
 }
 
 /// <summary>

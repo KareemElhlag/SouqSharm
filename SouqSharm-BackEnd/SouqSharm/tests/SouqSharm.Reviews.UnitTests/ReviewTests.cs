@@ -1,4 +1,5 @@
 using System.Reflection;
+using SouqSharm.Bookables.Contracts;
 using SouqSharm.Identity.Contracts;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Reviews.Application.Abstractions;
@@ -128,11 +129,30 @@ public sealed class ReviewTests
         Assert.Empty(inCatalog.Except(inCode));
     }
 
-    private sealed class World : IAccountDirectory, IStoreDirectory, IProductDirectory, IReviewRepository, IReviewsUnitOfWork
+    [Fact]
+    public async Task Bookables_AreReviewed_UnderTheirOwnKindOnly()
+    {
+        var customer = _world.Account(AccountKind.Individual);
+        var store = _world.Store();
+        var course = _world.Bookable(store, "course");
+        var hidden = _world.Bookable(store, "activity", visible: false);
+
+        var written = await _world.Write().HandleAsync(new WriteMyReviewCommand(customer, "courses", course, 5, "great"), CancellationToken.None);
+        var wrongKind = await _world.Write().HandleAsync(new WriteMyReviewCommand(customer, "activities", course, 5, null), CancellationToken.None);
+        var notShown = await _world.Write().HandleAsync(new WriteMyReviewCommand(customer, "activities", hidden, 5, null), CancellationToken.None);
+
+        Assert.True(written.IsSuccess);
+        Assert.Equal((1, 5), _world.Summaries.Get(ReviewTarget.Bookable, course));
+        Assert.Equal(ReviewsErrorCodes.Target.NotFound, wrongKind.Error.Code);
+        Assert.Equal(ReviewsErrorCodes.Target.NotFound, notShown.Error.Code);
+    }
+
+    private sealed class World : IAccountDirectory, IStoreDirectory, IProductDirectory, IBookableDirectory, IReviewRepository, IReviewsUnitOfWork
     {
         private readonly Dictionary<Guid, AccountInfo> _accounts = [];
         private readonly Dictionary<Guid, StoreInfo> _stores = [];
         private readonly Dictionary<Guid, ProductInfo> _products = [];
+        private readonly Dictionary<Guid, BookableInfo> _bookables = [];
         private readonly List<Review> _reviews = [];
 
         public FakeSummaries Summaries { get; } = new();
@@ -143,7 +163,7 @@ public sealed class ReviewTests
 
         public IReviewsUnitOfWork UnitOfWork => this;
 
-        public WriteMyReviewHandler Write() => new(this, this, this, this, Summaries, this, Clock);
+        public WriteMyReviewHandler Write() => new(this, this, this, this, this, Summaries, this, Clock);
 
         public Guid Account(AccountKind kind, AccountState state = AccountState.Active)
         {
@@ -165,6 +185,15 @@ public sealed class ReviewTests
             _products[id] = new ProductInfo(id, storeId, visible);
             return id;
         }
+
+        public Guid Bookable(Guid storeId, string kind, bool visible = true)
+        {
+            var id = Guid.NewGuid();
+            _bookables[id] = new BookableInfo(id, storeId, kind, visible);
+            return id;
+        }
+
+        Task<BookableInfo?> IBookableDirectory.GetAsync(Guid bookableId, CancellationToken cancellationToken) => Task.FromResult(_bookables.GetValueOrDefault(bookableId));
 
         public Task<AccountInfo?> FindAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(_accounts.GetValueOrDefault(userId));
 
