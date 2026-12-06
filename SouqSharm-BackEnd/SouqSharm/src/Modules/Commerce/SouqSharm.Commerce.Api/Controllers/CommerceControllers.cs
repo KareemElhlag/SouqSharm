@@ -29,18 +29,27 @@ public abstract class CommerceControllerBase : ApiControllerBase
 public sealed class CartController : CommerceControllerBase
 {
     /// <summary>Lines with today's prices (PriceChanged flags a difference from what the customer saw) and a total per store.</summary>
+    [EndpointSummary("Get my cart.")]
+    [EndpointDescription("Who: individual customers. Lines with today's prices, flags (price changed, not available) and totals per store.")]
     [HttpGet]
     [ProducesResponseType<CartView>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Get([FromServices] IQueryHandler<GetCartQuery, CartView> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return FromResult(await handler.HandleAsync(new GetCartQuery(Me), cancellationToken), cart => Ok(cart));
     }
 
+    [EndpointSummary("Add a product to my cart.")]
+    [EndpointDescription("Who: individual customers. Physical products only, with an optional variant and extras; quantity 1–99 per line, at most 50 lines. The unit price seen is kept to detect price changes at checkout. Body example: {\"productId\":\"…\",\"variantId\":null,\"extraIds\":[],\"quantity\":2}.")]
     [HttpPost("lines")]
     [ProducesResponseType<CartLineCreated>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Add(CartLineBody body, [FromServices] ICommandHandler<AddToCartCommand, Guid> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -49,9 +58,15 @@ public sealed class CartController : CommerceControllerBase
         return FromResult(result, id => Created("/api/cart", new CartLineCreated(id)));
     }
 
+    [EndpointSummary("Change a cart line's quantity.")]
+    [EndpointDescription("Who: individual customers. Quantity 1–99; the product must still be available.")]
     [HttpPut("lines/{lineId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Change(Guid lineId, QuantityBody body, [FromServices] ICommandHandler<ChangeCartLineCommand> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -59,9 +74,13 @@ public sealed class CartController : CommerceControllerBase
         return FromResult(await handler.HandleAsync(new ChangeCartLineCommand(Me, lineId, body.Quantity), cancellationToken));
     }
 
+    [EndpointSummary("Remove a cart line.")]
+    [EndpointDescription("Who: individual customers.")]
     [HttpDelete("lines/{lineId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Remove(Guid lineId, [FromServices] ICommandHandler<RemoveCartLineCommand> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -80,10 +99,14 @@ public sealed class CheckoutController : CommerceControllerBase
 {
     public const string IdempotencyHeader = "Idempotency-Key";
 
+    [EndpointSummary("Turn my cart into purchase requests.")]
+    [EndpointDescription("Who: individual customers with a verified account. Header Idempotency-Key is required; the same key returns the same requests. Optional body {\"lineIds\":[…]} to check out some lines only. If a price changed the cart is repriced and the call answers 409 so the customer can review. Creates one purchase request per store (status Requested), takes the stock (all or nothing), clears those lines and returns the request numbers with a WhatsApp link to the team. No online payment. Requests left in Requested past the configured expiry (default 48 h) are cancelled by a background job and their stock goes back.")]
     [HttpPost]
     [ProducesResponseType<CheckoutResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Checkout(
         [FromHeader(Name = IdempotencyHeader)] string? idempotencyKey,
         CheckoutBody? body,
@@ -101,17 +124,25 @@ public sealed class CheckoutController : CommerceControllerBase
 [Authorize(Policy = AuthPolicies.Individual)]
 public sealed class MyOrdersController : CommerceControllerBase
 {
+    [EndpointSummary("List my purchase requests.")]
+    [EndpointDescription("Who: individual customers. The customer's requests, newest first.")]
     [HttpGet]
     [ProducesResponseType<PagedList<OrderListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> List([FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListMyOrdersQuery, PagedList<OrderListItem>> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return FromResult(await handler.HandleAsync(new ListMyOrdersQuery(Me, PageOf(page), SizeOf(pageSize)), cancellationToken), list => Ok(list));
     }
 
+    [EndpointSummary("Get one of my purchase requests.")]
+    [EndpointDescription("Who: individual customers. Lines, totals, status and status history. Another customer's request answers 404.")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<OrderDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Get(Guid id, [FromServices] IQueryHandler<GetMyOrderQuery, OrderDetails> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -124,17 +155,27 @@ public sealed class MyOrdersController : CommerceControllerBase
 [Authorize(Policy = AuthPolicies.Merchant)]
 public sealed class MerchantOrdersController : CommerceControllerBase
 {
+    [EndpointSummary("List purchase requests for my store.")]
+    [EndpointDescription("Who: merchants. Read-only; optional status filter (Requested, Contacted, Paid, Shipped, Delivered, Cancelled).")]
     [HttpGet]
     [ProducesResponseType<PagedList<OrderListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> List([FromQuery] string? status, [FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListStoreOrdersQuery, PagedList<OrderListItem>> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return FromResult(await handler.HandleAsync(new ListStoreOrdersQuery(Me, status, PageOf(page), SizeOf(pageSize)), cancellationToken), list => Ok(list));
     }
 
+    [EndpointSummary("Get one purchase request for my store.")]
+    [EndpointDescription("Who: merchants. Read-only. Another store's request answers 404.")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<OrderDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Get(Guid id, [FromServices] IQueryHandler<GetStoreOrderQuery, OrderDetails> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -147,8 +188,13 @@ public sealed class MerchantOrdersController : CommerceControllerBase
 [RequirePermission(StaffPermissions.OrdersManage)]
 public sealed class AdminOrdersController : CommerceControllerBase
 {
+    [EndpointSummary("Search purchase requests (team).")]
+    [EndpointDescription("Who: staff with orders.manage. Filters: status, store, number and a creation date range; paged.")]
     [HttpGet]
     [ProducesResponseType<PagedList<OrderListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> List(
         [FromQuery] string? status,
         [FromQuery] Guid? storeId,
@@ -165,9 +211,13 @@ public sealed class AdminOrdersController : CommerceControllerBase
         return FromResult(await handler.HandleAsync(query, cancellationToken), list => Ok(list));
     }
 
+    [EndpointSummary("Get one purchase request (team).")]
+    [EndpointDescription("Who: staff with orders.manage. Full request with customer, lines and status history.")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<OrderDetails>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Get(Guid id, [FromServices] IQueryHandler<GetOrderQuery, OrderDetails> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -175,10 +225,15 @@ public sealed class AdminOrdersController : CommerceControllerBase
     }
 
     /// <summary>Status: Contacted, Paid, Shipped, Delivered or Cancelled (Cancelled needs a note as the reason; the stock goes back).</summary>
+    [EndpointSummary("Move a purchase request to its next status.")]
+    [EndpointDescription("Who: staff with orders.manage. Forward only: Requested → Contacted → Paid → Shipped → Delivered (steps can be skipped, never go back). Cancelled is allowed until Shipped and needs a reason; the stock goes back. Optional note up to 1000 characters, kept in the history. Body example: {\"status\":\"Contacted\",\"note\":\"Called the customer\"}.")]
     [HttpPost("{id:guid}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> ChangeStatus(Guid id, StatusBody body, [FromServices] ICommandHandler<ChangeOrderStatusCommand> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
