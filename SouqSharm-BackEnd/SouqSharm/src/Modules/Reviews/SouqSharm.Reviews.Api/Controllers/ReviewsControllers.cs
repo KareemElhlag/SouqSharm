@@ -18,9 +18,12 @@ namespace SouqSharm.Reviews.Api.Controllers;
 [Route("api/{target:regex(^(stores|products|activities|courses|services)$)}/{targetId:guid}/reviews")]
 public sealed class ReviewsController : ApiControllerBase
 {
+    [EndpointSummary("List reviews of a store, product, activity, course or service.")]
+    [EndpointDescription("Who: anyone (anonymous). Path target: stores, products, activities, courses or services, then the target id. Returns the review count, the average rating and a page of reviews (removed reviews are not counted).")]
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType<ReviewsPage>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> List(string target, Guid targetId, [FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListReviewsQuery, ReviewsPage> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -29,10 +32,16 @@ public sealed class ReviewsController : ApiControllerBase
     }
 
     /// <summary>Writes or replaces my review (rating 1–5, optional comment).</summary>
+    [EndpointSummary("Write or edit my review.")]
+    [EndpointDescription("Who: active individual customers. One review per customer per target: the first call writes it, the next calls edit it. Rating 1–5, optional comment up to 2000 characters. Updates the target's rating summary. A review removed by the team cannot be edited (409). Body example: {\"rating\":5,\"comment\":\"Great trip\"}.")]
     [HttpPut("mine")]
     [Authorize(Policy = AuthPolicies.Individual)]
     [ProducesResponseType<CreatedReview>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Write(string target, Guid targetId, ReviewBody body, [FromServices] ICommandHandler<WriteMyReviewCommand, Guid> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -41,10 +50,15 @@ public sealed class ReviewsController : ApiControllerBase
         return FromResult(result, id => Ok(new CreatedReview(id)));
     }
 
+    [EndpointSummary("Withdraw my review.")]
+    [EndpointDescription("Who: individual customers. Deletes the customer's own review and takes it out of the rating summary. A review removed by the team stays (409).")]
     [HttpDelete("mine")]
     [Authorize(Policy = AuthPolicies.Individual)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Withdraw(string target, Guid targetId, [FromServices] ICommandHandler<WithdrawMyReviewCommand> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -57,8 +71,13 @@ public sealed class ReviewsController : ApiControllerBase
 [Authorize(Policy = AuthPolicies.Merchant)]
 public sealed class MerchantReviewsController : ApiControllerBase
 {
+    [EndpointSummary("List reviews on my store and its listings.")]
+    [EndpointDescription("Who: merchants. Reviews written on the merchant's store and on its products and bookables, newest first.")]
     [HttpGet]
     [ProducesResponseType<PagedList<ReviewItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> List([FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListMyStoreReviewsQuery, PagedList<ReviewItem>> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -72,9 +91,15 @@ public sealed class MerchantReviewsController : ApiControllerBase
 [RequirePermission(StaffPermissions.Moderation)]
 public sealed class AdminReviewsController : ApiControllerBase
 {
+    [EndpointSummary("Remove a review (moderation).")]
+    [EndpointDescription("Who: staff with moderation. A reason is required; the review is hidden, taken out of the rating summary, and blocks the author from writing a new one on the same target.")]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Remove(Guid id, RemoveReviewBody body, [FromServices] ICommandHandler<RemoveReviewCommand> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
