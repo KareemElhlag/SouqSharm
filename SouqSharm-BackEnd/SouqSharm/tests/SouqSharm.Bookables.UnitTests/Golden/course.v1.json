@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "level": "beginner",
+  "language": "en",
+  "certificate": { "issued": true, "issuer": "PADI" },
+  "sessions": { "count": 8, "minutesEach": 90 },
+  "intakes": [ { "startsOn": "2027-01-10", "seats": 15 }, { "startsOn": "2027-02-07", "seats": 15 } ],
+  "syllabus": [ { "title": { "ar": "أساسيات الأمان", "en": "Safety basics" }, "minutes": 90 } ],
+  "prerequisites": [ { "ar": "سن 12 سنة فأكبر", "en": "Age 12+" } ],
+  "instructor": { "name": "Ahmed Samir", "bio": { "en": "Instructor since 2015" } }
+}

@@ -28,7 +28,10 @@ public static class StoragePurposes
     public const string StoreMedia = "store-media";
     public const string ProductMedia = "product-media";
 
-    public static IReadOnlyList<string> All { get; } = [StoreMedia, ProductMedia];
+    /// <summary>Photos of activities, courses and services (Bookables).</summary>
+    public const string BookableMedia = "bookable-media";
+
+    public static IReadOnlyList<string> All { get; } = [StoreMedia, ProductMedia, BookableMedia];
 
     public static bool IsKnown(string? purpose) => purpose is not null && All.Contains(purpose, StringComparer.Ordinal);
 }

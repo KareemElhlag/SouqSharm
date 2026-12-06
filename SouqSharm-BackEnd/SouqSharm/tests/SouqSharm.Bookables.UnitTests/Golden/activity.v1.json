@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "meetingPoint": { "address": { "ar": "خليج نعمة، المرسى 3", "en": "Naama Bay, Marina 3" } },
+  "schedule": { "type": "weekly", "days": ["sat", "mon", "wed"], "startTimes": ["09:00", "14:00"] },
+  "capacity": { "minPeople": 2, "maxPeople": 12 },
+  "minAge": 10,
+  "difficulty": "easy",
+  "guideLanguages": ["ar", "en", "ru"],
+  "includes": [ { "ar": "معدات الغطس", "en": "Snorkeling gear" } ],
+  "excludes": [ { "ar": "الصور", "en": "Photos" } ],
+  "requirements": [ { "ar": "إجادة السباحة", "en": "Able to swim" } ],
+  "pickup": { "available": true, "priceAmount": 100 }
+}

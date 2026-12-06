@@ -13,9 +13,9 @@ namespace SouqSharm.Reviews.Api.Controllers;
 
 /// <summary>
 /// Reviews of a store or a product: everyone reads them; a customer writes, edits or withdraws their own (one each).
-/// {target} is "stores" or "products".
+/// {target} is "stores", "products", "activities", "courses" or "services".
 /// </summary>
-[Route("api/{target:regex(^(stores|products)$)}/{targetId:guid}/reviews")]
+[Route("api/{target:regex(^(stores|products|activities|courses|services)$)}/{targetId:guid}/reviews")]
 public sealed class ReviewsController : ApiControllerBase
 {
     [HttpGet]

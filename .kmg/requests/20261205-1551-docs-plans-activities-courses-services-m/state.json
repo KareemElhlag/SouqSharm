@@ -1,0 +1,126 @@
+{
+  "id": "20261205-1551-docs-plans-activities-courses-services-m",
+  "kind": "create-feature",
+  "stage": "R10",
+  "created": "2026-12-05 15:51:04",
+  "text": "يلا نفذ كله بالترتيب (خطة docs/plans/activities-courses-services.md: موديول Bookables للأنشطة والكورسات والخدمات، Capabilities، الحجز، التقييم؛ القرارات باختيار Claude، الـ migration مؤجلة، kmg كامل + tests)",
+  "class": "MAJOR",
+  "scope": [
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Bookables/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Stores/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Reviews/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Modules/Listings/*",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedKernel/*",
+    "SouqSharm-BackEnd/SouqSharm/src/SharedServices/*",
+    "SouqSharm-BackEnd/SouqSharm/src/Hosting/*",
+    "SouqSharm-BackEnd/SouqSharm/tests/*",
+    "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+    "SouqSharm-BackEnd/SouqSharm/docs/*"
+  ],
+  "layers": [
+    "domain",
+    "application",
+    "infrastructure",
+    "api",
+    "tests"
+  ],
+  "baseline": {
+    "status": "PASS",
+    "errors": 0,
+    "warnings": 1,
+    "fingerprint": "d0024e12e3e9efb8",
+    "full": false
+  },
+  "plan": "plan.md (5299 chars)",
+  "verify": {
+    "status": "ATTESTED",
+    "fingerprint": "c499172d138ae103",
+    "warnings": 1,
+    "toolchain": {
+      "requested": true,
+      "steps": {
+        "build": "BLOCKED",
+        "test": "SKIPPED (build failed)",
+        "format": "BLOCKED",
+        "vulnerable-packages": "BLOCKED"
+      },
+      "attestation": "Visual Studio 2026 on Karim's PC, 2026-12-06 20:25: Rebuild All 55 succeeded 0 failed (TreatWarningsAsErrors); Test Explorer Run All: 763 passed, 0 failed, 118 skipped (Bookables.UnitTests 57/57)"
+    },
+    "at": "2026-12-06 18:31:42",
+    "stage": "R8"
+  },
+  "approvals": [
+    {
+      "type": "plan",
+      "by": "user",
+      "words": "يلا نفذ كله بالترتيب + AskUserQuestion: القرارات كلها باختيارك، الـ migration تتأجل، kmg كامل + tests، الاسم Bookables (اختيار Claude لما سأل: bookables ولا Experiences)",
+      "at": "2026-12-05 15:52:15"
+    },
+    {
+      "type": "protected-paths",
+      "reason": "Karim approved the plan (يلا نفذ كله بالترتيب): new projects in SouqSharm.slnx and the Bookables settings section in appsettings.json are part of it",
+      "files": [
+        "SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx",
+        "SouqSharm-BackEnd/SouqSharm/src/Hosting/SouqSharm.Api/appsettings.json"
+      ]
+    }
+  ],
+  "residue": [],
+  "history": [
+    {
+      "stage": "R0",
+      "at": "2026-12-05 15:51:04"
+    },
+    {
+      "stage": "R1",
+      "at": "2026-12-05 15:51:09"
+    },
+    {
+      "stage": "R2",
+      "at": "2026-12-05 15:51:10"
+    },
+    {
+      "stage": "R3",
+      "at": "2026-12-05 15:51:42"
+    },
+    {
+      "stage": "R4",
+      "at": "2026-12-05 15:52:15"
+    },
+    {
+      "stage": "R5",
+      "at": "2026-12-05 15:52:21"
+    },
+    {
+      "stage": "R6",
+      "at": "2026-12-06 18:28:26"
+    },
+    {
+      "stage": "R7",
+      "at": "2026-12-06 18:29:22"
+    },
+    {
+      "stage": "R8",
+      "at": "2026-12-06 18:32:01"
+    },
+    {
+      "stage": "R9",
+      "at": "2026-12-06 18:32:43"
+    },
+    {
+      "stage": "R10",
+      "at": "2026-12-06 18:33:08"
+    }
+  ],
+  "trigger": "new module Bookables (domain..api), new capability flag, contract changes in Stores and Reviews",
+  "start_fingerprint": "d0024e12e3e9efb8",
+  "start_head": "fed758ee7c4979e99a9031146b768c5c8fca1ac4",
+  "review": "review.md complete",
+  "security": "JWT-only identity; merchant scoped to own store and kind (404 otherwise); create needs the kind capability on an Active store; booking needs individual+verified with Idempotency-Key; customer sees/cancels own requests only; admin endpoints behind catalog.manage / orders.manage; strict JSON details (unknown fields refused, platform languages only)",
+  "certification": "CERTIFIED_WITH_RESIDUE",
+  "closing": {
+    "done": "Capabilities (Courses, StoreInfo.CanPublish, publishing index); SharedKernel Translations; Bookables module (domain, versioned jsonb details, application, infrastructure, 28 endpoints); booking requests with WhatsApp, statuses, expiry, notifications; ReviewTarget.Bookable; 62 new tests; docs 20-bookables",
+    "improved": "Product content now uses the shared Translations helper; catalog exclusion generalized to any capability",
+    "remaining": "Migration for schema bookables (with the initial migrations on develop) + persistence/HTTP tests; platform time zone for booking dates; custom 409 for concurrent same-key bookings"
+  }
+}

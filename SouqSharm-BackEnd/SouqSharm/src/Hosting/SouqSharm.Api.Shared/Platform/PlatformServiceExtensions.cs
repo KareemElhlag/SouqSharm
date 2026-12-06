@@ -95,6 +95,9 @@ public static class PlatformServiceExtensions
         var languages = SupportedLanguages.From(builder.Configuration.GetSection("Platform:Languages").Get<string[]>()
             ?? builder.Configuration["Platform:Languages"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         services.Replace(ServiceDescriptor.Singleton<ISupportedLanguages>(languages));
+
+        // Local time zone for "today" and local dates (setting Platform:TimeZone, default Africa/Cairo). Storage stays UTC.
+        services.Replace(ServiceDescriptor.Singleton<IPlatformTimeZone>(PlatformTimeZone.From(builder.Configuration["Platform:TimeZone"])));
         services.Configure<RequestLocalizationOptions>(options =>
         {
             var cultures = languages.All.Select(l => l.ToIsoCode()).Where(IsKnownCulture).ToArray();

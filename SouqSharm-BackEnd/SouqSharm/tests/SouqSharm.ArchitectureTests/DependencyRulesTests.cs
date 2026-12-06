@@ -55,6 +55,11 @@ public sealed class DependencyRulesTests
     private static readonly Assembly ListingsApi = typeof(SouqSharm.Listings.Api.ListingsModule).Assembly;
     private static readonly Assembly ReviewsApi = typeof(SouqSharm.Reviews.Api.ReviewsModule).Assembly;
     private static readonly Assembly CommerceApi = typeof(SouqSharm.Commerce.Api.CommerceModule).Assembly;
+    private static readonly Assembly BookablesDomain = typeof(SouqSharm.Bookables.Domain.Catalog.Bookable).Assembly;
+    private static readonly Assembly BookablesContracts = typeof(SouqSharm.Bookables.Contracts.IBookableDirectory).Assembly;
+    private static readonly Assembly BookablesApplication = typeof(SouqSharm.Bookables.Application.Abstractions.IBookablesUnitOfWork).Assembly;
+    private static readonly Assembly BookablesInfrastructure = typeof(SouqSharm.Bookables.Infrastructure.Persistence.BookablesDbContext).Assembly;
+    private static readonly Assembly BookablesApi = typeof(SouqSharm.Bookables.Api.BookablesModule).Assembly;
 
     private const string EfCore = "Microsoft.EntityFrameworkCore";
     private const string AspNetCore = "Microsoft.AspNetCore";
@@ -245,6 +250,45 @@ public sealed class DependencyRulesTests
         { ReviewsApplication.GetName().Name!, "SouqSharm.Stores.Application" },
         { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Domain" },
         { ReviewsApplication.GetName().Name!, "SouqSharm.Listings.Application" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Bookables.Domain" },
+        { ReviewsApplication.GetName().Name!, "SouqSharm.Bookables.Application" },
+
+        // Module Domain (Bookables): business rules only.
+        { BookablesDomain.GetName().Name!, EfCore },
+        { BookablesDomain.GetName().Name!, Npgsql },
+        { BookablesDomain.GetName().Name!, AspNetCore },
+        { BookablesDomain.GetName().Name!, FluentValidation },
+        { BookablesDomain.GetName().Name!, "Microsoft.Extensions" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.SharedServices" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.Api" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.Identity" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.Stores" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.Listings" },
+        { BookablesDomain.GetName().Name!, "SouqSharm.Commerce" },
+
+        // Module Contracts (Bookables): SharedKernel only.
+        { BookablesContracts.GetName().Name!, EfCore },
+        { BookablesContracts.GetName().Name!, AspNetCore },
+        { BookablesContracts.GetName().Name!, "SouqSharm.Bookables.Domain" },
+        { BookablesContracts.GetName().Name!, "SouqSharm.Bookables.Application" },
+        { BookablesContracts.GetName().Name!, "SouqSharm.Stores" },
+        { BookablesContracts.GetName().Name!, "SouqSharm.Identity" },
+        { BookablesContracts.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+
+        // Module Application (Bookables): other modules only through their Contracts.
+        { BookablesApplication.GetName().Name!, EfCore },
+        { BookablesApplication.GetName().Name!, Npgsql },
+        { BookablesApplication.GetName().Name!, AspNetCore },
+        { BookablesApplication.GetName().Name!, "SouqSharm.SharedKernel.Infrastructure" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Api" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Identity.Domain" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Identity.Application" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Stores.Domain" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Stores.Application" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Listings" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Commerce" },
+        { BookablesApplication.GetName().Name!, "SouqSharm.Reviews" },
 
         // Module Domain (Commerce): business rules only.
         { CommerceDomain.GetName().Name!, EfCore },
@@ -301,6 +345,14 @@ public sealed class DependencyRulesTests
         { CommerceInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
         { CommerceInfrastructure.GetName().Name!, "SouqSharm.Listings.Infrastructure" },
 
+        // Module Infrastructure (Bookables).
+        { BookablesInfrastructure.GetName().Name!, AspNetCore },
+        { BookablesInfrastructure.GetName().Name!, "SouqSharm.Api" },
+        { BookablesInfrastructure.GetName().Name!, "SouqSharm.Identity.Infrastructure" },
+        { BookablesInfrastructure.GetName().Name!, "SouqSharm.Stores.Infrastructure" },
+        { BookablesInfrastructure.GetName().Name!, "SouqSharm.Listings" },
+        { BookablesInfrastructure.GetName().Name!, "SouqSharm.Commerce" },
+
         // Object storage: a shared service, never a business module; use cases without EF Core or HTTP.
         { StorageApplication.GetName().Name!, EfCore },
         { StorageApplication.GetName().Name!, Npgsql },
@@ -340,6 +392,13 @@ public sealed class DependencyRulesTests
         { CommerceApi.GetName().Name!, "SouqSharm.Identity.Api" },
         { CommerceApi.GetName().Name!, "SouqSharm.Stores.Api" },
         { CommerceApi.GetName().Name!, "SouqSharm.Listings.Api" },
+        { BookablesApi.GetName().Name!, EfCore },
+        { BookablesApi.GetName().Name!, Npgsql },
+        { BookablesApi.GetName().Name!, "SouqSharm.Api.dll" },
+        { BookablesApi.GetName().Name!, "SouqSharm.Identity.Api" },
+        { BookablesApi.GetName().Name!, "SouqSharm.Stores.Api" },
+        { BookablesApi.GetName().Name!, "SouqSharm.Listings.Api" },
+        { BookablesApi.GetName().Name!, "SouqSharm.Commerce.Api" },
     };
 
     [Theory]
@@ -379,7 +438,7 @@ public sealed class DependencyRulesTests
     }
 
     private static Assembly[] AllProjects() =>
-        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, StorageApplication, StorageInfrastructure, StorageApi, StoresApi, ListingsApi, ReviewsApi, CommerceApi, typeof(Program).Assembly];
+        [SharedKernel, SharedKernelInfrastructure, SharedServicesContracts, ApiShared, IdentityDomain, IdentityApplication, IdentityInfrastructure, IdentityApi, StoresDomain, Notifications, CenterDomain, CenterApplication, CenterInfrastructure, CenterApi, IdentityContracts, StoresContracts, StoresApplication, ListingsDomain, ListingsContracts, ListingsApplication, ReviewsDomain, ReviewsApplication, CommerceDomain, CommerceApplication, StoresInfrastructure, ListingsInfrastructure, ReviewsInfrastructure, CommerceInfrastructure, StorageApplication, StorageInfrastructure, StorageApi, StoresApi, ListingsApi, ReviewsApi, CommerceApi, BookablesDomain, BookablesContracts, BookablesApplication, BookablesInfrastructure, BookablesApi, typeof(Program).Assembly];
 
     private static bool IsCompilerGenerated(Type type) =>
         type.GetCustomAttributes(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), false).Length > 0

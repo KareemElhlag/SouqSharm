@@ -39,7 +39,8 @@ public sealed class ProductCategory : AggregateRoot<ProductCategoryId>
 
     public bool IsActive { get; private set; }
 
-    public static Result<ProductCategory> Create(string? slug, LocalizedText name, ProductCategory? parent)
+    /// <summary>The id is time-ordered from <paramref name="now"/> (IClock), like products.</summary>
+    public static Result<ProductCategory> Create(string? slug, LocalizedText name, ProductCategory? parent, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(name);
 
@@ -54,7 +55,7 @@ public sealed class ProductCategory : AggregateRoot<ProductCategoryId>
             return ListingErrors.CategoryInactive;
         }
 
-        return new ProductCategory(ProductCategoryId.New(), normalized, name, parent?.Id);
+        return new ProductCategory(new ProductCategoryId(Guid.CreateVersion7(now)), normalized, name, parent?.Id);
     }
 
     public void Rename(LocalizedText name)

@@ -1,0 +1,434 @@
+{
+  "module": "Bookables",
+  "version": "1.0.0",
+  "prefixes": [
+    "BKB"
+  ],
+  "errors": {
+    "BKB.Bookable.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The item was not found.",
+        "ar": "العنصر غير موجود.",
+        "ru": "Объект не найден."
+      }
+    },
+    "BKB.Bookable.Archived": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This item is archived and cannot be changed.",
+        "ar": "العنصر ده متأرشف ومينفعش يتعدل.",
+        "ru": "Этот объект в архиве и не может быть изменён."
+      }
+    },
+    "BKB.Bookable.NotArchived": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This item is not archived.",
+        "ar": "العنصر ده مش متأرشف.",
+        "ru": "Этот объект не в архиве."
+      }
+    },
+    "BKB.Bookable.StaleVersion": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The item was changed after you opened it. Reload and review it again.",
+        "ar": "العنصر اتعدل بعد ما فتحته. حمّله تاني وراجعه.",
+        "ru": "Объект изменился после открытия. Обновите страницу и проверьте снова."
+      }
+    },
+    "BKB.Bookable.KindInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Unknown type. Use activities, courses or services.",
+        "ar": "نوع غير معروف. استخدم activities أو courses أو services.",
+        "ru": "Неизвестный тип. Используйте activities, courses или services."
+      }
+    },
+    "BKB.Bookable.NameInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The name is required and can be at most {max} characters.",
+        "ar": "الاسم مطلوب وأقصى طول {max} حرف.",
+        "ru": "Название обязательно, не более {max} символов."
+      }
+    },
+    "BKB.Bookable.DescriptionTooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The description can be at most {max} characters.",
+        "ar": "الوصف أقصاه {max} حرف.",
+        "ru": "Описание не длиннее {max} символов."
+      }
+    },
+    "BKB.Bookable.HighlightInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max",
+        "count"
+      ],
+      "messages": {
+        "en": "Highlights: at most {count}, each at most {max} characters.",
+        "ar": "المميزات: {count} بالكتير، وكل واحدة {max} حرف بالكتير.",
+        "ru": "Особенности: не более {count}, каждая не длиннее {max} символов."
+      }
+    },
+    "BKB.Bookable.SourceLanguageMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Every text must be written in the source language.",
+        "ar": "كل النصوص لازم تكون بلغة المصدر.",
+        "ru": "Все тексты должны быть на исходном языке."
+      }
+    },
+    "BKB.Bookable.TranslationMissing": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "language"
+      ],
+      "messages": {
+        "en": "The text in {language} is missing.",
+        "ar": "النص بلغة {language} ناقص.",
+        "ru": "Отсутствует текст на языке {language}."
+      }
+    },
+    "BKB.Bookable.LanguageUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This language is not offered on the platform.",
+        "ar": "اللغة دي مش متاحة على المنصة.",
+        "ru": "Этот язык не поддерживается платформой."
+      }
+    },
+    "BKB.Bookable.PriceInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The price must be more than zero.",
+        "ar": "السعر لازم يكون أكبر من صفر.",
+        "ru": "Цена должна быть больше нуля."
+      }
+    },
+    "BKB.Bookable.CurrencyMismatch": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "currency"
+      ],
+      "messages": {
+        "en": "Prices must be in the store currency ({currency}).",
+        "ar": "الأسعار لازم تكون بعملة المتجر ({currency}).",
+        "ru": "Цены должны быть в валюте магазина ({currency})."
+      }
+    },
+    "BKB.Bookable.PriceUnitInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This price unit is not allowed for this type.",
+        "ar": "وحدة السعر دي مش مسموحة للنوع ده.",
+        "ru": "Эта единица цены недопустима для этого типа."
+      }
+    },
+    "BKB.Bookable.DeliveryModeInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "This delivery mode is not allowed for this type.",
+        "ar": "طريقة التقديم دي مش مسموحة للنوع ده.",
+        "ru": "Этот способ проведения недопустим для этого типа."
+      }
+    },
+    "BKB.Bookable.DurationInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The duration must be between 1 and {max} minutes.",
+        "ar": "المدة لازم تكون من 1 لـ {max} دقيقة.",
+        "ru": "Длительность должна быть от 1 до {max} минут."
+      }
+    },
+    "BKB.Bookable.LocationInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The location is invalid (latitude, longitude or area code).",
+        "ar": "المكان غلط (خط العرض أو خط الطول أو كود المنطقة).",
+        "ru": "Неверное местоположение (широта, долгота или код района)."
+      }
+    },
+    "BKB.Details.Malformed": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The details are not valid JSON for this type.",
+        "ar": "التفاصيل مش JSON صحيح للنوع ده.",
+        "ru": "Детали не являются корректным JSON для этого типа."
+      }
+    },
+    "BKB.Details.VersionUnsupported": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "version"
+      ],
+      "messages": {
+        "en": "Details version {version} is not supported.",
+        "ar": "نسخة التفاصيل {version} مش مدعومة.",
+        "ru": "Версия деталей {version} не поддерживается."
+      }
+    },
+    "BKB.Details.FieldInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "field"
+      ],
+      "messages": {
+        "en": "The details field {field} is missing or invalid.",
+        "ar": "حقل التفاصيل {field} ناقص أو غلط.",
+        "ru": "Поле деталей {field} отсутствует или неверно."
+      }
+    },
+    "BKB.Details.Changed": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "At approval only the texts of the details may change.",
+        "ar": "وقت الموافقة النصوص بس هي اللي تتغير في التفاصيل.",
+        "ru": "При одобрении можно менять только тексты деталей."
+      }
+    },
+    "BKB.Media.TooMany": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "At most {max} photos.",
+        "ar": "{max} صورة بالكتير.",
+        "ru": "Не более {max} фото."
+      }
+    },
+    "BKB.Media.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The photo was not found.",
+        "ar": "الصورة مش موجودة.",
+        "ru": "Фото не найдено."
+      }
+    },
+    "BKB.Media.Panorama360NotAllowed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "360° photos are not enabled for this store.",
+        "ar": "صور 360 مش مفعّلة للمتجر ده.",
+        "ru": "Фото 360° не включены для этого магазина."
+      }
+    },
+    "BKB.Category.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The category was not found.",
+        "ar": "الفئة مش موجودة.",
+        "ru": "Категория не найдена."
+      }
+    },
+    "BKB.Category.SlugInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The slug must be 2–50 lower-case letters, digits or dashes, and unique.",
+        "ar": "الـ slug لازم يكون من 2 لـ 50 حرف صغير أو رقم أو شرطة، ومش متكرر.",
+        "ru": "Slug: 2–50 строчных латинских букв, цифр или дефисов, уникальный."
+      }
+    },
+    "BKB.Category.Inactive": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This category is turned off.",
+        "ar": "الفئة دي مقفولة.",
+        "ru": "Эта категория отключена."
+      }
+    },
+    "BKB.Category.KindMismatch": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "The category belongs to another type.",
+        "ar": "الفئة دي تبع نوع تاني.",
+        "ru": "Категория относится к другому типу."
+      }
+    },
+    "BKB.Capability.NotAllowed": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Your store cannot publish this type right now.",
+        "ar": "متجرك مينفعش ينشر النوع ده دلوقتي.",
+        "ru": "Ваш магазин сейчас не может публиковать этот тип."
+      }
+    },
+    "BKB.Store.NotLinked": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "Your account is not linked to a store.",
+        "ar": "حسابك مش مربوط بمتجر.",
+        "ru": "Ваш аккаунт не привязан к магазину."
+      }
+    },
+    "BKB.Booking.NotFound": {
+      "type": "NotFound",
+      "httpStatus": 404,
+      "messages": {
+        "en": "The booking request was not found.",
+        "ar": "طلب الحجز مش موجود.",
+        "ru": "Заявка на бронирование не найдена."
+      }
+    },
+    "BKB.Booking.KeyRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The Idempotency-Key header is required (at most {max} characters).",
+        "ar": "الهيدر Idempotency-Key مطلوب ({max} حرف بالكتير).",
+        "ru": "Требуется заголовок Idempotency-Key (не более {max} символов)."
+      }
+    },
+    "BKB.Booking.NotCustomer": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Only customer accounts can book.",
+        "ar": "حسابات العملاء بس هي اللي تحجز.",
+        "ru": "Бронировать могут только аккаунты покупателей."
+      }
+    },
+    "BKB.Booking.CustomerInactive": {
+      "type": "Forbidden",
+      "httpStatus": 403,
+      "messages": {
+        "en": "Your account is not active.",
+        "ar": "حسابك مش نشط.",
+        "ru": "Ваш аккаунт не активен."
+      }
+    },
+    "BKB.Booking.NotBookable": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This item cannot be booked right now.",
+        "ar": "العنصر ده مينفعش يتحجز دلوقتي.",
+        "ru": "Этот объект сейчас нельзя забронировать."
+      }
+    },
+    "BKB.Booking.PeopleInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The number of people must be between 1 and {max}.",
+        "ar": "عدد الأشخاص لازم يكون من 1 لـ {max}.",
+        "ru": "Количество человек должно быть от 1 до {max}."
+      }
+    },
+    "BKB.Booking.DateInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Choose a date from today on.",
+        "ar": "اختار تاريخ من النهارده ولقدام.",
+        "ru": "Выберите дату начиная с сегодняшней."
+      }
+    },
+    "BKB.Booking.IntakeUnknown": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Choose one of the course start dates.",
+        "ar": "اختار تاريخ من مواعيد بداية الكورس.",
+        "ru": "Выберите одну из дат начала курса."
+      }
+    },
+    "BKB.Booking.OptionUnknown": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "option"
+      ],
+      "messages": {
+        "en": "Unknown option {option}.",
+        "ar": "اختيار غير معروف {option}.",
+        "ru": "Неизвестный вариант {option}."
+      }
+    },
+    "BKB.Booking.NotesTooLong": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "Notes can be at most {max} characters.",
+        "ar": "الملاحظات {max} حرف بالكتير.",
+        "ru": "Примечание не длиннее {max} символов."
+      }
+    },
+    "BKB.Booking.InvalidTransition": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "from",
+        "to"
+      ],
+      "messages": {
+        "en": "A booking request cannot go from {from} to {to}.",
+        "ar": "طلب الحجز مينفعش يتنقل من {from} لـ {to}.",
+        "ru": "Заявку нельзя перевести из {from} в {to}."
+      }
+    },
+    "BKB.Booking.ReasonRequired": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "A reason is required (at most {max} characters).",
+        "ar": "السبب مطلوب ({max} حرف بالكتير).",
+        "ru": "Укажите причину (не более {max} символов)."
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What other modules may ask Bookables: whether an activity, course or service exists and shows (Reviews).
+    Rule: SharedKernel only. Other modules reference this project, never Bookables.Domain/Application.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Bookables.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

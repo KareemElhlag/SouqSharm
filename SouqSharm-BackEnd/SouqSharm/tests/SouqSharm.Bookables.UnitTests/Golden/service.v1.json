@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "serviceArea": { "areas": ["sharm-naama", "sharm-hadaba"], "radiusKm": 15 },
+  "availability": { "days": ["sat", "sun", "mon", "tue", "wed", "thu"], "from": "10:00", "to": "22:00" },
+  "leadTimeHours": 24,
+  "options": [
+    { "code": "deep", "name": { "ar": "تنظيف عميق", "en": "Deep clean" }, "priceAmount": 250 },
+    { "code": "windows", "name": { "ar": "زجاج", "en": "Windows" }, "priceAmount": 80 }
+  ],
+  "includes": [ { "ar": "المواد", "en": "Supplies" } ]
+}

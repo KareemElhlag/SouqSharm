@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
     <ProjectReference Include="..\..\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
     <ProjectReference Include="..\..\Listings\SouqSharm.Listings.Contracts\SouqSharm.Listings.Contracts.csproj" />
+    <ProjectReference Include="..\..\Bookables\SouqSharm.Bookables.Contracts\SouqSharm.Bookables.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

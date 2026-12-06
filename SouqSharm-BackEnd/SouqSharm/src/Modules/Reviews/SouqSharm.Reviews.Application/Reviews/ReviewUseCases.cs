@@ -1,3 +1,4 @@
+using SouqSharm.Bookables.Contracts;
 using SouqSharm.Identity.Contracts;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Reviews.Application.Abstractions;
@@ -11,7 +12,7 @@ using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Reviews.Application.Reviews;
 
-/// <summary>PUT /api/{stores|products}/{id}/reviews/mine: writes the customer's review or edits it.</summary>
+/// <summary>PUT /api/{stores|products|activities|courses|services}/{id}/reviews/mine: writes the customer's review or edits it.</summary>
 public sealed record WriteMyReviewCommand(Guid CustomerId, string Target, Guid TargetId, int Rating, string? Comment) : ICommand<Guid>;
 
 /// <summary>DELETE …/reviews/mine: the author withdraws the review (a new one may be written later).</summary>
@@ -34,7 +35,17 @@ internal static class ReviewInput
     {
         "STORE" or "STORES" => ReviewTarget.Store,
         "PRODUCT" or "PRODUCTS" => ReviewTarget.Product,
+        "ACTIVITY" or "ACTIVITIES" or "COURSE" or "COURSES" or "SERVICE" or "SERVICES" => ReviewTarget.Bookable,
         _ => ReviewErrors.TargetInvalid,
+    };
+
+    /// <summary>For a bookable target: the kind the route names ("activity", "course", "service"), else null.</summary>
+    public static string? BookableKind(string? target) => target?.Trim().ToUpperInvariant() switch
+    {
+        "ACTIVITY" or "ACTIVITIES" => "activity",
+        "COURSE" or "COURSES" => "course",
+        "SERVICE" or "SERVICES" => "service",
+        _ => null,
     };
 }
 
@@ -42,6 +53,7 @@ internal sealed class WriteMyReviewHandler(
     IAccountDirectory accounts,
     IStoreDirectory stores,
     IProductDirectory products,
+    IBookableDirectory bookables,
     IReviewRepository reviews,
     IRatingSummaries summaries,
     IReviewsUnitOfWork unitOfWork,
@@ -68,7 +80,7 @@ internal sealed class WriteMyReviewHandler(
             return ReviewErrors.AuthorInactive;
         }
 
-        var storeId = await StoreOfAsync(target.Value, command.TargetId, cancellationToken).ConfigureAwait(false);
+        var storeId = await StoreOfAsync(target.Value, ReviewInput.BookableKind(command.Target), command.TargetId, cancellationToken).ConfigureAwait(false);
         if (storeId.IsFailure)
         {
             return storeId.Error;
@@ -109,9 +121,20 @@ internal sealed class WriteMyReviewHandler(
     }
 
     /// <summary>The store behind the target. It must be live (and a product visible); nobody reviews their own store.</summary>
-    private async Task<Result<Guid>> StoreOfAsync(ReviewTarget target, Guid targetId, CancellationToken cancellationToken)
+    private async Task<Result<Guid>> StoreOfAsync(ReviewTarget target, string? bookableKind, Guid targetId, CancellationToken cancellationToken)
     {
         var storeId = targetId;
+        if (target == ReviewTarget.Bookable)
+        {
+            var bookable = await bookables.GetAsync(targetId, cancellationToken).ConfigureAwait(false);
+            if (bookable is null || !bookable.IsVisible || bookable.Kind != bookableKind)
+            {
+                return ReviewErrors.TargetNotFound;
+            }
+
+            storeId = bookable.StoreId;
+        }
+
         if (target == ReviewTarget.Product)
         {
             var product = await products.GetAsync(targetId, cancellationToken).ConfigureAwait(false);

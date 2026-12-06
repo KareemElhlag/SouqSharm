@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Bookables use cases: merchant items (activities, courses, services), team review queue and approval, categories,
+    the public catalog, booking requests, and the directory for other modules.
+    Rule: Bookables.Domain, Bookables.Contracts, Identity/Stores Contracts, SharedServices.Contracts and SharedKernel only.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Bookables.Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SouqSharm.Bookables.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SouqSharm.Bookables.Domain\SouqSharm.Bookables.Domain.csproj" />
+    <ProjectReference Include="..\SouqSharm.Bookables.Contracts\SouqSharm.Bookables.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Stores\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\SharedServices\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -81,6 +81,13 @@
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Infrastructure/SouqSharm.Commerce.Infrastructure.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Api/SouqSharm.Commerce.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Bookables/">
+    <Project Path="src/Modules/Bookables/SouqSharm.Bookables.Domain/SouqSharm.Bookables.Domain.csproj" />
+    <Project Path="src/Modules/Bookables/SouqSharm.Bookables.Contracts/SouqSharm.Bookables.Contracts.csproj" />
+    <Project Path="src/Modules/Bookables/SouqSharm.Bookables.Application/SouqSharm.Bookables.Application.csproj" />
+    <Project Path="src/Modules/Bookables/SouqSharm.Bookables.Infrastructure/SouqSharm.Bookables.Infrastructure.csproj" />
+    <Project Path="src/Modules/Bookables/SouqSharm.Bookables.Api/SouqSharm.Bookables.Api.csproj" />
+  </Folder>
   <Folder Name="/src/Hosting/">
     <Project Path="src/Hosting/SouqSharm.Api.Shared/SouqSharm.Api.Shared.csproj" />
     <Project Path="src/Hosting/SouqSharm.Api/SouqSharm.Api.csproj" />
@@ -95,6 +102,7 @@
     <Project Path="tests/SouqSharm.Listings.UnitTests/SouqSharm.Listings.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Reviews.UnitTests/SouqSharm.Reviews.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Commerce.UnitTests/SouqSharm.Commerce.UnitTests.csproj" />
+    <Project Path="tests/SouqSharm.Bookables.UnitTests/SouqSharm.Bookables.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Domain.UnitTests/SouqSharm.Identity.Domain.UnitTests.csproj" />
     <Project Path="tests/SouqSharm.Identity.Infrastructure.Tests/SouqSharm.Identity.Infrastructure.Tests.csproj" />
     <Project Path="tests/SouqSharm.SharedServices.NotificationCenter.Tests/SouqSharm.SharedServices.NotificationCenter.Tests.csproj" />
