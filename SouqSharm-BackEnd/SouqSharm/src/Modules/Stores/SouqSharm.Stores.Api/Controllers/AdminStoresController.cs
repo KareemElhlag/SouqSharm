@@ -17,9 +17,13 @@ public sealed class AdminStoresController : ApiControllerBase
 {
     private Guid Actor => User.UserId();
 
+    [EndpointSummary("Create a store (Draft).")]
+    [EndpointDescription("Who: staff with stores.manage. Creates a Draft store with a store number (SS-…), a category, a currency and a first profile (name/description in one language) that waits for approval. Capabilities start from the category defaults. The store does nothing publicly until it has an owner, an approved profile and is activated.")]
     [HttpPost]
     [ProducesResponseType<CreateStoreResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Create(CreateStoreBody body, [FromServices] ICommandHandler<CreateStoreCommand, CreateStoreResponse> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(body);
@@ -28,8 +32,12 @@ public sealed class AdminStoresController : ApiControllerBase
         return FromResult(result, created => Created($"/api/admin/stores/{created.StoreId}", created));
     }
 
+    [EndpointSummary("List stores for the team.")]
+    [EndpointDescription("Who: staff with stores.manage. Every store, filtered by status (Draft, Active, Suspended, Closed), category and text search, newest first, paged.")]
     [HttpGet]
     [ProducesResponseType<PagedList<StoreListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> List(
         [FromQuery] string? status,
         [FromQuery] Guid? categoryId,
@@ -45,17 +53,25 @@ public sealed class AdminStoresController : ApiControllerBase
     }
 
     /// <summary>Waiting profile edits and photos, oldest first.</summary>
+    [EndpointSummary("List store items waiting for review.")]
+    [EndpointDescription("Who: staff with stores.manage. Profile edits and photos waiting for approval, oldest first.")]
     [HttpGet("review-queue")]
     [ProducesResponseType<IReadOnlyList<StoreReviewItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> ReviewQueue([FromServices] IQueryHandler<StoreReviewQueueQuery, IReadOnlyList<StoreReviewItem>> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
         return FromResult(await handler.HandleAsync(new StoreReviewQueueQuery(), cancellationToken), items => Ok(items));
     }
 
+    [EndpointSummary("Get one store with everything the team sees.")]
+    [EndpointDescription("Who: staff with stores.manage. Status, owner, profile and pending revision, photos with their review state, settings and capabilities.")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<StoreDetailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Get(Guid id, [FromServices] IQueryHandler<GetStoreQuery, StoreDetailsResponse> handler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
@@ -64,112 +80,229 @@ public sealed class AdminStoresController : ApiControllerBase
 
     // ---- Owner --------------------------------------------------------------------------------------------------
 
+    [EndpointSummary("Link a merchant account to the store as its owner.")]
+    [EndpointDescription("Who: staff with stores.manage. The account must exist, be a merchant, be active, have its email confirmed (when it has one) and own no other store (one merchant, one store). Refused when the store is Closed or already has an owner (409). Body example: {\"userId\":\"…\"}.")]
     [HttpPost("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> LinkOwner(Guid id, OwnerBody body, [FromServices] ICommandHandler<LinkStoreOwnerCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new LinkStoreOwnerCommand(id, Required(body).UserId, Actor), cancellationToken);
 
+    [EndpointSummary("Hand the store to another merchant account.")]
+    [EndpointDescription("Who: staff with stores.manage. Replaces the owner in one step (works while Active); the new account must pass the same checks as linking.")]
     [HttpPut("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> TransferOwner(Guid id, OwnerBody body, [FromServices] ICommandHandler<TransferStoreOwnerCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new TransferStoreOwnerCommand(id, Required(body).UserId, Actor), cancellationToken);
 
+    [EndpointSummary("Remove the store's owner.")]
+    [EndpointDescription("Who: staff with stores.manage. Refused while the store is Active (a live store always has someone responsible).")]
     [HttpDelete("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> UnlinkOwner(Guid id, [FromServices] ICommandHandler<UnlinkStoreOwnerCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new UnlinkStoreOwnerCommand(id, Actor), cancellationToken);
 
     // ---- Status -------------------------------------------------------------------------------------------------
 
+    [EndpointSummary("Activate a Draft store (go live).")]
+    [EndpointDescription("Who: staff with stores.manage. Draft to Active. Needs an approved profile and a linked owner (409 otherwise). Once Active, the store shows publicly and can publish what its capabilities allow.")]
     [HttpPost("{id:guid}/activate")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Activate(Guid id, [FromServices] ICommandHandler<ActivateStoreCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ActivateStoreCommand(id, Actor), cancellationToken);
 
+    [EndpointSummary("Suspend an Active store.")]
+    [EndpointDescription("Who: staff with stores.manage. Active to Suspended with a reason (logged in the status history). The store and its products/bookables stop showing publicly.")]
     [HttpPost("{id:guid}/suspend")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Suspend(Guid id, ReasonBody body, [FromServices] ICommandHandler<SuspendStoreCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SuspendStoreCommand(id, Required(body).Reason, Actor), cancellationToken);
 
+    [EndpointSummary("Restore a Suspended store.")]
+    [EndpointDescription("Who: staff with stores.manage. Suspended to Active with an optional note; the same go-live rules as activation apply.")]
     [HttpPost("{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Restore(Guid id, NoteBody? body, [FromServices] ICommandHandler<RestoreStoreCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new RestoreStoreCommand(id, body?.Note, Actor), cancellationToken);
 
+    [EndpointSummary("Close a store for good.")]
+    [EndpointDescription("Who: staff with stores.manage. From any state but Closed, with a reason. Final: a closed store cannot be reopened.")]
     [HttpPost("{id:guid}/close")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Close(Guid id, ReasonBody body, [FromServices] ICommandHandler<CloseStoreCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new CloseStoreCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     /// <summary>Suspends the store and its owner's account together (both or neither).</summary>
+    [EndpointSummary("Suspend the store and its owner's account together.")]
+    [EndpointDescription("Who: staff with stores.manage. Suspends the store and the owner account in one operation (both or neither); the owner's sessions end.")]
     [HttpPost("{id:guid}/suspend-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> SuspendWithOwner(Guid id, ReasonBody body, [FromServices] ICommandHandler<SuspendStoreAndOwnerCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SuspendStoreAndOwnerCommand(id, Required(body).Reason, Actor), cancellationToken);
 
+    [EndpointSummary("Restore the store and its owner's account together.")]
+    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither).")]
     [HttpPost("{id:guid}/restore-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> RestoreWithOwner(Guid id, NoteBody? body, [FromServices] ICommandHandler<RestoreStoreAndOwnerCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new RestoreStoreAndOwnerCommand(id, body?.Note, Actor), cancellationToken);
 
     // ---- Settings -----------------------------------------------------------------------------------------------
 
+    [EndpointSummary("Set what the store may publish.")]
+    [EndpointDescription("Who: staff with stores.manage. Flags: Products=1, Services=2, Activities=4, Trips=8, Hotels=16, Restaurants=32, Courses=64 (sum them). Removing a flag hides the store's items of that kind publicly (they are not deleted). Body example: {\"capabilities\":69}.")]
     [HttpPut("{id:guid}/capabilities")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Capabilities(Guid id, CapabilitiesBody body, [FromServices] ICommandHandler<ChangeStoreCapabilitiesCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ChangeStoreCapabilitiesCommand(id, Required(body).Capabilities, Actor), cancellationToken);
 
+    [EndpointSummary("Allow or forbid 360° photos for the store.")]
+    [EndpointDescription("Who: staff with stores.manage. When off, panorama photos are refused and hidden publicly.")]
     [HttpPut("{id:guid}/360-media")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Panorama(Guid id, AllowedBody body, [FromServices] ICommandHandler<SetStore360MediaCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SetStore360MediaCommand(id, Required(body).Allowed), cancellationToken);
 
+    [EndpointSummary("Move the store to another category.")]
+    [EndpointDescription("Who: staff with stores.manage. Keeps the store's capabilities; drops a direct contact the new category does not allow.")]
     [HttpPut("{id:guid}/category")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Category(Guid id, CategoryBody body, [FromServices] ICommandHandler<ChangeStoreCategoryCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ChangeStoreCategoryCommand(id, Required(body).CategoryId, Actor), cancellationToken);
 
     /// <summary>Refused once the store has products (their prices are in the old currency).</summary>
+    [EndpointSummary("Change the store currency.")]
+    [EndpointDescription("Who: staff with stores.manage. Refused (409) once the store has products, because their prices are in the old currency.")]
     [HttpPut("{id:guid}/currency")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Currency(Guid id, CurrencyBody body, [FromServices] ICommandHandler<ChangeStoreCurrencyCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ChangeStoreCurrencyCommand(id, Required(body).Currency, Actor), cancellationToken);
 
+    [EndpointSummary("Set or clear the store's direct contact.")]
+    [EndpointDescription("Who: staff with stores.manage. Phone and address shown publicly; only categories that allow it (police, hospitals…) may have one.")]
     [HttpPut("{id:guid}/direct-contact")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> DirectContact(Guid id, ContactBody body, [FromServices] ICommandHandler<SetStoreDirectContactCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SetStoreDirectContactCommand(id, Required(body).Phone, body.Address, Actor), cancellationToken);
 
+    [EndpointSummary("Set or clear the store location.")]
+    [EndpointDescription("Who: staff with stores.manage. Latitude, longitude and an optional address; applies without approval.")]
     [HttpPut("{id:guid}/location")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public Task<IActionResult> Location(Guid id, LocationBody body, [FromServices] ICommandHandler<SetStoreLocationCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SetStoreLocationCommand(id, Required(body).Latitude, body.Longitude, body.Address, Actor), cancellationToken);
 
     // ---- Review -------------------------------------------------------------------------------------------------
 
     /// <summary>Approves a profile edit with the texts in every offered language (iso code → text).</summary>
+    [EndpointSummary("Approve a waiting profile edit with all translations.")]
+    [EndpointDescription("Who: staff with stores.manage. The body carries the name/description in every language the platform offers (iso code to text); missing languages answer 400. The revision id guards against approving a revision that was replaced meanwhile (409). The approved profile becomes the public one.")]
     [HttpPost("{id:guid}/profile-revisions/{revisionId:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> ApproveProfile(Guid id, Guid revisionId, TranslationsBody body, [FromServices] ICommandHandler<ApproveStoreProfileCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ApproveStoreProfileCommand(id, revisionId, Required(body).Names, body.Descriptions, Actor), cancellationToken);
 
+    [EndpointSummary("Reject a waiting profile edit.")]
+    [EndpointDescription("Who: staff with stores.manage. With a reason the merchant sees; the current approved profile stays visible.")]
     [HttpPost("{id:guid}/profile-revisions/{revisionId:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> RejectProfile(Guid id, Guid revisionId, ReasonBody body, [FromServices] ICommandHandler<RejectStoreProfileCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new RejectStoreProfileCommand(id, revisionId, Required(body).Reason, Actor), cancellationToken);
 
+    [EndpointSummary("Approve a waiting store photo.")]
+    [EndpointDescription("Who: staff with stores.manage. The photo becomes public; an approved logo or cover replaces the previous one.")]
     [HttpPost("{id:guid}/media/{mediaId:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> ApproveMedia(Guid id, Guid mediaId, [FromServices] ICommandHandler<ApproveStoreMediaCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new ApproveStoreMediaCommand(id, mediaId, Actor), cancellationToken);
 
+    [EndpointSummary("Reject a waiting store photo.")]
+    [EndpointDescription("Who: staff with stores.manage. With a reason; the photo stays hidden and the merchant can change or remove it.")]
     [HttpPost("{id:guid}/media/{mediaId:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> RejectMedia(Guid id, Guid mediaId, ReasonBody body, [FromServices] ICommandHandler<RejectStoreMediaCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new RejectStoreMediaCommand(id, mediaId, Required(body).Reason, Actor), cancellationToken);
 
