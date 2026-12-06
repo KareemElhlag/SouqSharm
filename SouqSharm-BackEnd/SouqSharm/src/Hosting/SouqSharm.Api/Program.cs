@@ -40,6 +40,8 @@ app.MapPlatformEndpoints();
 
 app.MapGet("/", () => TypedResults.Ok(new { name = "SouqSharm API", status = "running" }))
    .WithName("Root")
+   .WithSummary("API status.")
+   .WithDescription("Who: anyone (anonymous). Name and running state of the API; no dependency is checked (see /health/ready).")
    .AllowAnonymous();
 
 app.Run();

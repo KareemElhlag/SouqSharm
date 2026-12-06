@@ -46,15 +46,25 @@ public static class PlatformPipelineExtensions
 
         // live: the process is up (no dependency checks). ready: dependencies tagged "ready" are healthy.
         // Public on purpose (probes carry no token); everything else falls under the authenticated fallback policy.
-        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
-        app.MapHealthChecks("/health").AllowAnonymous();
+        app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous()
+            .WithSummary("Liveness probe.")
+            .WithDescription("Who: probes and anyone (anonymous). 200 'Healthy' while the process runs; no dependency is checked.");
+        app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous()
+            .WithSummary("Readiness probe.")
+            .WithDescription("Who: probes and anyone (anonymous). 200 when every dependency tagged 'ready' (each module database) answers; 503 otherwise.");
+        app.MapHealthChecks("/health").AllowAnonymous()
+            .WithSummary("All health checks.")
+            .WithDescription("Who: probes and anyone (anonymous). Runs every registered health check; 200 when all are healthy, 503 otherwise.");
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi().AllowAnonymous();
+            app.MapOpenApi().AllowAnonymous()
+                .WithSummary("Development: OpenAPI document.")
+                .WithDescription("Who: developers, Development only. The OpenAPI 3 document of every endpoint (used by /swagger).");
             app.MapGet(SwaggerUiPage.Path, () => Results.Content(SwaggerUiPage.Html, "text/html; charset=utf-8"))
                 .AllowAnonymous()
+                .WithSummary("Development: Swagger UI.")
+                .WithDescription("Who: developers, Development only. Swagger UI over /openapi/v1.json with a bearer-token box.")
                 .ExcludeFromDescription();
         }
 
