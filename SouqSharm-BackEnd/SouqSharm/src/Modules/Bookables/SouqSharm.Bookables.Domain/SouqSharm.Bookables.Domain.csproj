@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Bookables business rules: activities, courses and services (content, price, photos, typed details in jsonb with a
+    version, approval), their categories and booking requests. Rule: SharedKernel only — no EF Core, no ASP.NET, no other module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Bookables.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Notifications\*.notifications.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

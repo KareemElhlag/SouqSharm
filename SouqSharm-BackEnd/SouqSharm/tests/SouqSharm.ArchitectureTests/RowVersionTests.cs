@@ -26,6 +26,7 @@ public sealed class RowVersionTests
         typeof(SouqSharm.Listings.Infrastructure.Persistence.ListingsDbContext),
         typeof(SouqSharm.Reviews.Infrastructure.Persistence.ReviewsDbContext),
         typeof(SouqSharm.Commerce.Infrastructure.Persistence.CommerceDbContext),
+        typeof(SouqSharm.Bookables.Infrastructure.Persistence.BookablesDbContext),
     ];
 
     private static readonly Assembly[] DomainAssemblies =

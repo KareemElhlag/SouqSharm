@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\Modules\Listings\SouqSharm.Listings.Api\SouqSharm.Listings.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Reviews\SouqSharm.Reviews.Api\SouqSharm.Reviews.Api.csproj" />
     <ProjectReference Include="..\..\Modules\Commerce\SouqSharm.Commerce.Api\SouqSharm.Commerce.Api.csproj" />
+    <ProjectReference Include="..\..\Modules\Bookables\SouqSharm.Bookables.Api\SouqSharm.Bookables.Api.csproj" />
   </ItemGroup>
 
 </Project>

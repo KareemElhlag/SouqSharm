@@ -37,6 +37,10 @@
     <ProjectReference Include="..\..\src\Modules\Listings\SouqSharm.Listings.Infrastructure\SouqSharm.Listings.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Reviews\SouqSharm.Reviews.Infrastructure\SouqSharm.Reviews.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\Modules\Commerce\SouqSharm.Commerce.Infrastructure\SouqSharm.Commerce.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Bookables\SouqSharm.Bookables.Domain\SouqSharm.Bookables.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Bookables\SouqSharm.Bookables.Contracts\SouqSharm.Bookables.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Bookables\SouqSharm.Bookables.Application\SouqSharm.Bookables.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Bookables\SouqSharm.Bookables.Infrastructure\SouqSharm.Bookables.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

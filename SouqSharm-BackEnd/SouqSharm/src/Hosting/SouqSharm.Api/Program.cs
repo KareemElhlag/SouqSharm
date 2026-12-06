@@ -1,6 +1,7 @@
 using SouqSharm.Api.Diagnostics;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.Api.Shared.Platform;
+using SouqSharm.Bookables.Api;
 using SouqSharm.Commerce.Api;
 using SouqSharm.Identity.Api;
 using SouqSharm.Listings.Api;
@@ -26,6 +27,7 @@ builder.AddModule<StoresModule>();
 builder.AddModule<ListingsModule>();
 builder.AddModule<ReviewsModule>();
 builder.AddModule<CommerceModule>();
+builder.AddModule<BookablesModule>();
 if (builder.Environment.IsDevelopment())
 {
     builder.AddModule<DiagnosticsModule>();

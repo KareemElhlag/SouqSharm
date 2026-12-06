@@ -1,0 +1,32 @@
+{
+  "module": "Bookables",
+  "version": "1.0.0",
+  "templates": {
+    "BKB.Booking.Requested": {
+      "channels": [ "InApp", "Email" ],
+      "title": {
+        "en": "New booking request {number}",
+        "ar": "طلب حجز جديد {number}",
+        "ru": "Новая заявка на бронирование {number}"
+      },
+      "body": {
+        "en": "A customer asked to book {name}. The SouqSharm team will follow up on WhatsApp.",
+        "ar": "عميل طلب يحجز {name}. فريق سوق شرم هيتابع على واتساب.",
+        "ru": "Клиент хочет забронировать {name}. Команда SouqSharm свяжется через WhatsApp."
+      }
+    },
+    "BKB.Booking.StatusChanged": {
+      "channels": [ "InApp", "Email" ],
+      "title": {
+        "en": "Booking {number}: {status}",
+        "ar": "الحجز {number}: {status}",
+        "ru": "Бронирование {number}: {status}"
+      },
+      "body": {
+        "en": "Your booking request {number} is now {status}.",
+        "ar": "طلب الحجز {number} بقى {status}.",
+        "ru": "Ваша заявка {number} теперь в статусе {status}."
+      }
+    }
+  }
+}
