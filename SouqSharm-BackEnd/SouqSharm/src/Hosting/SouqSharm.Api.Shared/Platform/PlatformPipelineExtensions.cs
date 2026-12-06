@@ -53,6 +53,9 @@ public static class PlatformPipelineExtensions
         if (app.Environment.IsDevelopment())
         {
             app.MapOpenApi().AllowAnonymous();
+            app.MapGet(SwaggerUiPage.Path, () => Results.Content(SwaggerUiPage.Html, "text/html; charset=utf-8"))
+                .AllowAnonymous()
+                .ExcludeFromDescription();
         }
 
         app.MapControllers();

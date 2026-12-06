@@ -17,7 +17,9 @@ internal sealed class ResponseHeadersMiddleware(RequestDelegate next)
                 headers["X-Content-Type-Options"] = "nosniff";
                 headers["X-Frame-Options"] = "DENY";
                 headers["Referrer-Policy"] = "no-referrer";
-                headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'";
+                headers["Content-Security-Policy"] = httpContext.Request.Path.Equals(SwaggerUiPage.Path, StringComparison.OrdinalIgnoreCase)
+                    ? SwaggerUiPage.ContentSecurityPolicy
+                    : "default-src 'none'; frame-ancestors 'none'";
                 headers["Cross-Origin-Resource-Policy"] = "same-site";
                 return Task.CompletedTask;
             },
