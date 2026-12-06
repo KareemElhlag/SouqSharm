@@ -99,22 +99,8 @@ internal static class ListingTexts
     }
 
     /// <summary>iso code → text. Languages the platform does not offer (settings) are refused.</summary>
-    public static Result<LocalizedText> Localized(IReadOnlyDictionary<string, string>? values, string field, ISupportedLanguages languages)
-    {
-        var map = new Dictionary<LanguageCode, string>();
-        foreach (var (iso, text) in values ?? new Dictionary<string, string>())
-        {
-            if (!LanguageCode.TryParse(iso, out var language) || !languages.IsSupported(language))
-            {
-                return ListingErrors.LanguageUnsupported.ForField(field);
-            }
-
-            map[language] = text;
-        }
-
-        var created = LocalizedText.Create(map);
-        return created.IsFailure ? created.Error.ForField(field) : created;
-    }
+    public static Result<LocalizedText> Localized(IReadOnlyDictionary<string, string>? values, string field, ISupportedLanguages languages) =>
+        SouqSharm.SharedKernel.Primitives.Translations.FromIso(values, languages, ListingErrors.LanguageUnsupported, field);
 
     /// <summary>An amount in the store currency.</summary>
     public static Result<Money> Price(decimal amount, StoreInfo store, string field)
@@ -151,6 +137,5 @@ internal static class ListingTexts
         return sku.IsFailure ? Result.Failure<Sku?>(sku.Error.ForField("sku")) : sku.Value;
     }
 
-    public static IReadOnlyDictionary<string, string>? ToIso(LocalizedText? text) =>
-        text?.Values.ToDictionary(pair => pair.Key.ToIsoCode(), pair => pair.Value);
+    public static IReadOnlyDictionary<string, string>? ToIso(LocalizedText? text) => SouqSharm.SharedKernel.Primitives.Translations.ToIso(text);
 }
