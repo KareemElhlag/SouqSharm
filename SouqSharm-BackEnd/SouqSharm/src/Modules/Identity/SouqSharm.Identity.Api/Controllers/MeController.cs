@@ -11,6 +11,8 @@ namespace SouqSharm.Identity.Api.Controllers;
 public sealed class MeController : IdentityControllerBase
 {
     /// <summary>The signed-in account.</summary>
+    [EndpointSummary("Get the signed-in account.")]
+    [EndpointDescription("Who: any signed-in account (customer, merchant or staff). Returns the account summary, email and phone with their confirmation flags, and the account status.")]
     [HttpGet]
     [ProducesResponseType<MeResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

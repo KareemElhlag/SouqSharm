@@ -21,6 +21,8 @@ namespace SouqSharm.Identity.Api.Controllers;
 public sealed class AuthController : IdentityControllerBase
 {
     /// <summary>Email or phone + password. Web: tokens go to HttpOnly cookies. Mobile: tokens in the body.</summary>
+    [EndpointSummary("Sign in with email or phone and password.")]
+    [EndpointDescription("Who: anyone (anonymous). Accepts the account's email or phone (E.164) and its password. Web clients receive the access and refresh tokens in HttpOnly cookies (plus a CSRF cookie); mobile clients receive them in the body. Creates a new session (device) for the account. Wrong credentials answer 401; a locked, suspended or closed account answers 403. Strict rate limit (429). Body example: {\"identifier\":\"owner@shop.com\",\"password\":\"…\"}.")]
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Strict)]
@@ -45,6 +47,8 @@ public sealed class AuthController : IdentityControllerBase
     /// New token pair; the presented refresh token stops working. Mobile sends {"refreshToken": "…"};
     /// web sends no body (refresh cookie) plus the X-CSRF-Token header.
     /// </summary>
+    [EndpointSummary("Exchange a refresh token for a new token pair.")]
+    [EndpointDescription("Who: a client holding a refresh token. Mobile sends {\"refreshToken\":\"…\"}; web sends no body and relies on the refresh cookie plus the CSRF header. Rotation: the presented refresh token stops working; reusing an already used token is treated as theft and ends the session (401). 409 when the same token is being refreshed concurrently.")]
     [HttpPost("refresh")]
     [AllowAnonymous]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
@@ -71,6 +75,8 @@ public sealed class AuthController : IdentityControllerBase
     }
 
     /// <summary>End this session (this device). Its access and refresh tokens stop working immediately.</summary>
+    [EndpointSummary("End the current session.")]
+    [EndpointDescription("Who: any signed-in account. Ends this device's session: its access and refresh tokens stop working immediately and the web cookies are cleared.")]
     [HttpPost("logout")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -87,6 +93,8 @@ public sealed class AuthController : IdentityControllerBase
     }
 
     /// <summary>End every session of the account (all devices), e.g. after losing a phone.</summary>
+    [EndpointSummary("End every session of the account.")]
+    [EndpointDescription("Who: any signed-in account. Signs the account out on all devices (for example after losing a phone). Every access and refresh token of the account stops working.")]
     [HttpPost("logout-all")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

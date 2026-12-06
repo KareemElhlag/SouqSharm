@@ -14,8 +14,11 @@ namespace SouqSharm.Identity.Api.Controllers;
 [Authorize]
 public sealed class SessionsController : IdentityControllerBase
 {
+    [EndpointSummary("List the account's sessions (devices).")]
+    [EndpointDescription("Who: any signed-in account. Every active session with its device information and last use, the current one marked.")]
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<SessionView>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> List(
         [FromServices] IQueryHandler<ListMySessionsQuery, IReadOnlyList<SessionView>> handler,
         CancellationToken cancellationToken)
@@ -26,9 +29,12 @@ public sealed class SessionsController : IdentityControllerBase
     }
 
     /// <summary>End one session (any device of this account). Ending the current one also clears the web cookies.</summary>
+    [EndpointSummary("End one session of the account.")]
+    [EndpointDescription("Who: any signed-in account, for its own sessions only (another account's session answers 404). Ending the current session also clears the web cookies.")]
     [HttpDelete("{sessionId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> End(
         Guid sessionId,
         [FromServices] ICommandHandler<EndSessionCommand> handler,
