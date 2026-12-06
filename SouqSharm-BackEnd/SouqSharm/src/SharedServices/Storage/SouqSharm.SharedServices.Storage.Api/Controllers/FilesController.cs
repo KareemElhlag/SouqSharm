@@ -20,6 +20,8 @@ public sealed class FilesController : ApiControllerBase
 {
     private const long MaxRequestBytes = StorageSettings.HardMaxUploadBytes + (1024 * 1024);
 
+    [EndpointSummary("Upload one image file.")]
+    [EndpointDescription("Who: merchants. multipart/form-data with the file and its purpose (store-media, product-media or bookable-media). The real type is checked from the bytes (images only), at most 10 MB (Storage:MaxUploadBytes). The file stays 'uploaded' until a module claims it (store photo, product photo, bookable photo); unclaimed files are deleted by the hourly clean-up after Storage:UnclaimedHours. Rate limit 'uploads' (30 per minute per user). Returns the key to send to the module endpoint and a signed read URL.")]
     [HttpPost]
     [Authorize(Policy = AuthPolicies.Merchant)]
     [EnableRateLimiting(RateLimitPolicies.Uploads)]
@@ -28,6 +30,9 @@ public sealed class FilesController : ApiControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     [ProducesResponseType<UploadedFile>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Upload(
         [FromForm] UploadFileForm form,
         [FromServices] ICommandHandler<UploadFileCommand, UploadedFile> handler,
@@ -46,9 +51,13 @@ public sealed class FilesController : ApiControllerBase
         }
     }
 
+    [EndpointSummary("List my uploaded files.")]
+    [EndpointDescription("Who: merchants. The account's uploads: id, key, purpose, file name, content type, size, creation time and a signed read URL.")]
     [HttpGet("mine")]
     [Authorize(Policy = AuthPolicies.Merchant)]
     [ProducesResponseType<IReadOnlyList<UploadedFile>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Mine(
         [FromServices] IQueryHandler<ListMyUploadsQuery, IReadOnlyList<UploadedFile>> handler,
         CancellationToken cancellationToken)
@@ -57,11 +66,15 @@ public sealed class FilesController : ApiControllerBase
         return FromResult(await handler.HandleAsync(new ListMyUploadsQuery(User.UserId()), cancellationToken), files => Ok(files));
     }
 
+    [EndpointSummary("Delete one of my uploads.")]
+    [EndpointDescription("Who: merchants, for their own uploads (404 otherwise). Refused with 409 while the file is attached to a store, product or bookable: remove it there first.")]
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = AuthPolicies.Merchant)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Delete(
         Guid id,
         [FromServices] ICommandHandler<DeleteMyUploadCommand> handler,
@@ -72,6 +85,8 @@ public sealed class FilesController : ApiControllerBase
     }
 
     /// <summary>The bytes behind a signed link from any response (store, product, my uploads).</summary>
+    [EndpointSummary("Read a stored file through a signed link.")]
+    [EndpointDescription("Who: anyone holding a signed link (anonymous). Links come from API responses (exp and sig query values); an expired or tampered link answers 404, like a missing file.")]
     [HttpGet("content/{**key}")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status200OK)]
