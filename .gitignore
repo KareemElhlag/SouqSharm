@@ -1,2 +1,5 @@
 # Local Docker environment settings (copy of .env.example with local values).
 .env
+
+# KMG agent workspace (request records, local state). Files already tracked stay tracked.
+.kmg/
