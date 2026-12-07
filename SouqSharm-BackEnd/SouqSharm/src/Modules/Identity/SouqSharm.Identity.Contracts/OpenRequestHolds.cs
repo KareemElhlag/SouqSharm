@@ -34,6 +34,58 @@ public interface IOpenRequestHolds
     /// <summary>Holds every request that can be held (orders: Requested, Contacted, Paid). Returns how many.</summary>
     Task<int> HoldAsync(HoldTarget target, string reason, Guid actorId, CancellationToken cancellationToken = default);
 
-    /// <summary>Puts every request on hold back to the status it had. Returns how many.</summary>
+    /// <summary>
+    /// Puts every request on hold back to the status it had, except a request whose other party is still suspended
+    /// (a customer's request to a suspended store, a store's request from a suspended customer): it stays on hold with
+    /// its previous status kept, and the other party's restore releases it. Checked with <see cref="IHoldBlocker"/>.
+    /// Returns how many were released.
+    /// </summary>
     Task<int> ReleaseAsync(HoldTarget target, Guid actorId, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Tells whether a customer or a store is suspended right now, so a request held for two reasons (the buyer and the
+/// store both suspended) is released only when both are back. Identity answers for customers, Stores for stores.
+/// </summary>
+public interface IHoldBlocker
+{
+    /// <summary>Which ids this blocker answers for.</summary>
+    HoldSubject Subject { get; }
+
+    /// <summary>The ids among <paramref name="ids"/> that are suspended now (unknown ids are not blocked).</summary>
+    Task<IReadOnlySet<Guid>> BlockedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+}
+
+public static class HoldBlockers
+{
+    /// <summary>The other party of a request: the store for a customer's requests, the customer for a store's.</summary>
+    public static HoldSubject OtherParty(this HoldTarget target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return target.Subject == HoldSubject.Customer ? HoldSubject.Store : HoldSubject.Customer;
+    }
+
+    /// <summary>The ids of <paramref name="subject"/> that any registered blocker reports as suspended.</summary>
+    public static async Task<IReadOnlySet<Guid>> BlockedAsync(
+        this IEnumerable<IHoldBlocker> blockers,
+        HoldSubject subject,
+        IEnumerable<Guid> ids,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(blockers);
+        ArgumentNullException.ThrowIfNull(ids);
+        var distinct = ids.Distinct().ToArray();
+        var blocked = new HashSet<Guid>();
+        if (distinct.Length == 0)
+        {
+            return blocked;
+        }
+
+        foreach (var blocker in blockers.Where(b => b.Subject == subject))
+        {
+            blocked.UnionWith(await blocker.BlockedAsync(distinct, cancellationToken).ConfigureAwait(false));
+        }
+
+        return blocked;
+    }
 }

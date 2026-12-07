@@ -221,7 +221,7 @@ public sealed class BookingTests
         var activity = Listed(BookableKind.Activity);
         await Book(activity, Wednesday, "09:00");
         var booking = Assert.Single(_bookings.Items);
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, []);
 
         var held = await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "Fraud reports", Data.Staff, CancellationToken.None);
         Assert.Equal((1, BookingStatus.OnHold), (held, booking.Status));
@@ -247,9 +247,51 @@ public sealed class BookingTests
     {
         var activity = Listed(BookableKind.Activity);
         await Book(activity, Wednesday, "09:00");
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, []);
 
         Assert.Equal(0, await holds.HoldAsync(HoldTarget.Store(Guid.NewGuid()), "Fraud", Data.Staff, CancellationToken.None));
         Assert.Equal(BookingStatus.Requested, Assert.Single(_bookings.Items).Status);
+    }
+
+    [Fact]
+    public async Task HeldForTwoReasons_StaysOnHold_UntilBothTheBuyerAndTheStoreAreBack()
+    {
+        var activity = Listed(BookableKind.Activity);
+        await Book(activity, Wednesday, "09:00");
+        var booking = Assert.Single(_bookings.Items);
+        var stores = new FakeHoldBlocker(HoldSubject.Store);
+        var customers = new FakeHoldBlocker(HoldSubject.Customer);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, [stores, customers]);
+
+        customers.Suspended.Add(Data.Customer);
+        Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "buyer", Data.Staff, CancellationToken.None));
+        stores.Suspended.Add(booking.StoreId);
+        Assert.Equal(0, await holds.HoldAsync(HoldTarget.Store(booking.StoreId), "store", Data.Staff, CancellationToken.None));
+
+        // The store is restored first: the buyer is still suspended, so the booking stays on hold.
+        stores.Suspended.Remove(booking.StoreId);
+        Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Store(booking.StoreId), Data.Staff, CancellationToken.None));
+        Assert.Equal(BookingStatus.OnHold, booking.Status);
+
+        customers.Suspended.Remove(Data.Customer);
+        Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Customer(Data.Customer), Data.Staff, CancellationToken.None));
+        Assert.Equal(BookingStatus.Requested, booking.Status);
+    }
+
+    [Fact]
+    public async Task ReleaseForACustomer_KeepsTheBookingsOfASuspendedStoreOnHold()
+    {
+        var activity = Listed(BookableKind.Activity);
+        await Book(activity, Wednesday, "09:00");
+        var booking = Assert.Single(_bookings.Items);
+        var stores = new FakeHoldBlocker(HoldSubject.Store);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, [stores]);
+
+        await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "buyer", Data.Staff, CancellationToken.None);
+        stores.Suspended.Add(booking.StoreId);
+
+        Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Customer(Data.Customer), Data.Staff, CancellationToken.None));
+        Assert.Equal(BookingStatus.OnHold, booking.Status);
+        Assert.DoesNotContain(_notifications.Sent, n => n.TemplateKey == BookablesNotifications.BookingResumed);
     }
 }

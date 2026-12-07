@@ -16,7 +16,8 @@ public sealed class OrderHolds(
     IOrderRequestRepository orders,
     ICommerceUnitOfWork unitOfWork,
     INotificationService notifications,
-    IClock clock) : IOpenRequestHolds
+    IClock clock,
+    IEnumerable<IHoldBlocker> blockers) : IOpenRequestHolds
 {
     public const string ReleasedNote = "Account restored.";
 
@@ -65,8 +66,22 @@ public sealed class OrderHolds(
         var (customer, store) = Scope(target);
         var now = clock.UtcNow;
         var released = new List<OrderRequest>();
-        foreach (var order in await orders.ListForHoldAsync(customer, store, onHold: true, cancellationToken).ConfigureAwait(false))
+        var onHold = await orders.ListForHoldAsync(customer, store, onHold: true, cancellationToken).ConfigureAwait(false);
+
+        // Held for two reasons: a request whose other party (its store, or its buyer) is still suspended stays on hold
+        // with its previous status kept; that party's restore releases it.
+        var other = target.OtherParty();
+        var blocked = await blockers.BlockedAsync(
+            other,
+            onHold.Select(r => other == HoldSubject.Store ? r.StoreId : r.CustomerId),
+            cancellationToken).ConfigureAwait(false);
+        foreach (var order in onHold)
         {
+            if (blocked.Contains(other == HoldSubject.Store ? order.StoreId : order.CustomerId))
+            {
+                continue;
+            }
+
             if (order.Release(ReleasedNote, actorId, now).IsSuccess)
             {
                 released.Add(order);

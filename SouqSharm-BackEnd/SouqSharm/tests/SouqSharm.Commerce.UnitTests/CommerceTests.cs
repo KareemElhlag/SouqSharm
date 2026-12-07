@@ -273,7 +273,7 @@ public sealed class CheckoutTests
         var (customer, _, _) = CartWithTwoStores();
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
-        var holds = new OrderHolds(_world, _world, _world, _world);
+        var holds = new OrderHolds(_world, _world, _world, _world, []);
         var actor = Guid.NewGuid();
 
         var held = await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", actor, CancellationToken.None);
@@ -301,9 +301,75 @@ public sealed class CheckoutTests
         var (customer, _, _) = CartWithTwoStores();
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "shipped", null, Guid.NewGuid()), CancellationToken.None);
-        var holds = new OrderHolds(_world, _world, _world, _world);
+        var holds = new OrderHolds(_world, _world, _world, _world, []);
 
         Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(2, await holds.CountOpenAsync(HoldTarget.Customer(customer), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task HeldForTwoReasons_TheFirstRestoreLeavesIt_TheSecondReleasesIt_ToThePreviousStatus()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
+        var paid = _world.Orders.Single(o => o.Id.Value == placed.Value.Orders[0].Id);
+        var other = _world.Orders.Single(o => o.Id != paid.Id);
+        var stores = new FakeHoldBlocker(HoldSubject.Store);
+        var customers = new FakeHoldBlocker(HoldSubject.Customer);
+        var holds = new OrderHolds(_world, _world, _world, _world, [stores, customers]);
+        var actor = Guid.NewGuid();
+
+        // The store is suspended first, then the buyer: the store's order is not held a second time.
+        stores.Suspended.Add(paid.StoreId);
+        Assert.Equal(1, await holds.HoldAsync(HoldTarget.Store(paid.StoreId), "store fraud", actor, CancellationToken.None));
+        customers.Suspended.Add(customer);
+        Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(customer), "buyer fraud", actor, CancellationToken.None));
+        Assert.Single(paid.StatusLog, l => l.To == OrderStatus.OnHold);
+
+        // The buyer comes back: only the order whose store is not suspended goes back.
+        customers.Suspended.Remove(customer);
+        Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Customer(customer), actor, CancellationToken.None));
+        Assert.Equal((OrderStatus.OnHold, OrderStatus.Requested), (paid.Status, other.Status));
+
+        // The store comes back: its order returns to Paid, the status it had before the first hold.
+        stores.Suspended.Remove(paid.StoreId);
+        Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Store(paid.StoreId), actor, CancellationToken.None));
+        Assert.Equal(OrderStatus.Paid, paid.Status);
+    }
+
+    [Fact]
+    public async Task ReleaseForAStore_KeepsTheRequestsOfASuspendedBuyerOnHold()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        var order = _world.Orders[0];
+        var customers = new FakeHoldBlocker(HoldSubject.Customer);
+        var holds = new OrderHolds(_world, _world, _world, _world, [customers]);
+
+        await holds.HoldAsync(HoldTarget.Store(order.StoreId), "store fraud", Guid.NewGuid(), CancellationToken.None);
+        customers.Suspended.Add(customer);
+
+        Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(OrderStatus.OnHold, order.Status);
+        Assert.DoesNotContain(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderResumed);
+    }
+
+    [Fact]
+    public async Task HoldAgain_AfterAnUndoneSuspend_DoesNotHoldTwice_NorLoseThePreviousStatus()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
+        var paid = _world.Orders.Single(o => o.Id.Value == placed.Value.Orders[0].Id);
+        var holds = new OrderHolds(_world, _world, _world, _world, []);
+
+        // A retried suspend-with-owner calls HoldAsync again for the same store.
+        Assert.Equal(1, await holds.HoldAsync(HoldTarget.Store(paid.StoreId), "fraud", Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(0, await holds.HoldAsync(HoldTarget.Store(paid.StoreId), "fraud", Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Single(paid.StatusLog, l => l.To == OrderStatus.OnHold);
+        Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Store(paid.StoreId), Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(OrderStatus.Paid, paid.Status);
     }
 }

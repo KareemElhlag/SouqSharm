@@ -38,6 +38,31 @@ public sealed class AccountDirectory(IUserRepository users) : IAccountDirectory
 }
 
 /// <summary>
+/// <see cref="IHoldBlocker"/> for customers: a suspended buyer keeps a store's requests from them on hold when the store
+/// is restored. Reads through the scoped Identity context (an account reactivated in the same request counts as active).
+/// </summary>
+public sealed class CustomerHoldBlocker(IUserRepository users) : IHoldBlocker
+{
+    public HoldSubject Subject => HoldSubject.Customer;
+
+    public async Task<IReadOnlySet<Guid>> BlockedAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var blocked = new HashSet<Guid>();
+        foreach (var id in ids.Distinct())
+        {
+            var user = await users.GetByIdAsync(new UserId(id), cancellationToken).ConfigureAwait(false);
+            if (user is { Status: UserStatus.Suspended })
+            {
+                blocked.Add(id);
+            }
+        }
+
+        return blocked;
+    }
+}
+
+/// <summary>
 /// Suspends / reactivates an account: the reason and actor go on the account, the security stamp changes and every
 /// active session is revoked, so the person is out at once (refresh is refused).
 /// </summary>

@@ -66,6 +66,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IValidator<RegisterMerchantCommand>, RegisterMerchantValidator>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IAccountSuspension, AccountSuspension>();
+        services.AddScoped<IHoldBlocker, CustomerHoldBlocker>();
         services.AddScoped<IMerchantSearch, MerchantSearch>();
         services.AddScoped<IValidator<LoginCommand>, LoginValidator>();
         services.AddScoped<IValidator<ForgotPasswordCommand>, ForgotPasswordValidator>();

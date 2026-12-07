@@ -44,6 +44,7 @@ public static class StoresInfrastructureExtensions
         services.AddScoped<IStoreDirectory, StoreDirectory>();
         services.AddScoped<IStoreSellingIndex, StoreSellingIndex>();
         services.AddScoped<IOwnedStoreActions, OwnedStoreActions>();
+        services.AddScoped<IHoldBlocker, StoreHoldBlocker>();
         services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
         return services;
     }
