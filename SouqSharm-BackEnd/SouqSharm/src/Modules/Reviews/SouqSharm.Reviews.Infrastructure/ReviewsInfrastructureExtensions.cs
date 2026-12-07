@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Reviews.Application.Abstractions;
+using SouqSharm.Reviews.Contracts;
 using SouqSharm.Reviews.Infrastructure.Persistence;
 using SouqSharm.Reviews.Infrastructure.Repositories;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
@@ -22,6 +23,7 @@ public static class ReviewsInfrastructureExtensions
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<IRatingSummaries, RatingSummaries>();
         services.AddScoped<IReviewQueries, ReviewQueries>();
+        services.AddScoped<IReviewStatistics, ReviewStatistics>();
         services.AddHandlersFromAssembly(typeof(IReviewsUnitOfWork).Assembly);
         return services;
     }

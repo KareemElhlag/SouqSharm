@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SouqSharm.Reviews.Application\SouqSharm.Reviews.Application.csproj" />
+    <ProjectReference Include="..\SouqSharm.Reviews.Contracts\SouqSharm.Reviews.Contracts.csproj" />
     <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel.Infrastructure\SouqSharm.SharedKernel.Infrastructure.csproj" />
   </ItemGroup>
 

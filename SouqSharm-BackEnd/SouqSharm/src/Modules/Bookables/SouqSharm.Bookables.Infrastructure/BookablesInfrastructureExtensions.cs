@@ -37,6 +37,7 @@ public static class BookablesInfrastructureExtensions
         services.AddScoped<IBookingNumberSequence, BookingNumberSequence>();
         services.AddScoped<IBookableQueries, BookableQueries>();
         services.AddScoped<IBookingQueries, BookingQueries>();
+        services.AddScoped<IBookableStatistics, BookableStatistics>();
         services.AddSingleton<IBookablesSettings, ConfigurationBookablesSettings>();
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.TryAddSingleton<IPlatformTimeZone>(PlatformTimeZone.Default);

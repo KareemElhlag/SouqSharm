@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Identity.Application.Abstractions;
+using SouqSharm.Identity.Contracts;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Infrastructure.Maintenance;
 using SouqSharm.Identity.Infrastructure.Persistence;
@@ -112,6 +113,7 @@ public static class IdentityInfrastructureExtensions
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserQueries, UserQueries>();
+        services.AddScoped<IAccountStatistics, AccountStatistics>();
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();
         services.AddScoped<IMerchantRepository, MerchantRepository>();

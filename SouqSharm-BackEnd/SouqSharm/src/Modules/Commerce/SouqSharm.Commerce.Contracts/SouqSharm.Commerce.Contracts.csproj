@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What other modules may ask Commerce: purchase request numbers for the dashboards.
+    Rule: SharedKernel only. The host references this project, never Commerce.Domain/Application.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Commerce.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

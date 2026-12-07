@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What other modules may ask Reviews: review numbers for the dashboards.
+    Rule: SharedKernel only. The host references this project, never Reviews.Domain/Application.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SouqSharm.Reviews.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\SharedKernel\SouqSharm.SharedKernel\SouqSharm.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

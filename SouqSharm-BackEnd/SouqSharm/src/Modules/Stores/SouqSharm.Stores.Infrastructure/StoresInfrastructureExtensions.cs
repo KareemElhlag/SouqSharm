@@ -38,6 +38,7 @@ public static class StoresInfrastructureExtensions
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<IStoreCategoryRepository, StoreCategoryRepository>();
         services.AddScoped<IStoreQueries, StoreQueries>();
+        services.AddScoped<IStoreStatistics, StoreStatistics>();
         services.AddScoped<IStoreNumberSequence, StoreNumberSequence>();
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IStoreDirectory, StoreDirectory>();

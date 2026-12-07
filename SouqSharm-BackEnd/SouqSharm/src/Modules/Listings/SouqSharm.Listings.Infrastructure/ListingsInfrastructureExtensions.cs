@@ -37,6 +37,7 @@ public static class ListingsInfrastructureExtensions
         services.AddScoped<IProductOfferRepository, ProductOfferRepository>();
         services.AddScoped<IProductQueries, ProductQueries>();
         services.AddScoped<IOfferQueries, OfferQueries>();
+        services.AddScoped<IListingStatistics, ListingStatistics>();
         services.AddScoped<IProductPricing, OfferPricing>();
 
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);

@@ -71,12 +71,14 @@
   </Folder>
   <Folder Name="/src/Modules/Reviews/">
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Domain/SouqSharm.Reviews.Domain.csproj" />
+    <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Contracts/SouqSharm.Reviews.Contracts.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Application/SouqSharm.Reviews.Application.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Infrastructure/SouqSharm.Reviews.Infrastructure.csproj" />
     <Project Path="src/Modules/Reviews/SouqSharm.Reviews.Api/SouqSharm.Reviews.Api.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Commerce/">
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Domain/SouqSharm.Commerce.Domain.csproj" />
+    <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Contracts/SouqSharm.Commerce.Contracts.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Application/SouqSharm.Commerce.Application.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Infrastructure/SouqSharm.Commerce.Infrastructure.csproj" />
     <Project Path="src/Modules/Commerce/SouqSharm.Commerce.Api/SouqSharm.Commerce.Api.csproj" />
