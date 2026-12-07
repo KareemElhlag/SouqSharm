@@ -1,6 +1,7 @@
 using SouqSharm.Listings.Application.Abstractions;
 using SouqSharm.Listings.Application.Common;
 using SouqSharm.Listings.Domain.Errors;
+using SouqSharm.Listings.Domain.Notifications;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
@@ -8,6 +9,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
@@ -340,18 +342,37 @@ internal abstract class ProductReviewHandler<TCommand>(IProductRepository produc
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await AfterSaveAsync(product, command, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
+
+    /// <summary>Runs once the decision is saved (the notice to the store owner). Nothing by default.</summary>
+    protected virtual Task AfterSaveAsync(Product product, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract (Guid ProductId, uint ExpectedVersion) Target(TCommand command);
 
     protected abstract Result Decide(Product product, TCommand command);
 }
 
-internal sealed class ApproveProductHandler(IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
+internal sealed class ApproveProductHandler(
+    IProductRepository products,
+    IListingsUnitOfWork unitOfWork,
+    IClock clock,
+    ISupportedLanguages languages,
+    IStoreDirectory stores,
+    INotificationService notifications)
     : ProductReviewHandler<ApproveProductCommand>(products, unitOfWork)
 {
     protected override (Guid ProductId, uint ExpectedVersion) Target(ApproveProductCommand command) => (command.ProductId, command.ExpectedVersion);
+
+    protected override Task AfterSaveAsync(Product product, ApproveProductCommand command, CancellationToken cancellationToken) =>
+        ListingNotices.ToStoreOwnerAsync(
+            notifications,
+            stores,
+            product.StoreId,
+            ListingsNotifications.ProductApproved,
+            new Dictionary<string, string> { ["name"] = ListingNotices.NameOf(product) },
+            cancellationToken);
 
     protected override Result Decide(Product product, ApproveProductCommand command)
     {
@@ -360,13 +381,27 @@ internal sealed class ApproveProductHandler(IProductRepository products, IListin
     }
 }
 
-internal sealed class RejectProductHandler(IProductRepository products, IListingsUnitOfWork unitOfWork, IClock clock)
+internal sealed class RejectProductHandler(
+    IProductRepository products,
+    IListingsUnitOfWork unitOfWork,
+    IClock clock,
+    IStoreDirectory stores,
+    INotificationService notifications)
     : ProductReviewHandler<RejectProductCommand>(products, unitOfWork)
 {
     protected override (Guid ProductId, uint ExpectedVersion) Target(RejectProductCommand command) => (command.ProductId, command.ExpectedVersion);
 
     protected override Result Decide(Product product, RejectProductCommand command) =>
         product.Reject(command.ActorId, command.Reason, clock.UtcNow);
+
+    protected override Task AfterSaveAsync(Product product, RejectProductCommand command, CancellationToken cancellationToken) =>
+        ListingNotices.ToStoreOwnerAsync(
+            notifications,
+            stores,
+            product.StoreId,
+            ListingsNotifications.ProductRejected,
+            new Dictionary<string, string> { ["name"] = ListingNotices.NameOf(product), ["reason"] = command.Reason?.Trim() ?? string.Empty },
+            cancellationToken);
 }
 
 internal sealed class GetProductHandler(IProductRepository products, IStoredObjects files) : IQueryHandler<GetProductQuery, ProductDetailsResponse>

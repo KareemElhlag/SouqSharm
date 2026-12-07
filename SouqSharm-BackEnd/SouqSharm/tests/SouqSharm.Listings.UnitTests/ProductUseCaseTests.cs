@@ -3,6 +3,7 @@ using SouqSharm.Listings.Application.Offers;
 using SouqSharm.Listings.Application.Products;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Listings.Domain.Errors;
+using SouqSharm.Listings.Domain.Notifications;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Primitives;
 
@@ -99,7 +100,7 @@ public sealed class ProductUseCaseTests
     {
         var product = Data.Pending();
         _products.Add(product);
-        var handler = new ApproveProductHandler(_products, _unitOfWork, new FakeClock(), SupportedLanguages.Default);
+        var handler = new ApproveProductHandler(_products, _unitOfWork, new FakeClock(), SupportedLanguages.Default, _stores, new FakeNotifications());
         var names = new Dictionary<string, string> { ["ar"] = "تيشيرت", ["en"] = "T-shirt", ["ru"] = "Футболка" };
 
         var stale = await handler.HandleAsync(new ApproveProductCommand(product.Id.Value, product.Version + 1, names, null, null, Data.Staff), CancellationToken.None);
@@ -154,5 +155,37 @@ public sealed class ProductUseCaseTests
         Assert.True(released.IsSuccess);
         Assert.Equal(1, a.TotalStock);
         Assert.Equal(StockSource.OrderCancelled, a.StockMovements[^1].Source);
+    }
+
+    [Fact]
+    public async Task Reject_NotifiesTheStoreOwner_WithTheReason()
+    {
+        _stores.Add(Data.Merchant);
+        var product = Data.Pending();
+        _products.Add(product);
+        var notifications = new FakeNotifications();
+        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock(), _stores, notifications);
+
+        var rejected = await handler.HandleAsync(new RejectProductCommand(product.Id.Value, product.Version, "Photo missing", Data.Staff), CancellationToken.None);
+
+        Assert.True(rejected.IsSuccess);
+        var sent = Assert.Single(notifications.Sent);
+        Assert.Equal((Data.Merchant, ListingsNotifications.ProductRejected, "Photo missing"), (sent.RecipientUserId, sent.TemplateKey, sent.Parameters["reason"]));
+        Assert.False(string.IsNullOrEmpty(sent.Parameters["name"]));
+    }
+
+    [Fact]
+    public async Task Reject_WithAStaleVersion_SendsNothing()
+    {
+        _stores.Add(Data.Merchant);
+        var product = Data.Pending();
+        _products.Add(product);
+        var notifications = new FakeNotifications();
+        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock(), _stores, notifications);
+
+        var stale = await handler.HandleAsync(new RejectProductCommand(product.Id.Value, product.Version + 1, "Photo missing", Data.Staff), CancellationToken.None);
+
+        Assert.True(stale.IsFailure);
+        Assert.Empty(notifications.Sent);
     }
 }

@@ -40,7 +40,7 @@ public sealed class AdminProductsController : ListingsControllerBase
 
     /// <summary>The texts in every offered language (iso code → text); features in the same order as the merchant's.</summary>
     [EndpointSummary("Approve a product with all translations.")]
-    [EndpointDescription("Who: staff with catalog.manage. Body: the version the reviewer saw (409 if the merchant changed the product since) and the names, descriptions and features in every offered language (features in the merchant's order; the description or a feature cannot be dropped). The product becomes visible when its store is Active with the Products capability.")]
+    [EndpointDescription("Who: staff with catalog.manage. Body: the version the reviewer saw (409 if the merchant changed the product since) and the names, descriptions and features in every offered language (features in the merchant's order; the description or a feature cannot be dropped). The product becomes visible when its store is Active with the Products capability. Notifies the store owner in the app (LST.Product.Approved).")]
     [HttpPost("{id:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -55,7 +55,7 @@ public sealed class AdminProductsController : ListingsControllerBase
     }
 
     [EndpointSummary("Reject a waiting product.")]
-    [EndpointDescription("Who: staff with catalog.manage. Version guard (409) and a reason the merchant sees; the product stays hidden.")]
+    [EndpointDescription("Who: staff with catalog.manage. Version guard (409) and a reason the merchant sees; the product stays hidden. Notifies the store owner in the app with the reason (LST.Product.Rejected).")]
     [HttpPost("{id:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -85,7 +85,7 @@ public sealed class AdminOffersController : ListingsControllerBase
         Ask(handler, new ListPendingOffersQuery(PageOf(page), SizeOf(pageSize)), cancellationToken);
 
     [EndpointSummary("Approve a discount offer.")]
-    [EndpointDescription("Who: staff with catalog.manage. Version guard (409). The discount applies to the product's price only inside the offer period.")]
+    [EndpointDescription("Who: staff with catalog.manage. Version guard (409). The discount applies to the product's price only inside the offer period. Notifies the store owner in the app (LST.Offer.Approved).")]
     [HttpPost("{id:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -99,7 +99,7 @@ public sealed class AdminOffersController : ListingsControllerBase
     }
 
     [EndpointSummary("Reject a discount offer.")]
-    [EndpointDescription("Who: staff with catalog.manage. Version guard (409) and a reason; the product keeps selling at the full price.")]
+    [EndpointDescription("Who: staff with catalog.manage. Version guard (409) and a reason; the product keeps selling at the full price. Notifies the store owner in the app with the reason (LST.Offer.Rejected).")]
     [HttpPost("{id:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

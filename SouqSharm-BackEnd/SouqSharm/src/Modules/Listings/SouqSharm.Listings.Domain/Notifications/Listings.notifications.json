@@ -1,0 +1,66 @@
+{
+  "module": "Listings",
+  "version": "1.0.0",
+  "templates": {
+    "LST.Product.Approved": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Product approved",
+        "ar": "تمت الموافقة على المنتج",
+        "ru": "Товар одобрен"
+      },
+      "body": {
+        "en": "{name} was approved and is now visible to customers.",
+        "ar": "المنتج {name} اتوافق عليه وبقى ظاهر للعملاء.",
+        "ru": "Товар {name} одобрен и виден клиентам."
+      }
+    },
+    "LST.Product.Rejected": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Product not approved",
+        "ar": "لم تتم الموافقة على المنتج",
+        "ru": "Товар не одобрен"
+      },
+      "body": {
+        "en": "{name} was not approved: {reason}",
+        "ar": "المنتج {name} اترفض: {reason}",
+        "ru": "Товар {name} не одобрен: {reason}"
+      }
+    },
+    "LST.Offer.Approved": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Offer approved",
+        "ar": "تمت الموافقة على العرض",
+        "ru": "Предложение одобрено"
+      },
+      "body": {
+        "en": "The discount offer on {name} was approved; it applies inside its period.",
+        "ar": "عرض الخصم على {name} اتوافق عليه، وهيشتغل في الفترة بتاعته.",
+        "ru": "Скидка на {name} одобрена и действует в указанный период."
+      }
+    },
+    "LST.Offer.Rejected": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Offer not approved",
+        "ar": "لم تتم الموافقة على العرض",
+        "ru": "Предложение не одобрено"
+      },
+      "body": {
+        "en": "The discount offer on {name} was not approved: {reason}",
+        "ar": "عرض الخصم على {name} اترفض: {reason}",
+        "ru": "Скидка на {name} не одобрена: {reason}"
+      }
+    }
+  }
+}

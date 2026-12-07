@@ -2,6 +2,7 @@ using SouqSharm.Listings.Application.Abstractions;
 using SouqSharm.Listings.Application.Catalog;
 using SouqSharm.Listings.Application.Common;
 using SouqSharm.Listings.Domain.Errors;
+using SouqSharm.Listings.Domain.Notifications;
 using SouqSharm.Listings.Domain.Offers;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
@@ -9,6 +10,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
@@ -181,7 +183,13 @@ internal sealed class CancelOfferHandler(
     }
 }
 
-internal sealed class ApproveOfferHandler(IProductOfferRepository offers, IListingsUnitOfWork unitOfWork, IClock clock) : ICommandHandler<ApproveOfferCommand>
+internal sealed class ApproveOfferHandler(
+    IProductOfferRepository offers,
+    IListingsUnitOfWork unitOfWork,
+    IClock clock,
+    IProductRepository products,
+    IStoreDirectory stores,
+    INotificationService notifications) : ICommandHandler<ApproveOfferCommand>
 {
     public async Task<Result> HandleAsync(ApproveOfferCommand command, CancellationToken cancellationToken)
     {
@@ -205,11 +213,18 @@ internal sealed class ApproveOfferHandler(IProductOfferRepository offers, IListi
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await OfferNotices.SendAsync(products, stores, notifications, offer, ListingsNotifications.OfferApproved, null, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
 
-internal sealed class RejectOfferHandler(IProductOfferRepository offers, IListingsUnitOfWork unitOfWork, IClock clock) : ICommandHandler<RejectOfferCommand>
+internal sealed class RejectOfferHandler(
+    IProductOfferRepository offers,
+    IListingsUnitOfWork unitOfWork,
+    IClock clock,
+    IProductRepository products,
+    IStoreDirectory stores,
+    INotificationService notifications) : ICommandHandler<RejectOfferCommand>
 {
     public async Task<Result> HandleAsync(RejectOfferCommand command, CancellationToken cancellationToken)
     {
@@ -233,7 +248,32 @@ internal sealed class RejectOfferHandler(IProductOfferRepository offers, IListin
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await OfferNotices.SendAsync(
+            products, stores, notifications, offer, ListingsNotifications.OfferRejected, command.Reason?.Trim() ?? string.Empty, cancellationToken).ConfigureAwait(false);
         return Result.Success();
+    }
+}
+
+/// <summary>The offer decision to the store owner, named after its product (best effort).</summary>
+internal static class OfferNotices
+{
+    public static async Task SendAsync(
+        IProductRepository products,
+        IStoreDirectory stores,
+        INotificationService notifications,
+        ProductOffer offer,
+        string templateKey,
+        string? reason,
+        CancellationToken cancellationToken)
+    {
+        var product = await products.GetByIdAsync(offer.ProductId, cancellationToken).ConfigureAwait(false);
+        var parameters = new Dictionary<string, string> { ["name"] = product is null ? string.Empty : ListingNotices.NameOf(product) };
+        if (reason is not null)
+        {
+            parameters["reason"] = reason;
+        }
+
+        await ListingNotices.ToStoreOwnerAsync(notifications, stores, offer.StoreId, templateKey, parameters, cancellationToken).ConfigureAwait(false);
     }
 }
 

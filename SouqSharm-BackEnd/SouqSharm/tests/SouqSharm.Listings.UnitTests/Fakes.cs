@@ -4,6 +4,7 @@ using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
@@ -189,5 +190,16 @@ internal static class Data
         product.Approve(FullContent(), LanguageCode.Defaults, Staff, Now);
         product.ClearDomainEvents();
         return product;
+    }
+}
+
+internal sealed class FakeNotifications : INotificationService
+{
+    public List<NotificationRequest> Sent { get; } = [];
+
+    public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
+    {
+        Sent.Add(request);
+        return Task.FromResult(Result.Success());
     }
 }
