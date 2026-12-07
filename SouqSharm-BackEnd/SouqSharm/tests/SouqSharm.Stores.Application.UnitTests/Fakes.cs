@@ -65,6 +65,9 @@ internal sealed class FakeUnitOfWork : IStoresUnitOfWork
 
     public bool FailCommit { get; set; }
 
+    /// <summary>Runs when <see cref="FailCommit"/> fails the commit (before the caller sees the failure).</summary>
+    public Action? OnFailedCommit { get; set; }
+
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         Saves++;
@@ -80,6 +83,7 @@ internal sealed class FakeUnitOfWork : IStoresUnitOfWork
         var result = await operation(cancellationToken).ConfigureAwait(false);
         if (FailCommit && result is Result { IsSuccess: true } && Result.Failure(new Error("GEN.Conflict")) is TResult failed)
         {
+            OnFailedCommit?.Invoke();
             return failed;
         }
 
@@ -122,9 +126,25 @@ internal sealed class FakeAccounts : IAccountDirectory, IAccountSuspension
         return Task.FromResult(Result.Success());
     }
 
+    /// <summary>The reactivation (the undo of suspend-all) returns this error.</summary>
+    public Error? ReactivateFails { get; set; }
+
+    /// <summary>The reactivation throws (the Identity database is down).</summary>
+    public bool ReactivateThrows { get; set; }
+
     public Task<Result> ReactivateAsync(Guid userId, Guid actorId, CancellationToken cancellationToken = default)
     {
         Calls.Add($"reactivate:{userId}");
+        if (ReactivateThrows)
+        {
+            throw new InvalidOperationException("identity down");
+        }
+
+        if (ReactivateFails is not null)
+        {
+            return Task.FromResult(Result.Failure(ReactivateFails));
+        }
+
         Items[userId] = Items[userId] with { State = AccountState.Active };
         return Task.FromResult(Result.Success());
     }
@@ -245,4 +265,15 @@ internal sealed class FakeHolds : IOpenRequestHolds
         Calls.Add($"release {target.Subject} {target.Id}");
         return Task.FromResult(1);
     }
+}
+
+internal sealed class FakeCompensationLog : IStoresCompensationLog
+{
+    public List<string> Entries { get; } = [];
+
+    public void Undone(string operation, Guid storeId, Guid ownerId, string cause) =>
+        Entries.Add($"undone {operation} {cause}");
+
+    public void UndoFailed(string operation, Guid storeId, Guid ownerId, string cause, string failure, Exception? exception) =>
+        Entries.Add($"FAILED {operation} {cause} {failure}");
 }

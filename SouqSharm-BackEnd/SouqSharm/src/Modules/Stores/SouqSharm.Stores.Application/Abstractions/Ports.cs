@@ -8,6 +8,21 @@ namespace SouqSharm.Stores.Application.Abstractions;
 /// <summary>The Stores module's unit of work (schema stores).</summary>
 public interface IStoresUnitOfWork : IUnitOfWork;
 
+/// <summary>
+/// Logs a cross-module step that was undone because the store transaction did not commit, and an undo that failed.
+/// A failed undo is never thrown: the original error stays the answer, and the state it leaves is safe to retry.
+/// </summary>
+public interface IStoresCompensationLog
+{
+    /// <param name="operation">"suspend-with-owner" or "restore-with-owner".</param>
+    /// <param name="cause">Why the store transaction did not commit (an error code or an exception type).</param>
+    void Undone(string operation, Guid storeId, Guid ownerId, string cause);
+
+    /// <param name="failure">The undo's error code or exception message.</param>
+    /// <param name="exception">The undo's exception, when it threw.</param>
+    void UndoFailed(string operation, Guid storeId, Guid ownerId, string cause, string failure, Exception? exception);
+}
+
 public interface IStoreRepository : IRepository<Store, StoreId>
 {
     /// <summary>The store whose owner is <paramref name="userId"/>, with its members, revisions and status log.</summary>

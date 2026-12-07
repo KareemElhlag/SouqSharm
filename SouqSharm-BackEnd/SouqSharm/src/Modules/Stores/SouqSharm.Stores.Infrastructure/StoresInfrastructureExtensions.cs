@@ -13,6 +13,7 @@ using SouqSharm.Stores.Domain.Errors;
 using SouqSharm.Stores.Infrastructure.Persistence;
 using SouqSharm.Stores.Infrastructure.Persistence.Configurations;
 using SouqSharm.Stores.Infrastructure.Repositories;
+using SouqSharm.Stores.Infrastructure.Services;
 
 namespace SouqSharm.Stores.Infrastructure;
 
@@ -45,6 +46,7 @@ public static class StoresInfrastructureExtensions
         services.AddScoped<IStoreSellingIndex, StoreSellingIndex>();
         services.AddScoped<IOwnedStoreActions, OwnedStoreActions>();
         services.AddScoped<IHoldBlocker, StoreHoldBlocker>();
+        services.AddScoped<IStoresCompensationLog, StoresCompensationLog>();
         services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
         return services;
     }

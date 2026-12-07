@@ -14,10 +14,11 @@ public sealed class SuspendAllTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeNotifications _notifications = new();
     private readonly FakeHolds _holds = new();
+    private readonly FakeCompensationLog _log = new();
 
-    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds]);
+    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds], _log);
 
-    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds]);
+    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds], _log);
 
     [Fact]
     public async Task SuspendAll_SuspendsTheStoreAndTheOwnerAccount()
@@ -159,5 +160,96 @@ public sealed class SuspendAllTests
         await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
 
         Assert.Empty(_holds.Calls);
+    }
+
+    [Fact]
+    public async Task SuspendAll_CommitFails_LogsTheUndo()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _unitOfWork.FailCommit = true;
+
+        await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.Equal(["undone suspend-with-owner GEN.Conflict"], _log.Entries);
+    }
+
+    [Fact]
+    public async Task SuspendAll_UndoFails_IsLogged_TheOriginalErrorStays_AndARetryFinishesTheJob()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _unitOfWork.FailCommit = true;
+        _accounts.ReactivateFails = new Error("ID.Database.Down");
+
+        var failed = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.Equal("GEN.Conflict", failed.Error.Code);
+        Assert.Equal(["FAILED suspend-with-owner GEN.Conflict ID.Database.Down"], _log.Entries);
+        Assert.Equal(AccountState.Suspended, _accounts.Items[owner].State);
+
+        // The store change rolled back (the fake keeps it in memory, so an active store stands in for it). Retry: the
+        // account is already suspended, so only the store step runs (no second suspend, no new undo).
+        _stores.Remove(store);
+        var rolledBack = Data.Active(owner);
+        _stores.Add(rolledBack);
+        _unitOfWork.FailCommit = false;
+        var retried = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(rolledBack.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.True(retried.IsSuccess);
+        Assert.Equal(StoreStatus.Suspended, rolledBack.Status);
+        Assert.Single(_accounts.Calls, c => c.StartsWith("suspend", StringComparison.Ordinal));
+        Assert.Single(_log.Entries);
+    }
+
+    [Fact]
+    public async Task SuspendAll_UndoThrows_IsLogged_AndNotThrown()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _unitOfWork.FailCommit = true;
+        _accounts.ReactivateThrows = true;
+
+        var result = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.Equal("GEN.Conflict", result.Error.Code);
+        Assert.Equal(["FAILED suspend-with-owner GEN.Conflict identity down"], _log.Entries);
+    }
+
+    [Fact]
+    public async Task SuspendAll_Undo_IsANoOp_WhenTheAccountIsAlreadyActiveAgain()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _unitOfWork.FailCommit = true;
+        _unitOfWork.OnFailedCommit = () => _accounts.Items[owner] = _accounts.Items[owner] with { State = AccountState.Active };
+
+        var result = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.DoesNotContain(_accounts.Calls, c => c.StartsWith("reactivate", StringComparison.Ordinal));
+        Assert.Equal(["undone suspend-with-owner GEN.Conflict"], _log.Entries);
+    }
+
+    [Fact]
+    public async Task RestoreAll_CommitFails_SuspendsTheOwnerAgain_Once()
+    {
+        var owner = _accounts.AddMerchant(state: AccountState.Suspended);
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+        _accounts.Calls.Clear();
+        _unitOfWork.FailCommit = true;
+
+        var result = await Restore().HandleAsync(new RestoreStoreAndOwnerCommand(store.Id.Value, null, Data.Staff), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Equal([$"reactivate:{owner}", $"suspend:{owner}"], _accounts.Calls);
+        Assert.Equal(AccountState.Suspended, _accounts.Items[owner].State);
+        Assert.Equal(["undone restore-with-owner GEN.Conflict"], _log.Entries);
     }
 }
