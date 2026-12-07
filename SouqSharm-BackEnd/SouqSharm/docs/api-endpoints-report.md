@@ -1,0 +1,323 @@
+# تقرير الـ Endpoints والجاهزية للإنتاج — SouqSharm Backend
+
+**التاريخ:** 2026-12-07 · **الفرع:** `feature/api-docs` (من `feature/clean-migrations`) · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
+
+> القاعدة في التقرير ده: أي معلومة مش ظاهرة في الكود مكتوب جنبها **غير مؤكد**. الأوصاف الإنجليزي في الجداول هي نفس الـ `EndpointSummary` اللي بقت ظاهرة في Swagger.
+
+## ملخص سريع
+
+- عدد الـ endpoints: **155** (149 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
+- كل action بقى ليه `EndpointSummary` + `EndpointDescription` + `ProducesResponseType` لكل الأكواد الممكنة، واختبار معماري جديد `EndpointDocumentationTests` بيفشل لو endpoint جديد من غير Summary/Description (مكتوب ومش متشغّل حسب الطلب).
+- الأدوار: `Anonymous` (ضيف)، `Signed in` (أي حساب)، `Individual` (عميل)، `Verified` (عميل مأكد الإيميل)، `Merchant` (تاجر)، `Staff: <permission>` (الفريق بصلاحية).
+- 401 = مش مسجّل دخول، 403 = الدور/الصلاحية غلط، 409 = تعارض حالة أو نسخة، 429 = Rate limit.
+
+## 1) الـ Endpoints لكل موديول
+
+### الهوية والحسابات (Identity) — 20
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| POST | `/api/identity/auth/login` | Anonymous | Sign in with email or phone and password. | 200, 400, 401, 403, 429 |
+| POST | `/api/identity/auth/refresh` | Anonymous | Exchange a refresh token for a new token pair. | 200, 401, 409 |
+| POST | `/api/identity/auth/logout` | Signed in | End the current session. | 204, 401 |
+| POST | `/api/identity/auth/logout-all` | Signed in | End every session of the account. | 204, 401 |
+| GET | `/api/identity/me` | Signed in | Get the signed-in account. | 200, 401 |
+| POST | `/api/identity/password/forgot` | Anonymous | Request a password reset code. | 202, 400, 429 |
+| POST | `/api/identity/password/reset` | Anonymous | Reset the password with the received code. | 204, 400, 429 |
+| POST | `/api/identity/password/change` | Signed in | Change the password of the signed-in account. | 204, 400, 401, 429 |
+| POST | `/api/identity/register/individual` | Anonymous | Register a personal (customer) account. | 201, 400, 409, 429 |
+| POST | `/api/identity/register/merchant` | Anonymous | Register a merchant account. | 201, 400, 409, 429 |
+| GET | `/api/identity/sessions` | Signed in | List the account's sessions (devices). | 200, 401 |
+| DELETE | `/api/identity/sessions/{sessionId}` | Signed in | End one session of the account. | 204, 401, 404 |
+| GET | `/api/admin/staff` | Staff: staff.manage | List staff accounts. | 200, 401, 403 |
+| POST | `/api/admin/staff` | Staff: staff.manage | Create a staff account. | 201, 400, 401, 403, 409 |
+| PUT | `/api/admin/staff/{id}/permissions` | Staff: staff.manage | Replace a staff member's permissions. | 204, 400, 401, 403, 404 |
+| GET | `/api/admin/me` | Staff | Get the signed-in staff member. | 200, 401, 403 |
+| POST | `/api/identity/verification/email/send` | Signed in | Send an email verification code. | 204, 401, 409, 429 |
+| POST | `/api/identity/verification/email/confirm` | Signed in | Confirm the email with the received code. | 204, 400, 401, 429 |
+| GET | `/.well-known/jwks.json` | Anonymous | Get the public signing keys (JWKS). | 200 |
+| GET | `/.well-known/openid-configuration` | Anonymous | Get the token issuer metadata. | 200 |
+
+### المتاجر (Stores) — 35
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| POST | `/api/admin/stores` | Staff: stores.manage | Create a store (Draft). | 201, 400, 401, 403 |
+| GET | `/api/admin/stores` | Staff: stores.manage | List stores for the team. | 200, 401, 403 |
+| GET | `/api/admin/stores/review-queue` | Staff: stores.manage | List store items waiting for review. | 200, 401, 403 |
+| GET | `/api/admin/stores/{id}` | Staff: stores.manage | Get one store with everything the team sees. | 200, 401, 403, 404 |
+| POST | `/api/admin/stores/{id}/owner` | Staff: stores.manage | Link a merchant account to the store as its owner. | 204, 400, 401, 403, 404, 409 |
+| PUT | `/api/admin/stores/{id}/owner` | Staff: stores.manage | Hand the store to another merchant account. | 204, 400, 401, 403, 404, 409 |
+| DELETE | `/api/admin/stores/{id}/owner` | Staff: stores.manage | Remove the store's owner. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/activate` | Staff: stores.manage | Activate a Draft store (go live). | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/suspend` | Staff: stores.manage | Suspend an Active store. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/restore` | Staff: stores.manage | Restore a Suspended store. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/close` | Staff: stores.manage | Close a store for good. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/suspend-with-owner` | Staff: stores.manage | Suspend the store and its owner's account together. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/restore-with-owner` | Staff: stores.manage | Restore the store and its owner's account together. | 204, 401, 403, 404, 409 |
+| PUT | `/api/admin/stores/{id}/capabilities` | Staff: stores.manage | Set what the store may publish. | 204, 400, 401, 403, 404 |
+| PUT | `/api/admin/stores/{id}/360-media` | Staff: stores.manage | Allow or forbid 360° photos for the store. | 204, 401, 403, 404 |
+| PUT | `/api/admin/stores/{id}/category` | Staff: stores.manage | Move the store to another category. | 204, 400, 401, 403, 404 |
+| PUT | `/api/admin/stores/{id}/currency` | Staff: stores.manage | Change the store currency. | 204, 400, 401, 403, 404, 409 |
+| PUT | `/api/admin/stores/{id}/direct-contact` | Staff: stores.manage | Set or clear the store's direct contact. | 204, 400, 401, 403, 404 |
+| PUT | `/api/admin/stores/{id}/location` | Staff: stores.manage | Set or clear the store location. | 204, 400, 401, 403, 404 |
+| POST | `/api/admin/stores/{id}/profile-revisions/{revisionId}/approve` | Staff: stores.manage | Approve a waiting profile edit with all translations. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/profile-revisions/{revisionId}/reject` | Staff: stores.manage | Reject a waiting profile edit. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/media/{mediaId}/approve` | Staff: stores.manage | Approve a waiting store photo. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/media/{mediaId}/reject` | Staff: stores.manage | Reject a waiting store photo. | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/merchant/store` | Merchant | Get my store. | 200, 401, 403, 404 |
+| PUT | `/api/merchant/store/profile` | Merchant | Propose a new store name/description. | 202, 400, 401, 403, 404, 409 |
+| PUT | `/api/merchant/store/location` | Merchant | Set my store location. | 204, 400, 401, 403, 404 |
+| POST | `/api/merchant/store/media` | Merchant | Add a photo to my store. | 201, 400, 401, 403, 404 |
+| PUT | `/api/merchant/store/media/{mediaId}` | Merchant | Change one of my store photos. | 204, 400, 401, 403, 404 |
+| DELETE | `/api/merchant/store/media/{mediaId}` | Merchant | Remove one of my store photos. | 204, 401, 403, 404 |
+| GET | `/api/admin/store-categories` | Staff: stores.manage | List store categories (team). | 200, 401, 403 |
+| POST | `/api/admin/store-categories` | Staff: stores.manage | Create a store category. | 201, 400, 401, 403, 409 |
+| PUT | `/api/admin/store-categories/{id}` | Staff: stores.manage | Update a store category. | 204, 400, 401, 403, 404 |
+| GET | `/api/store-categories` | Anonymous | List store categories. | 200 |
+| GET | `/api/stores` | Anonymous | Browse active stores. | 200 |
+| GET | `/api/stores/{id}` | Anonymous | Get a public store page. | 200, 404 |
+
+### المنتجات والمخزون والعروض (Listings) — 36
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/products/pending` | Staff: catalog.manage | List products waiting for review. | 200, 401, 403 |
+| GET | `/api/admin/products/{id}` | Staff: catalog.manage | Get one product for review. | 200, 401, 403, 404 |
+| POST | `/api/admin/products/{id}/approve` | Staff: catalog.manage | Approve a product with all translations. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/products/{id}/reject` | Staff: catalog.manage | Reject a waiting product. | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/admin/offers/pending` | Staff: catalog.manage | List offers waiting for review. | 200, 401, 403 |
+| POST | `/api/admin/offers/{id}/approve` | Staff: catalog.manage | Approve a discount offer. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/offers/{id}/reject` | Staff: catalog.manage | Reject a discount offer. | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/admin/product-categories` | Staff: catalog.manage | Get the product category tree (team). | 200, 401, 403 |
+| POST | `/api/admin/product-categories` | Staff: catalog.manage | Create a product category. | 201, 400, 401, 403, 404, 409 |
+| PUT | `/api/admin/product-categories/{id}` | Staff: catalog.manage | Rename or turn a product category on/off. | 204, 400, 401, 403, 404 |
+| POST | `/api/admin/stores/{storeId}/inventory-sync` | Staff: stock.manage | Pull a store's stock from its inventory source. | 200, 400, 401, 403, 404 |
+| GET | `/api/products` | Anonymous | Browse the public product catalog. | 200 |
+| GET | `/api/products/{id}` | Anonymous | Get a public product page. | 200, 404 |
+| GET | `/api/product-categories` | Anonymous | List active product categories. | 200 |
+| GET | `/api/offers` | Anonymous | List running discount offers. | 200 |
+| POST | `/api/merchant/products` | Merchant | Create a product (Pending). | 201, 400, 401, 403, 404 |
+| GET | `/api/merchant/products` | Merchant | List my products. | 200, 401, 403, 404 |
+| GET | `/api/merchant/products/{id}` | Merchant | Get one of my products. | 200, 401, 403, 404 |
+| PUT | `/api/merchant/products/{id}` | Merchant | Update my product's texts, category, price and codes. | 204, 400, 401, 403, 404 |
+| POST | `/api/merchant/products/{id}/variants` | Merchant | Add a color/size variant. | 201, 400, 401, 403, 404, 409 |
+| PUT | `/api/merchant/products/{id}/variants/{variantId}` | Merchant | Change a variant's color, size or SKU. | 204, 400, 401, 403, 404, 409 |
+| DELETE | `/api/merchant/products/{id}/variants/{variantId}` | Merchant | Remove a variant. | 204, 401, 403, 404, 409 |
+| POST | `/api/merchant/products/{id}/extras` | Merchant | Add a paid extra (gift wrap, engraving…). | 201, 400, 401, 403, 404 |
+| PUT | `/api/merchant/products/{id}/extras/{extraId}` | Merchant | Change an extra or switch its availability. | 204, 400, 401, 403, 404 |
+| DELETE | `/api/merchant/products/{id}/extras/{extraId}` | Merchant | Remove an extra. | 204, 401, 403, 404 |
+| POST | `/api/merchant/products/{id}/media` | Merchant | Add a photo to my product. | 204, 400, 401, 403, 404 |
+| DELETE | `/api/merchant/products/{id}/media` | Merchant | Remove a photo from my product. | 204, 401, 403, 404 |
+| POST | `/api/merchant/products/{id}/archive` | Merchant | Archive (delete) my product. | 204, 401, 403, 404, 409 |
+| POST | `/api/merchant/products/{id}/unarchive` | Merchant | Bring my product back from the archive. | 204, 401, 403, 404, 409 |
+| GET | `/api/merchant/products/{id}/stock-movements` | Merchant | Read my product's stock log. | 200, 401, 403, 404 |
+| PUT | `/api/merchant/stock` | Merchant | Change stock quantities. | 200, 400, 401, 403, 404 |
+| POST | `/api/merchant/stock/import` | Merchant | Import stock from a CSV file. | 200, 400, 401, 403 |
+| GET | `/api/merchant/offers` | Merchant | List my discount offers. | 200, 401, 403, 404 |
+| POST | `/api/merchant/offers` | Merchant | Create a discount offer on my product. | 201, 400, 401, 403, 404, 409 |
+| PUT | `/api/merchant/offers/{id}` | Merchant | Change my offer's terms. | 204, 400, 401, 403, 404, 409 |
+| DELETE | `/api/merchant/offers/{id}` | Merchant | Cancel my offer. | 204, 401, 403, 404, 409 |
+
+### الأنشطة والكورسات والخدمات والحجوزات (Bookables) — 28
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/bookables/pending` | Staff: catalog.manage | List activities, courses and services waiting for review. | 200, 400, 401, 403 |
+| GET | `/api/admin/bookables/{id}` | Staff: catalog.manage | Get one bookable for review. | 200, 401, 403, 404 |
+| POST | `/api/admin/bookables/{id}/approve` | Staff: catalog.manage | Approve a bookable with all translations. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/bookables/{id}/reject` | Staff: catalog.manage | Reject a waiting bookable. | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/admin/bookable-categories` | Staff: catalog.manage | Get the category tree of one kind (team). | 200, 400, 401, 403 |
+| POST | `/api/admin/bookable-categories` | Staff: catalog.manage | Create a bookable category. | 201, 400, 401, 403, 404, 409 |
+| PUT | `/api/admin/bookable-categories/{id}` | Staff: catalog.manage | Rename or turn a bookable category on/off. | 204, 400, 401, 403, 404 |
+| GET | `/api/admin/bookings` | Staff: orders.manage | Search booking requests (team). | 200, 400, 401, 403 |
+| GET | `/api/admin/bookings/{id}` | Staff: orders.manage | Get one booking request (team). | 200, 401, 403, 404 |
+| POST | `/api/admin/bookings/{id}/status` | Staff: orders.manage | Move a booking request to its next status. | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/{kind}` | Anonymous | Browse public activities, courses or services. | 200, 400 |
+| GET | `/api/{kind}/{id}` | Anonymous | Get a public activity, course or service page. | 200, 404 |
+| GET | `/api/{kind}/categories` | Anonymous | List active categories of one kind. | 200 |
+| POST | `/api/bookings` | Individual + Verified | Request a booking. | 200, 400, 401, 403, 404, 409 |
+| GET | `/api/bookings` | Individual | List my booking requests. | 200, 401, 403 |
+| GET | `/api/bookings/{id}` | Individual | Get one of my booking requests. | 200, 401, 403, 404 |
+| POST | `/api/bookings/{id}/cancel` | Individual | Cancel my booking request. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/merchant/{kind}` | Merchant | Create an activity, course or service (Pending). | 201, 400, 401, 403, 404 |
+| GET | `/api/merchant/{kind}` | Merchant | List my activities, courses or services. | 200, 400, 401, 403, 404 |
+| GET | `/api/merchant/{kind}/{id}` | Merchant | Get one of my bookables. | 200, 401, 403, 404 |
+| PUT | `/api/merchant/{kind}/{id}` | Merchant | Update my bookable's content, price and place. | 204, 400, 401, 403, 404, 409 |
+| PUT | `/api/merchant/{kind}/{id}/details` | Merchant | Replace my bookable's kind-specific details. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/merchant/{kind}/{id}/media` | Merchant | Add a photo to my bookable. | 204, 400, 401, 403, 404, 409 |
+| DELETE | `/api/merchant/{kind}/{id}/media` | Merchant | Remove a photo from my bookable. | 204, 401, 403, 404, 409 |
+| POST | `/api/merchant/{kind}/{id}/archive` | Merchant | Archive my bookable. | 204, 401, 403, 404, 409 |
+| POST | `/api/merchant/{kind}/{id}/unarchive` | Merchant | Bring my bookable back from the archive. | 204, 401, 403, 404, 409 |
+| GET | `/api/merchant/bookings` | Merchant | List booking requests for my store. | 200, 400, 401, 403, 404 |
+| GET | `/api/merchant/bookings/{id}` | Merchant | Get one booking request for my store. | 200, 401, 403, 404 |
+
+### السلة والشراء والطلبات (Commerce) — 12
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/cart` | Individual | Get my cart. | 200, 401, 403 |
+| POST | `/api/cart/lines` | Individual | Add a product to my cart. | 201, 400, 401, 403, 404, 409 |
+| PUT | `/api/cart/lines/{lineId}` | Individual | Change a cart line's quantity. | 204, 400, 401, 403, 404, 409 |
+| DELETE | `/api/cart/lines/{lineId}` | Individual | Remove a cart line. | 204, 401, 403, 404 |
+| POST | `/api/checkout` | Individual + Verified | Turn my cart into purchase requests. | 200, 400, 401, 403, 409 |
+| GET | `/api/orders` | Individual | List my purchase requests. | 200, 401, 403 |
+| GET | `/api/orders/{id}` | Individual | Get one of my purchase requests. | 200, 401, 403, 404 |
+| GET | `/api/merchant/orders` | Merchant | List purchase requests for my store. | 200, 400, 401, 403, 404 |
+| GET | `/api/merchant/orders/{id}` | Merchant | Get one purchase request for my store. | 200, 401, 403, 404 |
+| GET | `/api/admin/order-requests` | Staff: orders.manage | Search purchase requests (team). | 200, 400, 401, 403 |
+| GET | `/api/admin/order-requests/{id}` | Staff: orders.manage | Get one purchase request (team). | 200, 401, 403, 404 |
+| POST | `/api/admin/order-requests/{id}/status` | Staff: orders.manage | Move a purchase request to its next status. | 204, 400, 401, 403, 404, 409 |
+
+### التقييمات (Reviews) — 5
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/{target}/{targetId}/reviews` | Anonymous | List reviews of a store, product, activity, course or service. | 200, 400 |
+| PUT | `/api/{target}/{targetId}/reviews/mine` | Individual | Write or edit my review. | 200, 400, 401, 403, 404, 409 |
+| DELETE | `/api/{target}/{targetId}/reviews/mine` | Individual | Withdraw my review. | 204, 401, 403, 404, 409 |
+| GET | `/api/merchant/store/reviews` | Merchant | List reviews on my store and its listings. | 200, 401, 403, 404 |
+| DELETE | `/api/admin/reviews/{id}` | Staff: moderation | Remove a review (moderation). | 204, 400, 401, 403, 404, 409 |
+
+### الإشعارات (NotificationCenter) — 4
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/notifications` | Signed in | List my in-app notifications. | 200, 401 |
+| GET | `/api/notifications/unread-count` | Signed in | Count my unread notifications. | 200, 401 |
+| POST | `/api/notifications/{id}/read` | Signed in | Mark one notification as read. | 204, 401, 404 |
+| POST | `/api/notifications/read-all` | Signed in | Mark all my notifications as read. | 204, 401 |
+
+### رفع الملفات (Storage) — 4
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| POST | `/api/files` | Merchant | Upload one image file. | 201, 400, 401, 403, 429 |
+| GET | `/api/files/mine` | Merchant | List my uploaded files. | 200, 401, 403 |
+| DELETE | `/api/files/{id}` | Merchant | Delete one of my uploads. | 204, 401, 403, 404, 409 |
+| GET | `/api/files/content/{**key}` | Anonymous | Read a stored file through a signed link. | 200, 404 |
+
+### المنصة: الصحة وSwagger والتشخيص (Platform) — 11
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/` | Anonymous | API status. | 200 |
+| GET | `/health/live` | Anonymous | Liveness probe. | 200 |
+| GET | `/health/ready` | Anonymous | Readiness probe (database and ready checks). | 200, 503 |
+| GET | `/health` | Anonymous | All health checks. | 200, 503 |
+| GET | `/openapi/v1.json` | Anonymous (Development only) | Development: OpenAPI document. | 200 |
+| GET | `/swagger` | Anonymous (Development only) | Development: Swagger UI. | 200 |
+| GET | `/_diag/errors/exception` | Anonymous + Development only | Development: throw an unhandled exception. | 500 |
+| GET | `/_diag/errors/business` | Anonymous + Development only | Development: return a business rule failure. | 400 |
+| POST | `/_diag/prices` | Anonymous + Development only | Development: validate a sample price request. | 200, 400 |
+| GET | `/_diag/messages` | Anonymous + Development only | Development: read the messages the development senders produced. | 200 |
+| GET | `/_diag/limited` | Anonymous + Development only | Development: hit the strict rate limit. | 200, 429 |
+> `{kind}` = `activities` أو `courses` أو `services`. `{target}` = `stores` أو `products` أو `activities` أو `courses` أو `services`.
+
+## 2) الـ Flows خطوة بخطوة
+
+### أ) تسجيل تاجر ← ربطه بمتجر ← موافقة الفريق
+
+1. التاجر: `POST /api/identity/register/merchant` (إيميل أو تليفون على الأقل؛ Rate limit خاص بالتسجيل: 5 كل 15 دقيقة) ← 201 بالـ userId.
+2. التاجر يسجّل دخول `POST /api/identity/auth/login` ثم `POST /api/identity/verification/email/send` ثم `POST /api/identity/verification/email/confirm` بالكود (OTP 6 أرقام، صالح 10 دقايق). بعدها `POST /api/identity/auth/refresh` عشان الـ token يبقى فيه verified.
+3. الفريق (`stores.manage`): `POST /api/admin/stores` ← متجر **Draft** برقم `SS-…`، فئة، عملة، وأول ملف (اسم/وصف بلغة واحدة) **مستني موافقة**. القدرات بتيجي من افتراضي الفئة.
+4. الفريق: `POST /api/admin/stores/{id}/owner` بـ `userId` التاجر. الشروط: حساب Merchant، نشط، إيميله مأكد لو عنده إيميل، ومالوش متجر تاني (متجر واحد لكل تاجر). المتجر Closed أو له مالك ← 409.
+   - البحث عن التاجرين اللي لسه مش مربوطين (`GET merchants?unlinked=true` في الخطة) **مش موجود** ← الفريق محتاج الـ userId من برا.
+5. التاجر: `GET /api/merchant/store` (404 قبل الربط) ← يعدّل الملف `PUT /api/merchant/store/profile` (202، اقتراح واحد مستني في المرة) ويرفع صور: `POST /api/files` (purpose `store-media`) ثم `POST /api/merchant/store/media` (logo/cover/gallery).
+6. الفريق: `GET /api/admin/stores/review-queue` ← `POST …/profile-revisions/{revisionId}/approve` بالترجمات لكل اللغات (ar, en, ru) أو `reject` بسبب، و `POST …/media/{mediaId}/approve|reject`.
+7. الفريق: `POST /api/admin/stores/{id}/activate` ← محتاج ملف معتمد + مالك (409 غير كده). من هنا المتجر بيظهر في `GET /api/stores` وبيقدر ينشر حسب قدراته (`PUT …/capabilities`).
+8. إيقاف/رجوع: `suspend` · `restore` · `close` (نهائي)، أو `suspend-with-owner` · `restore-with-owner` (المتجر والحساب مع بعض، والجلسات بتتقفل).
+- **إشعار للتاجر في أي خطوة من دول: مش موجود** (مفيش `NotificationRequest` في Stores).
+
+### ب) رفع صورة ← نشر منتج
+
+1. التاجر (متجره فيه قدرة Products، غير كده 403): `POST /api/merchant/products` ← منتج **Pending** بنصوص بلغة واحدة، سعر بعملة المتجر، SKU/باركود اختياري، ومخزون مبدئي (بيتسجل في سجل المخزون).
+2. `POST /api/files` (multipart، صورة، حد أقصى 10 MB حسب `Storage:MaxUploadBytes`، purpose `product-media`) ← `key`.
+3. `POST /api/merchant/products/{id}/media` بالـ key (حد أقصى 20 صورة؛ 360° محتاجة فلاج المتجر). اختياري: variants (لون/مقاس) و extras.
+4. أي تعديل يشوفه العميل (نص، فئة، سعر، صور، variants، extras) بيرجّع المنتج **Pending**. المخزون لأ.
+5. الفريق (`catalog.manage`): `GET /api/admin/products/pending` ← `GET /api/admin/products/{id}` ← `POST …/approve` بالـ version + الترجمات لكل اللغات (409 لو التاجر عدّل في النص)، أو `reject` بسبب.
+6. المنتج بيظهر في `GET /api/products` و `GET /api/products/{id}` طالما المتجر Active وفيه Products.
+7. العروض: `POST /api/merchant/offers` (نسبة 1–99 أو مبلغ ثابت، فترة مش متداخلة) ← موافقة منفصلة `POST /api/admin/offers/{id}/approve`؛ لحد الموافقة المنتج بيتباع بالسعر الكامل.
+- **إشعار للتاجر بالموافقة/الرفض: مش موجود.**
+
+### ج) حجز نشاط (Activity)
+
+1. التاجر (قدرة Activities): `POST /api/merchant/activities` بالتفاصيل (`details` JSON: المواعيد والسعة…) ← Pending، صور زي المنتجات، والفريق يوافق `POST /api/admin/bookables/{id}/approve`.
+2. العميل: `GET /api/activities` ← `GET /api/activities/{id}`.
+3. العميل (Individual + Verified): `POST /api/bookings` مع header `Idempotency-Key` و `{bookableId, date, time "HH:mm" من مواعيد النشاط, people, options ("pickup")}`.
+4. النتيجة: طلب حجز **Requested** بتقدير سعر، إشعار لمالك المتجر `BKB.Booking.Requested`، ولينك WhatsApp للفريق. مفيش دفع.
+5. الفريق (`orders.manage`): `POST /api/admin/bookings/{id}/status` للأمام بس: Requested → Contacted → Confirmed → Completed، والعميل بيتبعتله `BKB.Booking.StatusChanged`.
+6. العميل يقدر يلغي `POST /api/bookings/{id}/cancel` بسبب طالما Requested أو Contacted. اللي يفضل Requested أكتر من 48 ساعة (إعداد `Bookables:RequestedExpiryHours`) بيتلغي أوتوماتيك.
+7. التاجر: قراءة بس `GET /api/merchant/bookings`.
+
+### د) Checkout وحالات الطلب
+
+1. العميل (Individual): `POST /api/cart/lines` (منتجات فيزيكال بس، كمية 1–99، حد أقصى 50 سطر) ← `GET /api/cart` (أسعار النهارده + علامات "السعر اتغير/غير متاح").
+2. العميل (Individual + Verified): `POST /api/checkout` مع `Idempotency-Key` (ونفس المفتاح بيرجّع نفس الطلبات)، واختياري `{lineIds}`.
+   - لو سعر اتغير ← السلة بتتحدّث والرد 409 عشان العميل يراجع.
+   - غير كده: **طلب لكل متجر** بحالة Requested، المخزون بيتخصم (كله أو لا شيء)، السطور بتتشال من السلة، والرد فيه الأرقام + لينك WhatsApp للفريق. مفيش دفع أونلاين.
+3. الفريق (`orders.manage`): `POST /api/admin/order-requests/{id}/status` — للأمام بس: **Requested → Contacted → Paid → Shipped → Delivered** (ينفع يتخطى خطوة، عمره ما يرجع)، ملاحظة لحد 1000 حرف في السجل.
+4. **Cancelled**: من الفريق بس، قبل Shipped، بسبب، والمخزون بيرجع. Job كل 15 دقيقة بيلغي اللي فضل Requested أكتر من 48 ساعة (`Commerce:RequestedExpiryHours`) ويرجّع المخزون.
+5. العميل: `GET /api/orders`، `GET /api/orders/{id}`. التاجر: `GET /api/merchant/orders` قراءة بس (Q7).
+- **إشعار للعميل أو التاجر عند طلب جديد أو تغيير حالة: مش موجود** (عكس الحجوزات).
+
+## 3) الفجوات لكل موديول (مقارنة بخطة نواة التجارة + المتفق عليه)
+
+| الموديول | الفجوة | الحالة |
+| --- | --- | --- |
+| Identity | **إدارة المستخدمين**: `GET users`، `GET users/{id}`، `suspend/restore/close` (صلاحية `users.manage` متعرّفة ومحدش بيستخدمها) | ناقص |
+| Identity | **تعديل البروفايل للعميل**: `Individual.UpdateProfile` موجودة في الـ Domain من غير endpoint | ناقص |
+| Identity | تغيير الإيميل/التليفون، وتأكيد التليفون (الكود بيقول "Phone verification is postponed") | ناقص / مؤجل |
+| Identity | حذف الحساب بطلب المستخدم | ناقص (غير مؤكد إذا كان متفق عليه) |
+| Identity | إدارة الفريق: مفيش إيقاف/حذف staff، بس إنشاء وتعديل صلاحيات وقائمة | ناقص جزئي |
+| Platform | **إعدادات المنصة** `GET/PUT settings/{key}` (WhatsApp، القوالب، اللغات) — `settings.manage` متعرّفة ومش مستخدمة؛ القيم في appsettings | ناقص |
+| Platform | `GET dashboard/summary` للفريق والتاجر | ناقص |
+| Stores | `GET merchants?unlinked=true` للربط | ناقص |
+| Stores | `GET stores/{id}/status-log` كـ endpoint منفصل (السجل ممكن يكون جوه `GET admin/stores/{id}` — غير مؤكد) | غير مؤكد |
+| Stores | التاجر مايقدرش يطلب فتح متجر؛ الفريق بس بينشئ | محتاج قرار |
+| Stores / Listings | **رد الفريق على الطلبات**: الرفض بسبب موجود، لكن مفيش إشعار للتاجر بالموافقة/الرفض | ناقص |
+| Listings | فلترة عامة بـ `?currency=` للتقدير (في الخطة Q6) مش موجودة في الكود | ناقص |
+| Listings | `If-Match` للـ version: الكود بياخد الـ version في الـ body بدل الـ header | اختلاف عن الخطة (محتاج قرار) |
+| Commerce | **رد الفريق على طلب الشراء** للعميل: الحالة + ملاحظة بس، من غير إشعار ولا رسايل | ناقص |
+| Commerce | التاجر يغيّر حالة الطلب | قراءة بس (Q7 قرار v1) |
+| Commerce | العميل يلغي طلب شراء | مش موجود (Q8: الإلغاء من الفريق بس) |
+| Bookables | قدرات Trips / Hotels / Restaurants متعرّفة في فلاجات المتجر ومالهاش endpoints | محتاج قرار |
+| Reviews | `GET admin/reviews?storeId=` للفريق (فيه حذف بس) | ناقص |
+| Reviews | التقييم مش مربوط بشراء/حجز (Q10: مش لازم في v1) | قرار v1 |
+| Notifications | إشعارات Push وقنوات WhatsApp/SMS حقيقية (مفيش sender غير الـ Development log) | ناقص |
+| Storage | مزوّد تخزين سحابي (الموجود `local` بس) | ناقص |
+
+## 4) الجاهزية للإنتاج
+
+| البند | الوضع في الكود | الحالة | الأولوية |
+| --- | --- | --- | --- |
+| الإعدادات والأسرار | appsettings بقيم فاضية لـ `Jwt:SigningKeys`، `Otp:Pepper`، `Storage:SigningKey`، SMTP؛ فيه `ValidateOnStart` للـ Platform، والـ Pepper لازم ≥ 32 byte، والـ JWT keys بتتشيك. مكان الأسرار في الإنتاج (Key Vault/Secrets) غير مؤكد | محتاج قرار | P0 |
+| CORS | `AddCors` + `Platform:Cors:AllowedOrigins` (فاضية افتراضيًا) | محتاج قرار (دومينات الويب/لوحة التحكم) | P0 |
+| HTTPS | `UseHsts` + `UseHttpsRedirection` خارج Development، و `ForwardedHeaders` معمولة؛ الكونتينر بيسمع HTTP على 8080 ← TLS عند reverse proxy (غير مؤكد أي proxy) | موجود (ناقص قرار الـ proxy) | P0 |
+| Logging / Monitoring | Serilog (console + Seq) و OpenTelemetry (OTLP traces/metrics)، TraceId في كل سطر، request logging، health checks؛ الـ URLs فاضية | موجود، محتاج قرار مكان الـ Seq/OTLP والتنبيهات | P1 |
+| نسخ احتياطي للداتابيز | مفيش أي backup/pg_dump في compose أو السكربتات | ناقص | P0 |
+| تخزين الصور سحابي | `LocalObjectStorage` بس (volume `/data/storage`)؛ الـ abstraction `IObjectStorage` + provider registry جاهزين | ناقص | P0 |
+| مزوّد Email | `SmtpEmailSender` موجود، محتاج بيانات SMTP حقيقية | موجود، محتاج قرار المزوّد | P1 |
+| مزوّد SMS / WhatsApp | `ISmsSender` و `IWhatsAppSender` interfaces؛ التنفيذ الوحيد Development log. رسالة الطلب حاليًا لينك wa.me يفتحه العميل | ناقص | P1 |
+| Rate limits | Global 100/دقيقة، Strict 5/دقيقة (login وغيره)، Registration 5/15 دقيقة، Uploads؛ قفل الحساب بعد محاولات دخول فاشلة | موجود | — |
+| CI و dotnet format | `.github/workflows/ci.yml`: build (warnings = errors) + tests (Testcontainers) + `dotnet format --verify-no-changes` + فحص الحزم المصابة + no pending model changes | موجود | — |
+| Docker image للإنتاج | `docker/api/Dockerfile` multi-stage (sdk ← aspnet) على 8080؛ مفيش `USER` غير root، ومفيش compose/manifest للإنتاج، ومفيش تطبيق migrations أوتوماتيك (بتتعمل بـ tools) | ناقص جزئي | P1 |
+| Pagination / بحث | `PageRequest` افتراضي 20 وأقصى 100 على كل القوايم؛ بحث نصي وفلاتر (فئة، متجر، سعر، حالة، تاريخ)؛ مفيش full-text search | موجود (بحث متقدم ناقص) | P2 |
+| الأمان | JWT + refresh rotation + جلسات (حد 10)، صلاحيات للفريق، security headers (nosniff، X-Frame DENY، Referrer، CSP)، Idempotency-Key للشراء والحجز، ProblemDetails من غير تفاصيل داخلية، Swagger و `_diag` في Development بس | موجود | — |
+| الأمان (ناقص) | مراجعة pentest، سياسة CORS نهائية، تدوير مفاتيح JWT في الإنتاج (KeyRing يدعم أكتر من مفتاح) — غير مؤكد التشغيل | محتاج قرار | P1 |
+
+## 5) ترتيب مقترح لتنفيذ الفجوات (خطوات صغيرة)
+
+1. **P0 تشغيل**: قرار الاستضافة والـ reverse proxy + الأسرار (Key Vault/env) + CORS origins.
+2. **P0 تخزين**: provider سحابي لـ `IObjectStorage` (S3-compatible — المزوّد محتاج قرار) + نقل `local` للـ Development بس.
+3. **P0 داتا**: backup يومي للـ PostgreSQL + تجربة restore موثّقة.
+4. **إدارة المستخدمين** (`users.manage`): list/get/suspend/restore/close — endpoint واحد في كل commit.
+5. **تعديل البروفايل للعميل**: `PUT /api/identity/me/profile` فوق `UpdateProfile` الموجودة.
+6. **إشعارات الرد**: موافقة/رفض المتجر والمنتج والعرض للتاجر، وتغيير حالة طلب الشراء للعميل + طلب جديد للتاجر (زي Bookables).
+7. **إعدادات المنصة** (`settings.manage`): WhatsApp والقوالب واللغات من الداتابيز بدل appsettings.
+8. **ربط أسهل**: `GET /api/admin/merchants?unlinked=true`.
+9. **Dashboard summary** للفريق ثم للتاجر.
+10. **مزوّد SMS/WhatsApp** + تأكيد التليفون.
+11. **Docker إنتاج**: `USER app`، compose/manifest للإنتاج، خطوة migrations في الـ deploy.
+12. **Reviews للفريق** (`GET admin/reviews`) + `?currency=` للتقدير + قرار If-Match.
+13. قرارات مفتوحة: Trips/Hotels/Restaurants، التاجر يطلب متجر، حذف الحساب.
