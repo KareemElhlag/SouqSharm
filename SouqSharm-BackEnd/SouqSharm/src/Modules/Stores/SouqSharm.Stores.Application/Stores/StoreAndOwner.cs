@@ -21,7 +21,8 @@ internal sealed class SuspendStoreAndOwnerHandler(
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
     IClock clock,
-    INotificationService notifications) : ICommandHandler<SuspendStoreAndOwnerCommand>
+    INotificationService notifications,
+    IEnumerable<IOpenRequestHolds> holds) : ICommandHandler<SuspendStoreAndOwnerCommand>
 {
     public async Task<Result> HandleAsync(SuspendStoreAndOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -42,7 +43,8 @@ internal sealed class SuspendStoreAndOwnerHandler(
         var account = await accounts.FindAsync(ownerId.Value, cancellationToken).ConfigureAwait(false);
         var accountNeedsChange = account is { State: AccountState.Active };
 
-        // The notice is saved in the store transaction; the owner cannot sign in while suspended, it waits for the restore.
+        // In the store transaction: the store's open purchase and booking requests go on hold (Commerce and Bookables
+        // join it) and the owner's notice is saved; the owner cannot sign in while suspended, it waits for the restore.
         return await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Suspend(command.Reason, command.ActorId, clock.UtcNow),
@@ -51,7 +53,15 @@ internal sealed class SuspendStoreAndOwnerHandler(
                 : null,
             undoOther: ct => suspension.ReactivateAsync(ownerId.Value, command.ActorId, ct),
             cancellationToken,
-            notice: ct => StoreNotices.SuspendedAsync(notifications, store, command.Reason, ct)).ConfigureAwait(false);
+            notice: async ct =>
+            {
+                foreach (var requests in holds)
+                {
+                    await requests.HoldAsync(HoldTarget.Store(command.StoreId), command.Reason, command.ActorId, ct).ConfigureAwait(false);
+                }
+
+                await StoreNotices.SuspendedAsync(notifications, store, command.Reason, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
     }
 }
 
@@ -62,7 +72,8 @@ internal sealed class RestoreStoreAndOwnerHandler(
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
     IClock clock,
-    INotificationService notifications) : ICommandHandler<RestoreStoreAndOwnerCommand>
+    INotificationService notifications,
+    IEnumerable<IOpenRequestHolds> holds) : ICommandHandler<RestoreStoreAndOwnerCommand>
 {
     public async Task<Result> HandleAsync(RestoreStoreAndOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -91,7 +102,16 @@ internal sealed class RestoreStoreAndOwnerHandler(
                 : null,
             undoOther: ct => suspension.SuspendAsync(ownerId.Value, "restore-all rolled back", command.ActorId, ct),
             cancellationToken,
-            notice: ct => StoreNotices.RestoredAsync(notifications, store, ct)).ConfigureAwait(false);
+            notice: async ct =>
+            {
+                // The store's requests on hold go back to the status they had, in the store transaction.
+                foreach (var requests in holds)
+                {
+                    await requests.ReleaseAsync(HoldTarget.Store(command.StoreId), command.ActorId, ct).ConfigureAwait(false);
+                }
+
+                await StoreNotices.RestoredAsync(notifications, store, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
     }
 }
 

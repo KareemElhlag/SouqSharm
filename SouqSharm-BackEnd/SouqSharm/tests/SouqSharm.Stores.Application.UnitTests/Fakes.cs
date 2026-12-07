@@ -224,3 +224,25 @@ internal sealed class FakeNotifications : INotificationService
         return Task.FromResult(Result.Success());
     }
 }
+
+/// <summary>Commerce/Bookables as seen by Stores: records which requests were held or released.</summary>
+internal sealed class FakeHolds : IOpenRequestHolds
+{
+    public List<string> Calls { get; } = [];
+
+    public string Kind => "orders";
+
+    public Task<int> CountOpenAsync(HoldTarget target, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+    public Task<int> HoldAsync(HoldTarget target, string reason, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"hold {target.Subject} {target.Id} {reason}");
+        return Task.FromResult(1);
+    }
+
+    public Task<int> ReleaseAsync(HoldTarget target, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        Calls.Add($"release {target.Subject} {target.Id}");
+        return Task.FromResult(1);
+    }
+}

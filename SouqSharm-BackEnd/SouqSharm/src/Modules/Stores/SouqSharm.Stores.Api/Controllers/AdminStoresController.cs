@@ -165,7 +165,7 @@ public sealed class AdminStoresController : ApiControllerBase
 
     /// <summary>Suspends the store and its owner's account together (both or neither).</summary>
     [EndpointSummary("Suspend the store and its owner's account together.")]
-    [EndpointDescription("Who: staff with stores.manage. Suspends the store and the owner account in one operation (both or neither); the owner's sessions end. Notifies the owner in the app with the reason (STR.Store.Suspended); it is read after the account is restored.")]
+    [EndpointDescription("Who: staff with stores.manage. Suspends the store and the owner account in one operation (both or neither); the owner's sessions end. Notifies the owner in the app with the reason (STR.Store.Suspended); it is read after the account is restored. The store's open purchase and booking requests go On Hold in the store transaction (their customers get a notice); the stock stays reserved.")]
     [HttpPost("{id:guid}/suspend-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -177,7 +177,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new SuspendStoreAndOwnerCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Restore the store and its owner's account together.")]
-    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither). Notifies the owner in the app (STR.Store.Restored).")]
+    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither). Notifies the owner in the app (STR.Store.Restored). The store's requests On Hold go back to the status they had, in the store transaction.")]
     [HttpPost("{id:guid}/restore-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

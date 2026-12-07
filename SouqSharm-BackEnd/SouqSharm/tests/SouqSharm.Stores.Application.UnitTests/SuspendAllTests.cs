@@ -13,10 +13,11 @@ public sealed class SuspendAllTests
     private readonly FakeAccounts _accounts = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeNotifications _notifications = new();
+    private readonly FakeHolds _holds = new();
 
-    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications);
+    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds]);
 
-    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications);
+    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds]);
 
     [Fact]
     public async Task SuspendAll_SuspendsTheStoreAndTheOwnerAccount()
@@ -132,5 +133,31 @@ public sealed class SuspendAllTests
 
         Assert.True(result.IsFailure);
         Assert.Empty(_notifications.Sent);
+    }
+
+    [Fact]
+    public async Task SuspendAll_HoldsTheStoreRequests_AndRestoreAll_ReleasesThem()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+
+        await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+        await Restore().HandleAsync(new RestoreStoreAndOwnerCommand(store.Id.Value, null, Data.Staff), CancellationToken.None);
+
+        Assert.Equal([$"hold Store {store.Id.Value} fraud", $"release Store {store.Id.Value}"], _holds.Calls);
+    }
+
+    [Fact]
+    public async Task SuspendAll_ThatFails_HoldsNothing()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _accounts.SuspendFails = new Error("ID.User.InvalidTransition");
+
+        await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.Empty(_holds.Calls);
     }
 }
