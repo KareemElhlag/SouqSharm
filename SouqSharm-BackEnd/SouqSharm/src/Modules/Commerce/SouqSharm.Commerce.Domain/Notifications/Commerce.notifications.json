@@ -1,0 +1,36 @@
+{
+  "module": "Commerce",
+  "version": "1.0.0",
+  "templates": {
+    "COM.Order.Requested": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "New purchase request {number}",
+        "ar": "طلب شراء جديد {number}",
+        "ru": "Новая заявка на покупку {number}"
+      },
+      "body": {
+        "en": "A customer sent purchase request {number} to your store. The SouqSharm team will follow up on WhatsApp.",
+        "ar": "عميل بعت طلب الشراء {number} لمتجرك. فريق سوق شرم هيتابع على واتساب.",
+        "ru": "Клиент отправил заявку {number} в ваш магазин. Команда SouqSharm свяжется через WhatsApp."
+      }
+    },
+    "COM.Order.StatusChanged": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Order {number}: {status}",
+        "ar": "الطلب {number}: {status}",
+        "ru": "Заказ {number}: {status}"
+      },
+      "body": {
+        "en": "Your purchase request {number} is now {status}.",
+        "ar": "طلب الشراء {number} بقى {status}.",
+        "ru": "Ваша заявка {number} теперь в статусе {status}."
+      }
+    }
+  }
+}

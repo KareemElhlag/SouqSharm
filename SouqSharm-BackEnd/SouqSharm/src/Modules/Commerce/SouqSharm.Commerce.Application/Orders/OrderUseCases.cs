@@ -8,6 +8,7 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.Application.Orders;
@@ -71,7 +72,8 @@ internal sealed class ChangeOrderStatusHandler(
     IOrderRequestRepository orders,
     IStockReservations reservations,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<ChangeOrderStatusCommand>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<ChangeOrderStatusCommand>
 {
     public async Task<Result> HandleAsync(ChangeOrderStatusCommand command, CancellationToken cancellationToken)
     {
@@ -101,6 +103,7 @@ internal sealed class ChangeOrderStatusHandler(
             await OrderRelease.ReleaseAsync(order, reservations, unitOfWork, cancellationToken).ConfigureAwait(false);
         }
 
+        await OrderNotices.StatusChangedAsync(notifications, order, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
@@ -110,7 +113,8 @@ internal sealed class ExpireStaleOrdersHandler(
     IStockReservations reservations,
     ICommerceSettings settings,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<ExpireStaleOrdersCommand, int>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<ExpireStaleOrdersCommand, int>
 {
     public const string ExpiredReason = "Expired: no payment arranged in time.";
 
@@ -131,6 +135,7 @@ internal sealed class ExpireStaleOrdersHandler(
 
             await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
             await OrderRelease.ReleaseAsync(order, reservations, unitOfWork, cancellationToken).ConfigureAwait(false);
+            await OrderNotices.StatusChangedAsync(notifications, order, cancellationToken).ConfigureAwait(false);
             expired++;
         }
 

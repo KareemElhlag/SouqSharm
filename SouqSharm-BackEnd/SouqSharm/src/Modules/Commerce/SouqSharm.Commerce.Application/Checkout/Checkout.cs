@@ -1,6 +1,7 @@
 using System.Globalization;
 using SouqSharm.Commerce.Application.Abstractions;
 using SouqSharm.Commerce.Application.Carts;
+using SouqSharm.Commerce.Application.Orders;
 using SouqSharm.Commerce.Domain.Carts;
 using SouqSharm.Commerce.Domain.Errors;
 using SouqSharm.Commerce.Domain.Orders;
@@ -10,6 +11,7 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.Application.Checkout;
@@ -35,7 +37,8 @@ internal sealed class CheckoutHandler(
     IOrderNumberSequence numbers,
     ICommerceSettings settings,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<CheckoutCommand, CheckoutResponse>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<CheckoutCommand, CheckoutResponse>
 {
     public const int MaxKeyLength = 100;
 
@@ -162,6 +165,12 @@ internal sealed class CheckoutHandler(
         {
             await ReleaseAsync(reserved).ConfigureAwait(false);
             return saved.Error;
+        }
+
+        // One notice per request, to the owner of its store (a store without an owner gets none).
+        foreach (var order in placed)
+        {
+            await OrderNotices.RequestedAsync(notifications, order, storeInfos[order.StoreId].OwnerUserId, cancellationToken).ConfigureAwait(false);
         }
 
         return Respond(placed, config, customer.Value.DisplayName, customer.Value.PreferredLanguage);

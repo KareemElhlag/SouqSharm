@@ -4,6 +4,7 @@ using SouqSharm.Commerce.Application.Checkout;
 using SouqSharm.Commerce.Application.Orders;
 using SouqSharm.Commerce.Domain.Carts;
 using SouqSharm.Commerce.Domain.Errors;
+using SouqSharm.Commerce.Domain.Notifications;
 using SouqSharm.Commerce.Domain.Orders;
 using SouqSharm.Identity.Contracts;
 using SouqSharm.Listings.Contracts;
@@ -215,11 +216,11 @@ public sealed class CheckoutTests
     {
         var (customer, _, _) = CartWithTwoStores();
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
-        var change = new ChangeOrderStatusHandler(_world, _world, _world, _world);
+        var change = _world.ChangeStatus();
 
         var cancelled = await change.HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "cancelled", "no answer", Guid.NewGuid()), CancellationToken.None);
         _world.UtcNow = World.Start.AddHours(49);
-        var expired = await new ExpireStaleOrdersHandler(_world, _world, _world, _world, _world).HandleAsync(new ExpireStaleOrdersCommand(), CancellationToken.None);
+        var expired = await _world.Expire().HandleAsync(new ExpireStaleOrdersCommand(), CancellationToken.None);
 
         Assert.True(cancelled.IsSuccess);
         Assert.Equal(1, expired.Value);
@@ -243,5 +244,26 @@ public sealed class CheckoutTests
         Assert.Empty(inCode.Except(inCatalog));
         Assert.Empty(inCatalog.Except(inCode));
         _ = PurchaseBlock.NotFound;
+    }
+
+    [Fact]
+    public async Task Checkout_NotifiesEachStoreOwner_AndAStatusChange_NotifiesTheCustomer()
+    {
+        var (customer, a, b) = CartWithTwoStores();
+
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        var requested = _world.Sent.Where(n => n.TemplateKey == CommerceNotifications.OrderRequested).ToList();
+        var again = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        var order = placed.Value.Orders[0];
+        var moved = await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(order.Id, "contacted", null, Guid.NewGuid()), CancellationToken.None);
+
+        Assert.True(again.IsSuccess);
+        Assert.Equal(2, _world.Sent.Count(n => n.TemplateKey == CommerceNotifications.OrderRequested));
+        Assert.Equal(
+            new[] { _world.Stores[a].OwnerUserId, _world.Stores[b].OwnerUserId }.Order(),
+            requested.Select(n => (Guid?)n.RecipientUserId).Order());
+        Assert.True(moved.IsSuccess);
+        var changed = Assert.Single(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderStatusChanged);
+        Assert.Equal((customer, order.Number, "Contacted"), (changed.RecipientUserId, changed.Parameters["number"], changed.Parameters["status"]));
     }
 }

@@ -1,6 +1,7 @@
 using SouqSharm.Commerce.Application.Abstractions;
 using SouqSharm.Commerce.Application.Carts;
 using SouqSharm.Commerce.Application.Checkout;
+using SouqSharm.Commerce.Application.Orders;
 using SouqSharm.Commerce.Domain.Carts;
 using SouqSharm.Commerce.Domain.Orders;
 using SouqSharm.Identity.Contracts;
@@ -9,6 +10,7 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.UnitTests;
@@ -16,7 +18,7 @@ namespace SouqSharm.Commerce.UnitTests;
 /// <summary>In-memory versions of every port the Commerce handlers use.</summary>
 internal sealed class World :
     IAccountDirectory, IStoreDirectory, IListingCatalog, IStockReservations,
-    ICartRepository, IOrderRequestRepository, IOrderNumberSequence, ICommerceSettings, ICommerceUnitOfWork, IClock
+    ICartRepository, IOrderRequestRepository, IOrderNumberSequence, ICommerceSettings, ICommerceUnitOfWork, IClock, INotificationService
 {
     public static readonly DateTimeOffset Start = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
 
@@ -61,7 +63,20 @@ internal sealed class World :
         return id;
     }
 
-    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this);
+    public List<NotificationRequest> Sent { get; } = [];
+
+    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this, this);
+
+    public ChangeOrderStatusHandler ChangeStatus() => new(this, this, this, this, this);
+
+    public ExpireStaleOrdersHandler Expire() => new(this, this, this, this, this, this);
+
+    // INotificationService
+    public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
+    {
+        Sent.Add(request);
+        return Task.FromResult(Result.Success());
+    }
 
     public AddToCartHandler AddToCart() => new(this, this, this, this, this);
 

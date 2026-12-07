@@ -100,7 +100,7 @@ public sealed class CheckoutController : CommerceControllerBase
     public const string IdempotencyHeader = "Idempotency-Key";
 
     [EndpointSummary("Turn my cart into purchase requests.")]
-    [EndpointDescription("Who: individual customers with a verified account. Header Idempotency-Key is required; the same key returns the same requests. Optional body {\"lineIds\":[…]} to check out some lines only. If a price changed the cart is repriced and the call answers 409 so the customer can review. Creates one purchase request per store (status Requested), takes the stock (all or nothing), clears those lines and returns the request numbers with a WhatsApp link to the team. No online payment. Requests left in Requested past the configured expiry (default 48 h) are cancelled by a background job and their stock goes back.")]
+    [EndpointDescription("Who: individual customers with a verified account. Header Idempotency-Key is required; the same key returns the same requests. Optional body {\"lineIds\":[…]} to check out some lines only. If a price changed the cart is repriced and the call answers 409 so the customer can review. Creates one purchase request per store (status Requested), takes the stock (all or nothing), clears those lines and returns the request numbers with a WhatsApp link to the team. No online payment. Requests left in Requested past the configured expiry (default 48 h) are cancelled by a background job and their stock goes back. Each store owner gets an in-app notice of the new request (COM.Order.Requested); the customer gets one for every later status change, the automatic expiry included (COM.Order.StatusChanged).")]
     [HttpPost]
     [ProducesResponseType<CheckoutResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -226,7 +226,7 @@ public sealed class AdminOrdersController : CommerceControllerBase
 
     /// <summary>Status: Contacted, Paid, Shipped, Delivered or Cancelled (Cancelled needs a note as the reason; the stock goes back).</summary>
     [EndpointSummary("Move a purchase request to its next status.")]
-    [EndpointDescription("Who: staff with orders.manage. Forward only: Requested → Contacted → Paid → Shipped → Delivered (steps can be skipped, never go back). Cancelled is allowed until Shipped and needs a reason; the stock goes back. Optional note up to 1000 characters, kept in the history. Body example: {\"status\":\"Contacted\",\"note\":\"Called the customer\"}.")]
+    [EndpointDescription("Who: staff with orders.manage. Forward only: Requested → Contacted → Paid → Shipped → Delivered (steps can be skipped, never go back). Cancelled is allowed until Shipped and needs a reason; the stock goes back. Optional note up to 1000 characters, kept in the history. Body example: {\"status\":\"Contacted\",\"note\":\"Called the customer\"}. Notifies the customer in the app (COM.Order.StatusChanged).")]
     [HttpPost("{id:guid}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
