@@ -76,6 +76,17 @@ internal sealed class StoreQueries(StoresDbContext context) : IStoreQueries
         return PageAsync(stores.OrderBy(s => s.Number), page, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<OwnerLink>> OwnerLinksAsync(CancellationToken cancellationToken = default)
+    {
+        var links = await context.Stores.AsNoTracking()
+            .SelectMany(s => s.Members
+                .Where(m => m.Role == StoreRole.Owner)
+                .Select(m => new { m.UserId, StoreId = s.Id, s.Number, s.Status }))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return links.Select(l => new OwnerLink(l.UserId, l.StoreId.Value, l.Number.Value, l.Status)).ToList();
+    }
+
     public async Task<IReadOnlyList<StoreReviewItem>> ReviewQueueAsync(int take, CancellationToken cancellationToken = default)
     {
         var edits = await context.Stores.AsNoTracking()

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Infrastructure;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
@@ -41,6 +42,7 @@ public static class StoresInfrastructureExtensions
         services.TryAddSingleton<ISupportedLanguages>(SupportedLanguages.Default);
         services.AddScoped<IStoreDirectory, StoreDirectory>();
         services.AddScoped<IStoreSellingIndex, StoreSellingIndex>();
+        services.AddScoped<IOwnedStoreActions, OwnedStoreActions>();
         services.AddHandlersFromAssembly(typeof(StoreDirectory).Assembly);
         return services;
     }

@@ -35,6 +35,9 @@ public interface IStoreQueries
 
     /// <summary>Waiting profile edits and photos, oldest first (at most <paramref name="take"/>).</summary>
     Task<IReadOnlyList<StoreReviewItem>> ReviewQueueAsync(int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Every merchant linked to a store as its owner (one row per store with an owner).</summary>
+    Task<IReadOnlyList<OwnerLink>> OwnerLinksAsync(CancellationToken cancellationToken = default);
 }
 
 public sealed record StoreRow(
@@ -48,6 +51,8 @@ public sealed record StoreRow(
     int PendingMedia,
     string? LogoKey,
     DateTimeOffset CreatedAtUtc);
+
+public sealed record OwnerLink(Guid UserId, Guid StoreId, string StoreNumber, StoreStatus Status);
 
 /// <param name="Kind">"profile" or "media".</param>
 /// <param name="ItemId">The revision id or the media id to approve or reject.</param>
