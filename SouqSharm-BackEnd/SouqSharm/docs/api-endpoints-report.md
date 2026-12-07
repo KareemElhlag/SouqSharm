@@ -1,19 +1,19 @@
 # تقرير الـ Endpoints والجاهزية للإنتاج — SouqSharm Backend
 
-**التاريخ:** 2026-12-07 · **الفرع:** `feature/notifications-users` (من `feature/user-management`) · **آخر تحديث:** إشعارات الفريق للتاجر والعميل · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
+**التاريخ:** 2026-12-07 · **الفرع:** `feature/profile-settings` (من `feature/notifications-users`) · **آخر تحديث:** بروفايل العميل + إعدادات المنصة + لوحات الملخص · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
 
 > القاعدة في التقرير ده: أي معلومة مش ظاهرة في الكود مكتوب جنبها **غير مؤكد**. الأوصاف الإنجليزي في الجداول هي نفس الـ `EndpointSummary` اللي بقت ظاهرة في Swagger.
 
 ## ملخص سريع
 
-- عدد الـ endpoints: **161** (155 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
+- عدد الـ endpoints: **166** (160 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
 - كل action بقى ليه `EndpointSummary` + `EndpointDescription` + `ProducesResponseType` لكل الأكواد الممكنة، واختبار معماري جديد `EndpointDocumentationTests` بيفشل لو endpoint جديد من غير Summary/Description (مكتوب ومش متشغّل حسب الطلب).
 - الأدوار: `Anonymous` (ضيف)، `Signed in` (أي حساب)، `Individual` (عميل)، `Verified` (عميل مأكد الإيميل)، `Merchant` (تاجر)، `Staff: <permission>` (الفريق بصلاحية).
 - 401 = مش مسجّل دخول، 403 = الدور/الصلاحية غلط، 409 = تعارض حالة أو نسخة، 429 = Rate limit.
 
 ## 1) الـ Endpoints لكل موديول
 
-### الهوية والحسابات (Identity) — 25
+### الهوية والحسابات (Identity) — 26
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
@@ -27,6 +27,7 @@
 | POST | `/api/identity/auth/logout` | Signed in | End the current session. | 204, 401 |
 | POST | `/api/identity/auth/logout-all` | Signed in | End every session of the account. | 204, 401 |
 | GET | `/api/identity/me` | Signed in | Get the signed-in account. | 200, 401 |
+| PUT | `/api/identity/me/profile` | Individual | Update my customer profile. | 200, 400, 401, 403, 404 |
 | POST | `/api/identity/password/forgot` | Anonymous | Request a password reset code. | 202, 400, 429 |
 | POST | `/api/identity/password/reset` | Anonymous | Reset the password with the received code. | 204, 400, 429 |
 | POST | `/api/identity/password/change` | Signed in | Change the password of the signed-in account. | 204, 400, 401, 429 |
@@ -203,6 +204,15 @@
 | DELETE | `/api/files/{id}` | Merchant | Delete one of my uploads. | 204, 401, 403, 404, 409 |
 | GET | `/api/files/content/{**key}` | Anonymous | Read a stored file through a signed link. | 200, 404 |
 
+### إعدادات المنصة ولوحات الملخص (Platform admin) — 4
+
+| Method | Path | Role / Permission | Description | Statuses |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/settings` | Staff: settings.manage | Get the runtime platform settings. | 200, 401, 403 |
+| PUT | `/api/admin/settings` | Staff: settings.manage | Change runtime platform settings. | 200, 400, 401, 403 |
+| GET | `/api/admin/dashboard/summary` | Staff | Team dashboard summary, by the caller's permissions. | 200, 401, 403 |
+| GET | `/api/merchant/dashboard/summary` | Merchant | Merchant dashboard summary for my store. | 200, 401, 403 |
+
 ### المنصة: الصحة وSwagger والتشخيص (Platform) — 11
 
 | Method | Path | Role / Permission | Description | Statuses |
@@ -218,6 +228,7 @@
 | POST | `/_diag/prices` | Anonymous + Development only | Development: validate a sample price request. | 200, 400 |
 | GET | `/_diag/messages` | Anonymous + Development only | Development: read the messages the development senders produced. | 200 |
 | GET | `/_diag/limited` | Anonymous + Development only | Development: hit the strict rate limit. | 200, 429 |
+
 > `{kind}` = `activities` أو `courses` أو `services`. `{target}` = `stores` أو `products` أو `activities` أو `courses` أو `services`.
 
 ## 2) الـ Flows خطوة بخطوة
@@ -273,16 +284,19 @@
 | الموديول | الفجوة | الحالة |
 | --- | --- | --- |
 | Identity | ~~إدارة المستخدمين~~: `GET /api/admin/users` (نوع، حالة، بحث، pagination)، `GET users/{id}`، `suspend` · `restore` · `close` بصلاحية `users.manage`، وكله في الـ audit | **اتقفل** (feature/user-management) |
-| Identity | **تعديل البروفايل للعميل**: `Individual.UpdateProfile` موجودة في الـ Domain من غير endpoint | ناقص |
+| Identity | ~~تعديل البروفايل للعميل~~: `PUT /api/identity/me/profile` (الاسم، اللغة، المدينة) و `GET /api/identity/me` بيرجّع البروفايل | **اتقفل** (feature/profile-settings) |
 | Identity | تغيير الإيميل/التليفون، وتأكيد التليفون (الكود بيقول "Phone verification is postponed") | ناقص / مؤجل |
 | Identity | حذف الحساب بطلب المستخدم | ناقص (غير مؤكد إذا كان متفق عليه) |
 | Identity | إدارة الفريق: مفيش إيقاف/حذف staff، بس إنشاء وتعديل صلاحيات وقائمة | ناقص جزئي |
-| Platform | **إعدادات المنصة** `GET/PUT settings/{key}` (WhatsApp، القوالب، اللغات) — `settings.manage` متعرّفة ومش مستخدمة؛ القيم في appsettings | ناقص |
-| Platform | `GET dashboard/summary` للفريق والتاجر | ناقص |
+| Platform | ~~إعدادات المنصة~~: `GET/PUT /api/admin/settings` بصلاحية `settings.manage` (واتساب، قوالب الطلب والحجز، اللغات) | **اتقفل** (feature/profile-settings) |
+| Platform | ~~`GET dashboard/summary`~~: `GET /api/admin/dashboard/summary` (حسب الصلاحيات) و `GET /api/merchant/dashboard/summary` | **اتقفل** (feature/profile-settings) |
 | Stores | ~~`GET merchants?unlinked=true`~~ للربط: `GET /api/admin/merchants?unlinked=true&search=` بصلاحية `stores.manage` | **اتقفل** (feature/user-management) |
-| Identity | إغلاق حساب عميل عنده طلبات شراء أو حجوزات مفتوحة: حاليًا بيتقفل عادي والطلبات بتفضل مع الفريق | محتاج قرار |
-| Identity | الاسترجاع (restore) بيرجّع الحساب بس؛ هل يرجّع المتجر الموقوف معاه أوتوماتيك؟ | محتاج قرار |
+| Identity | إغلاق حساب عميل عنده طلبات شراء أو حجوزات مفتوحة — **اقتراح P1 تحت** | محتاج قرار (فيه اقتراح) |
+| Identity | الاسترجاع (restore) مع المتجر — **اقتراح P2 تحت** | محتاج قرار (فيه اقتراح) |
 | Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
+| Identity | إدارة عناوين العميل (`individual_addresses` موجودة في الدومين) و تاريخ الميلاد: برا الـ PUT profile | محتاج قرار |
+| Platform | إضافة لغة جديدة غير ar/en/ru: محتاجة نصوص في كتالوج الأخطاء والإشعارات الأول | محتاج قرار |
+| Platform | Migration الـ schema الجديد `platform`: بتتولد بـ `scripts/docker-migrations.ps1` (أو verify-local)؛ لحد ما تتعمل، الإعدادات بتشتغل من appsettings | محتاج تشغيل |
 | Stores | `GET stores/{id}/status-log` كـ endpoint منفصل (السجل ممكن يكون جوه `GET admin/stores/{id}` — غير مؤكد) | غير مؤكد |
 | Stores | التاجر مايقدرش يطلب فتح متجر؛ الفريق بس بينشئ | محتاج قرار |
 | Stores / Listings | ~~رد الفريق على الطلبات~~: إشعار داخل التطبيق للتاجر بموافقة/رفض المتجر والصور والمنتج والعرض | **اتقفل** (feature/notifications-users) |
@@ -354,17 +368,52 @@
 | D25 | إشارة الـ Outbox (`signal.Notify`) لسه بتتبعت قبل الـ commit؛ لو الـ dispatcher صحي بدري مش هيلاقي الرسالة ويلقطها في الـ poll اللي بعده (كل 2 ثانية) | تأخير ثواني بس |
 | D26 | Job انتهاء طلبات الشراء: كل طلب في transaction لوحده؛ لو واحدة فشلت الـ batch بيقف ويكمّل في الدورة الجاية | فشل transaction بيمسح الـ tracking |
 
+## 4.3) قرارات صغيرة اتاخدت في البروفايل والإعدادات والملخص (feature/profile-settings)
+
+| # | القرار | السبب |
+| --- | --- | --- |
+| D27 | `PUT /api/identity/me/profile` للأفراد بس (التاجر والفريق 403)، كامل مش جزئي: الاسم الأول والأخير واللغة إجباريين، والمدينة اختيارية (فاضية = تتمسح) | الطلب حدد الحقول؛ PUT بيستبدل |
+| D28 | تاريخ الميلاد والعناوين مش في الـ PUT (تاريخ الميلاد بيفضل زي ما هو) | "العنوان لو موجود في الدومين" = المدينة في `UpdateProfile`؛ العناوين قايمة منفصلة |
+| D29 | أخطاء البروفايل من الكتالوج: `ID.Name.Invalid`، `ID.Registration.LanguageUnsupported` (نفس كود التسجيل والفريق)، `ID.Text.InvalidCharacters`، وجديد `ID.Profile.CityInvalid` | إعادة استخدام الموجود |
+| D30 | الـ audit: صف الحساب `[Audited]` بيتسجل بالقيمة القديمة والجديدة، وفوقه حدث `identity.profile.updated` فيه أسماء الحقول بس (مش القيم) | البيانات الشخصية متكررش في سطر تاني |
+| D31 | اللغة في الـ access token بتتغير مع الـ refresh الجاي، و `GET /me` بيرجعها فورًا | الـ token مابيتعادش إصداره من PUT |
+| D32 | الإعدادات في schema لوحده `platform` (جدول `settings`: key + jsonb + updated_at/by)، والـ DbContext في `SharedKernel.Infrastructure/Settings` جنب الـ audit | منصة مش موديول بيزنس؛ نفس نمط الـ audit |
+| D33 | الأولوية: قيمة الداتابيز، وبعدها appsettings. `reset` في الـ PUT بيمسح القيمة فترجع لـ appsettings | زي المطلوب |
+| D34 | رقم واتساب واحد للفريق بيغطي الطلبات والحجوزات (بيغلب `Commerce:WhatsAppNumber` و `Bookables:WhatsAppNumber`) | الطلب ذكر رقم واحد |
+| D35 | اللغات المدعومة = ar/en/ru بس (اللي ليها نصوص في كل الكتالوجات)؛ لازم لغة واحدة على الأقل | "من المدعومة" |
+| D36 | القوالب: لغة مدعومة، 1-1000 حرف، لازم `{orders}` (الطلب) أو `{bookings}` (الحجز)، و `{name}` اختياري، ومفيش placeholder تاني | نفس اللي الكود بيبدّله |
+| D37 | واتساب بصيغة E.164: `+` وبعدها 8-15 رقم، أول رقم مش صفر، من غير مسافات | "صيغة دولية" |
+| D38 | Cache: نسخة في الذاكرة (singleton) بتتحدّث فورًا بعد الـ PUT على نفس السيرفر، وكل دقيقة من الداتابيز على السيرفرات التانية؛ لو الجدول مش موجود بتفضل قيم appsettings | قراية من غير DB في كل request |
+| D39 | اللغات المفعلة بقت هي `ISupportedLanguages` للنظام كله (الموافقات، البروفايل، لغة الأخطاء) | تغيير واحد يبان في كل حتة |
+| D40 | الأسرار: الجدول مابيقبلش غير 4 keys ثابتة، والـ GET مابيعرضش غيرها، واختبار معماري بيمنع أي key فيه jwt/key/smtp | ممنوع نهائيًا |
+| D41 | الـ audit للإعدادات: الصف `[Audited]` بالقديم والجديد، وحدث `platform.settings.updated` فيه old/new لكل key | زي المطلوب |
+| D42 | Endpoints الإعدادات والملخص في الـ host (`SouqSharm.Api/Platform`)، لأنه الوحيد اللي بيشوف كل الـ Contracts | "التجميع في Api مش في الدومين" |
+| D43 | كل موديول قدّم Contract إحصائيات صغير (`IStoreStatistics`، `IListingStatistics`، `IBookableStatistics`، `IOrderStatistics`، `IReviewStatistics`، `IAccountStatistics`)؛ Commerce و Reviews اتعملهم مشروع Contracts جديد | مفيش مشروع Contracts كان ليهم |
+| D44 | ملخص الفريق: كل قسم بيظهر بس لو عنده صلاحيته (stores/catalog/orders/users)، وإلا null؛ أي staff يقدر يطلب الـ endpoint | "حسب صلاحياته" |
+| D45 | ملخص التاجر: المتجر دايمًا من الربط بالحساب، ومفيش store id في الـ URL؛ قبل الربط `linked=false` و 200 مش 404 | العزل + شاشة واحدة للتاجر قبل وبعد الربط |
+| D46 | "آخر 7 أيام" محسوبة من `IClock` (UTC)، و"الجديد" في الطلبات والحجوزات = Requested | تعريف واحد |
+| D47 | الأداء: مفيش جداول جديدة ولا indexes جديدة (index محتاج migration للموديولات). اللي مغطي بـ index: الطلبات والحجوزات (status, created_at)، المنتجات للمتجر (store_id, is_archived)، التقييمات (store_id, created_at). اللي بيعمل scan: عدّ المعلّق للفريق (منتجات/عروض/أنشطة) و `users.created_at` — مقبول بالأحجام الحالية | اقتراح: partial indexes على `approval_state = 'Pending'` و index على `users.created_at` في أول migration جاية |
+| D48 | Migration الـ `platform` مش مكتوبة بإيدي: `tools.sh` و CI اتضاف لهم `PlatformSettingsDbContext`، وأول تشغيل لـ `docker-migrations` بيعمل `InitialCreate` | نفس طريقة باقي الـ contexts |
+| D49 | `ApiFactory` في الاختبارات بقى يعمل جداول كل الـ schemas (stores، listings، reviews، commerce، bookables، storage، platform) | اختبارات المستخدمين والتجار والملخص محتاجاهم |
+
+## 4.4) اقتراحات للقرارات المعلّقة (القرار لـ Karim)
+
+**P1 — إغلاق مستخدم عنده طلبات أو حجوزات مفتوحة.** الاقتراح: `POST /api/admin/users/{id}/close` يرفض بـ 409 (`ID.User.HasOpenRequests`) لو العميل عنده طلب شراء أو حجز لسه مفتوح (Requested/Contacted/Paid/Shipped أو Requested/Contacted/Confirmed)، والفريق يقفلهم أو يلغيهم الأول بسبب. السبب: الطلب المفتوح معناه فلوس أو مخزون محجوز، والإغلاق نهائي. البديل لو حابب: الإغلاق يلغي الـ Requested أوتوماتيك ويرجّع المخزون، ويرفض بس لو فيه Paid أو Shipped.
+
+**P2 — استرجاع مستخدم متجره اتوقف معاه.** الاقتراح: `POST /api/admin/users/{id}/restore` لتاجر متجره Suspended، **واتوقف مع الحساب** (آخر سطر في سجل حالة المتجر نفس سبب ونفس وقت إيقاف الحساب)، يعدّي على `RestoreStoreAndOwnerCommand` الموجود (نفس منطق `restore-with-owner`). لو المتجر اتوقف لوحده لسبب تاني، الحساب بس اللي يرجع. السبب: اللي اتوقفوا مع بعض يرجعوا مع بعض، من غير ما نرجّع متجر الفريق كان موقفه لسبب مختلف.
+
+
 ## 5) ترتيب مقترح لتنفيذ الفجوات (خطوات صغيرة)
 
 1. **P0 تشغيل**: قرار الاستضافة والـ reverse proxy + الأسرار (Key Vault/env) + CORS origins.
 2. **P0 تخزين**: provider سحابي لـ `IObjectStorage` (S3-compatible — المزوّد محتاج قرار) + نقل `local` للـ Development بس.
 3. **P0 داتا**: backup يومي للـ PostgreSQL + تجربة restore موثّقة.
 4. ~~إدارة المستخدمين~~ (`users.manage`) — **اتعملت**، فاضل قرارات الإغلاق مع الطلبات المفتوحة والاسترجاع مع المتجر.
-5. **تعديل البروفايل للعميل**: `PUT /api/identity/me/profile` فوق `UpdateProfile` الموجودة.
+5. ~~تعديل البروفايل للعميل~~ — **اتعمل**.
 6. ~~إشعارات الرد~~ — **اتعملت** (داخل التطبيق): موافقة/رفض المتجر والمنتج والعرض للتاجر، وتغيير حالة طلب الشراء للعميل + طلب جديد للتاجر (زي Bookables).
-7. **إعدادات المنصة** (`settings.manage`): WhatsApp والقوالب واللغات من الداتابيز بدل appsettings.
+7. ~~إعدادات المنصة~~ — **اتعملت**.
 8. ~~ربط أسهل `GET /api/admin/merchants?unlinked=true`~~ — **اتعمل**.
-9. **Dashboard summary** للفريق ثم للتاجر.
+9. ~~Dashboard summary~~ — **اتعمل** للفريق والتاجر.
 10. **مزوّد SMS/WhatsApp** + تأكيد التليفون.
 11. **Docker إنتاج**: `USER app`، compose/manifest للإنتاج، خطوة migrations في الـ deploy.
 12. **Reviews للفريق** (`GET admin/reviews`) + `?currency=` للتقدير + قرار If-Match.
