@@ -275,6 +275,7 @@
    - لو سعر اتغير ← السلة بتتحدّث والرد 409 عشان العميل يراجع.
    - غير كده: **طلب لكل متجر** بحالة Requested، المخزون بيتخصم (كله أو لا شيء)، السطور بتتشال من السلة، والرد فيه الأرقام + لينك WhatsApp للفريق. مفيش دفع أونلاين.
 3. الفريق (`orders.manage`): `POST /api/admin/order-requests/{id}/status` — للأمام بس: **Requested → Contacted → Paid → Shipped → Delivered** (ينفع يتخطى خطوة، عمره ما يرجع)، ملاحظة لحد 1000 حرف في السجل.
+   - **OnHold**: لما العميل يتوقف (أو المتجر يتوقف مع مالكه) الطلبات Requested/Contacted/Paid بتتعلق، والمخزون يفضل محجوز، والـ 48 ساعة مابتحسبش؛ ولما الحساب يرجع كل طلب يرجع لحالته، والـ 48 ساعة تبدأ من الرجوع. التفاصيل في `docs/build/21-user-hold.md`.
 4. **Cancelled**: من الفريق بس، قبل Shipped، بسبب، والمخزون بيرجع. Job كل 15 دقيقة بيلغي اللي فضل Requested أكتر من 48 ساعة (`Commerce:RequestedExpiryHours`) ويرجّع المخزون.
 5. العميل: `GET /api/orders`، `GET /api/orders/{id}`. التاجر: `GET /api/merchant/orders` قراءة بس (Q7).
 - إشعارات داخل التطبيق زي الحجوزات: `COM.Order.Requested` لمالك كل متجر بعد الـ checkout، و `COM.Order.StatusChanged` للعميل مع كل تغيير حالة من الفريق ومع الإلغاء الأوتوماتيك.
@@ -291,8 +292,11 @@
 | Platform | ~~إعدادات المنصة~~: `GET/PUT /api/admin/settings` بصلاحية `settings.manage` (واتساب، قوالب الطلب والحجز، اللغات) | **اتقفل** (feature/profile-settings) |
 | Platform | ~~`GET dashboard/summary`~~: `GET /api/admin/dashboard/summary` (حسب الصلاحيات) و `GET /api/merchant/dashboard/summary` | **اتقفل** (feature/profile-settings) |
 | Stores | ~~`GET merchants?unlinked=true`~~ للربط: `GET /api/admin/merchants?unlinked=true&search=` بصلاحية `stores.manage` | **اتقفل** (feature/user-management) |
-| Identity | إغلاق حساب عميل عنده طلبات شراء أو حجوزات مفتوحة — **اقتراح P1 تحت** | محتاج قرار (فيه اقتراح) |
+| Identity | ~~إغلاق حساب عميل عنده طلبات مفتوحة~~: بيترفض 409 بالعدد، وإيقاف المستخدم بيعلّق طلباته وحجوزاته (OnHold) لحد ما يرجع | **اتقفل** (feature/user-hold) |
 | Identity | الاسترجاع (restore) مع المتجر — **اقتراح P2 تحت** | محتاج قرار (فيه اقتراح) |
+| Identity / Stores | في suspend-with-owner حساب المالك (Identity) لسه في transaction لوحده بالتعويض، والمتجر وطلباته في transaction واحدة | محتاج قرار (Identity ينضم للـ transaction المشتركة؟) |
+| Commerce / Bookables | طلب اتعلق لسببين (العميل موقوف **و** المتجر موقوف): أول رجوع بيرجّعه حتى لو السبب التاني لسه قائم | محتاج قرار (نسجل سبب كل تعليق؟) |
+| Commerce / Bookables | `CommerceDbContext` و `BookablesDbContext` بقوا بينضموا للـ transaction المشتركة: محتاجة اختبارات الداتابيز تشتغل قبل الدمج زي S2 | محتاج تشغيل |
 | Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
 | Identity | إدارة عناوين العميل (`individual_addresses` موجودة في الدومين) و تاريخ الميلاد: برا الـ PUT profile | محتاج قرار |
 | Platform | إضافة لغة جديدة غير ar/en/ru: محتاجة نصوص في كتالوج الأخطاء والإشعارات الأول | محتاج قرار |
@@ -395,10 +399,25 @@
 | D47 | الأداء: مفيش جداول جديدة ولا indexes جديدة (index محتاج migration للموديولات). اللي مغطي بـ index: الطلبات والحجوزات (status, created_at)، المنتجات للمتجر (store_id, is_archived)، التقييمات (store_id, created_at). اللي بيعمل scan: عدّ المعلّق للفريق (منتجات/عروض/أنشطة) و `users.created_at` — مقبول بالأحجام الحالية | اقتراح: partial indexes على `approval_state = 'Pending'` و index على `users.created_at` في أول migration جاية |
 | D48 | Migration الـ `platform` مش مكتوبة بإيدي: `tools.sh` و CI اتضاف لهم `PlatformSettingsDbContext`، وأول تشغيل لـ `docker-migrations` بيعمل `InitialCreate` | نفس طريقة باقي الـ contexts |
 | D49 | `ApiFactory` في الاختبارات بقى يعمل جداول كل الـ schemas (stores، listings، reviews، commerce، bookables، storage، platform) | اختبارات المستخدمين والتجار والملخص محتاجاهم |
+## 4.5) قرارات صغيرة اتاخدت في تعليق الطلبات (feature/user-hold)
+
+| # | القرار | السبب |
+| --- | --- | --- |
+| D50 | حالة `OnHold` جديدة في الطلبات (7) والحجوزات (6)، متخزنة نص في نفس العمود، والحالة السابقة هي `from` بتاع سطر التعليق في سجل الحالات (فيه مين والسبب وإمتى) | مفيش تغيير في الـ schema ولا migration |
+| D51 | الحجوزات اللي بتتعلق: Requested و Contacted و **Confirmed** (المقابل لـ Paid في الطلبات)؛ Completed و Cancelled لأ | الطلب ذكر Paid للطلبات بس |
+| D52 | طلب OnHold مايتحركش لقدام (409) لحد الرجوع، لكن الفريق يقدر يلغيه (والمخزون يرجع)؛ OnHold مش حالة الفريق يختارها بإيده | عشان "الفريق يلغيها الأول" قبل الإغلاق |
+| D53 | الـ 48 ساعة: `RequestedSinceUtc` = آخر مرة الطلب دخل Requested في السجل؛ الطلب اللي رجع بيتحسب من وقت الرجوع، و OnHold عمره ما يبقى stale | زي المطلوب |
+| D54 | مهمة الانتهاء لسه بتختار المرشحين بـ `created_at` في الـ SQL، والفحص النهائي في الذاكرة بـ `RequestedSinceUtc`؛ طلبات رجعت قريب ممكن تاخد مكان في الـ batch (100) لحد ما مدتها تخلص | من غير عمود جديد؛ الأثر تأخير دورة مش أكتر |
+| D55 | العميل الموقوف: طلباته وحجوزاته هو. التاجر الموقوف **مع متجره** (`suspend-with-owner`، أو من شاشة المستخدمين لتاجر متجره Active): طلبات وحجوزات متجره. إيقاف المتجر لوحده (`suspend`) مابيعلّقش حاجة | زي المطلوب: "لو المتجر موقوف معاه" |
+| D56 | رجوع العميل يرجّع طلباته؛ رجوع المتجر مع مالكه يرجّع طلبات المتجر. رجوع حساب التاجر لوحده (من شاشة المستخدمين) مابيرجّعش طلبات المتجر لحد ما المتجر يرجع | المتجر لسه موقوف (اقتراح P2 مستني) |
+| D57 | الـ Contract `IOpenRequestHolds` في `Identity.Contracts` (count/hold/release لعميل أو متجر)، و Commerce و Bookables بينفذوه، و Identity و Stores بينادوه | من غير ما موديول يشوف Domain التاني |
+| D58 | Transaction: `CommerceDbContext` و `BookablesDbContext` بقوا بينضموا للـ ambient transaction (S2)؛ إيقاف/رجوع العميل = transaction واحدة في Identity، و suspend/restore-with-owner = transaction واحدة في Stores للمتجر والطلبات | "جوه نفس الـ transaction قدر الإمكان" |
+| D59 | الإشعارات للعميل: `COM.Order.Held/Resumed` و `BKB.Booking.Held/Resumed` (داخل التطبيق)؛ العميل الموقوف بيشوفها لما يرجع، وعميل المتجر الموقوف بيشوفها على طول | زي المطلوب |
+| D60 | الإغلاق: "مفتوح" = أي حالة غير Delivered/Completed و Cancelled، و OnHold و Shipped محسوبين | الإغلاق نهائي؛ Shipped لسه مخلّصش |
 
 ## 4.4) اقتراحات للقرارات المعلّقة (القرار لـ Karim)
 
-**P1 — إغلاق مستخدم عنده طلبات أو حجوزات مفتوحة.** الاقتراح: `POST /api/admin/users/{id}/close` يرفض بـ 409 (`ID.User.HasOpenRequests`) لو العميل عنده طلب شراء أو حجز لسه مفتوح (Requested/Contacted/Paid/Shipped أو Requested/Contacted/Confirmed)، والفريق يقفلهم أو يلغيهم الأول بسبب. السبب: الطلب المفتوح معناه فلوس أو مخزون محجوز، والإغلاق نهائي. البديل لو حابب: الإغلاق يلغي الـ Requested أوتوماتيك ويرجّع المخزون، ويرفض بس لو فيه Paid أو Shipped.
+**P1 — إغلاق مستخدم عنده طلبات أو حجوزات مفتوحة: اتقرر واتنفذ** (feature/user-hold): الإغلاق بيترفض 409 `ID.User.HasOpenRequests` بعدد الطلبات والحجوزات المفتوحة (OnHold محسوب)، والفريق يلغيها الأول. وإيقاف المستخدم بيعلّق طلباته (D50–D60).
 
 **P2 — استرجاع مستخدم متجره اتوقف معاه.** الاقتراح: `POST /api/admin/users/{id}/restore` لتاجر متجره Suspended، **واتوقف مع الحساب** (آخر سطر في سجل حالة المتجر نفس سبب ونفس وقت إيقاف الحساب)، يعدّي على `RestoreStoreAndOwnerCommand` الموجود (نفس منطق `restore-with-owner`). لو المتجر اتوقف لوحده لسبب تاني، الحساب بس اللي يرجع. السبب: اللي اتوقفوا مع بعض يرجعوا مع بعض، من غير ما نرجّع متجر الفريق كان موقفه لسبب مختلف.
 
