@@ -1,0 +1,66 @@
+{
+  "module": "Stores",
+  "version": "1.0.0",
+  "templates": {
+    "STR.Profile.Approved": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store profile approved",
+        "ar": "تمت الموافقة على ملف المتجر",
+        "ru": "Профиль магазина одобрен"
+      },
+      "body": {
+        "en": "The SouqSharm team approved the profile of store {number}. It is now the public one.",
+        "ar": "فريق سوق شرم وافق على ملف المتجر {number}، وبقى هو الظاهر للعملاء.",
+        "ru": "Команда SouqSharm одобрила профиль магазина {number}. Теперь он виден клиентам."
+      }
+    },
+    "STR.Profile.Rejected": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store profile not approved",
+        "ar": "لم تتم الموافقة على ملف المتجر",
+        "ru": "Профиль магазина не одобрен"
+      },
+      "body": {
+        "en": "The profile edit of store {number} was not approved: {reason}",
+        "ar": "تعديل ملف المتجر {number} اترفض: {reason}",
+        "ru": "Изменение профиля магазина {number} не одобрено: {reason}"
+      }
+    },
+    "STR.Media.Approved": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store photo approved",
+        "ar": "تمت الموافقة على صورة المتجر",
+        "ru": "Фото магазина одобрено"
+      },
+      "body": {
+        "en": "A {role} photo of store {number} was approved and is now public.",
+        "ar": "صورة {role} للمتجر {number} اتوافق عليها وبقت ظاهرة.",
+        "ru": "Фото ({role}) магазина {number} одобрено и опубликовано."
+      }
+    },
+    "STR.Media.Rejected": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store photo not approved",
+        "ar": "لم تتم الموافقة على صورة المتجر",
+        "ru": "Фото магазина не одобрено"
+      },
+      "body": {
+        "en": "A {role} photo of store {number} was not approved: {reason}",
+        "ar": "صورة {role} للمتجر {number} اترفضت: {reason}",
+        "ru": "Фото ({role}) магазина {number} не одобрено: {reason}"
+      }
+    }
+  }
+}

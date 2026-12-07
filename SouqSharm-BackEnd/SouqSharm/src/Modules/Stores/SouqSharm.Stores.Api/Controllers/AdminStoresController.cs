@@ -260,7 +260,7 @@ public sealed class AdminStoresController : ApiControllerBase
 
     /// <summary>Approves a profile edit with the texts in every offered language (iso code → text).</summary>
     [EndpointSummary("Approve a waiting profile edit with all translations.")]
-    [EndpointDescription("Who: staff with stores.manage. The body carries the name/description in every language the platform offers (iso code to text); missing languages answer 400. The revision id guards against approving a revision that was replaced meanwhile (409). The approved profile becomes the public one.")]
+    [EndpointDescription("Who: staff with stores.manage. The body carries the name/description in every language the platform offers (iso code to text); missing languages answer 400. The revision id guards against approving a revision that was replaced meanwhile (409). The approved profile becomes the public one. Notifies the store owner in the app (STR.Profile.Approved).")]
     [HttpPost("{id:guid}/profile-revisions/{revisionId:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -272,7 +272,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new ApproveStoreProfileCommand(id, revisionId, Required(body).Names, body.Descriptions, Actor), cancellationToken);
 
     [EndpointSummary("Reject a waiting profile edit.")]
-    [EndpointDescription("Who: staff with stores.manage. With a reason the merchant sees; the current approved profile stays visible.")]
+    [EndpointDescription("Who: staff with stores.manage. With a reason the merchant sees; the current approved profile stays visible. Notifies the store owner in the app with the reason (STR.Profile.Rejected).")]
     [HttpPost("{id:guid}/profile-revisions/{revisionId:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -284,7 +284,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new RejectStoreProfileCommand(id, revisionId, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Approve a waiting store photo.")]
-    [EndpointDescription("Who: staff with stores.manage. The photo becomes public; an approved logo or cover replaces the previous one.")]
+    [EndpointDescription("Who: staff with stores.manage. The photo becomes public; an approved logo or cover replaces the previous one. Notifies the store owner in the app (STR.Media.Approved).")]
     [HttpPost("{id:guid}/media/{mediaId:guid}/approve")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -295,7 +295,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new ApproveStoreMediaCommand(id, mediaId, Actor), cancellationToken);
 
     [EndpointSummary("Reject a waiting store photo.")]
-    [EndpointDescription("Who: staff with stores.manage. With a reason; the photo stays hidden and the merchant can change or remove it.")]
+    [EndpointDescription("Who: staff with stores.manage. With a reason; the photo stays hidden and the merchant can change or remove it. Notifies the store owner in the app with the reason (STR.Media.Rejected).")]
     [HttpPost("{id:guid}/media/{mediaId:guid}/reject")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

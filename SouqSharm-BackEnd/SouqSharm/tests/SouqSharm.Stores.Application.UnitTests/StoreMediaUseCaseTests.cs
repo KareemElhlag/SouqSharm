@@ -1,4 +1,5 @@
 using SouqSharm.Stores.Application.Stores;
+using SouqSharm.Stores.Domain.Notifications;
 
 namespace SouqSharm.Stores.Application.UnitTests;
 
@@ -7,10 +8,11 @@ public sealed class StoreMediaUseCaseTests
     private readonly FakeStores _stores = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeFiles _files = new();
+    private readonly FakeNotifications _notifications = new();
 
     private AddStoreMediaHandler Add() => new(_stores, _unitOfWork, _files, new FakeClock());
 
-    private ApproveStoreMediaHandler Approve() => new(_stores, _unitOfWork, _files, new FakeClock());
+    private ApproveStoreMediaHandler Approve() => new(_stores, _unitOfWork, _files, new FakeClock(), _notifications);
 
     [Fact]
     public async Task MerchantPhoto_IsPending_UntilTheTeamApprovesIt()
@@ -29,6 +31,8 @@ public sealed class StoreMediaUseCaseTests
         Assert.True(approved.IsSuccess);
         Assert.Equal("Approved", Assert.Single(StoreViews.Details(store).Media).State);
         Assert.Single(store.VisibleMedia);
+        var notice = Assert.Single(_notifications.Sent);
+        Assert.Equal((owner, StoresNotifications.MediaApproved, "logo"), (notice.RecipientUserId, notice.TemplateKey, notice.Parameters["role"]));
     }
 
     [Fact]
@@ -91,7 +95,7 @@ public sealed class StoreMediaUseCaseTests
         var store = Data.Active(owner);
         _stores.Add(store);
         var key = _files.Upload(owner, "store-media/2026/12/0197c1d2e3f4a5b6c7d8e9f0a1b2c3d4.png");
-        var reject = new RejectStoreMediaHandler(_stores, _unitOfWork, new FakeClock());
+        var reject = new RejectStoreMediaHandler(_stores, _unitOfWork, new FakeClock(), new FakeNotifications());
         var remove = new RemoveStoreMediaHandler(_stores, _unitOfWork, _files);
         var id = (await Add().HandleAsync(new AddStoreMediaCommand(owner, key, "image", "gallery", 0), CancellationToken.None)).Value;
 

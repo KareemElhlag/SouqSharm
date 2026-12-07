@@ -3,10 +3,12 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.Stores;
@@ -183,8 +185,12 @@ internal abstract class StoreChangeHandler<TCommand>(IStoreRepository stores, IS
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await AfterSaveAsync(store, command, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
+
+    /// <summary>Runs once the change is saved (e.g. a notice to the owner). Nothing by default.</summary>
+    protected virtual Task AfterSaveAsync(Store store, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract Guid StoreIdOf(TCommand command);
 
@@ -248,19 +254,36 @@ internal sealed class SetStore360MediaHandler(IStoreRepository stores, IStoresUn
     protected override Result Change(Store store, SetStore360MediaCommand command) => store.SetAllows360Media(command.Allowed);
 }
 
-internal sealed class RejectStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class RejectStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
     : StoreChangeHandler<RejectStoreProfileCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(RejectStoreProfileCommand command) => command.StoreId;
 
     protected override Result Change(Store store, RejectStoreProfileCommand command) =>
         store.RejectProfileEdit(command.RevisionId, command.Reason, command.ActorId, clock.UtcNow);
+
+    protected override Task AfterSaveAsync(Store store, RejectStoreProfileCommand command, CancellationToken cancellationToken) =>
+        StoreNotices.SendAsync(
+            notifications,
+            store,
+            StoresNotifications.ProfileRejected,
+            new Dictionary<string, string> { ["number"] = store.Number.Value, ["reason"] = command.Reason?.Trim() ?? string.Empty },
+            cancellationToken);
 }
 
-internal sealed class ApproveStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
+internal sealed class ApproveStoreProfileHandler(
+    IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages, INotificationService notifications)
     : StoreChangeHandler<ApproveStoreProfileCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(ApproveStoreProfileCommand command) => command.StoreId;
+
+    protected override Task AfterSaveAsync(Store store, ApproveStoreProfileCommand command, CancellationToken cancellationToken) =>
+        StoreNotices.SendAsync(
+            notifications,
+            store,
+            StoresNotifications.ProfileApproved,
+            new Dictionary<string, string> { ["number"] = store.Number.Value },
+            cancellationToken);
 
     protected override Result Change(Store store, ApproveStoreProfileCommand command)
     {

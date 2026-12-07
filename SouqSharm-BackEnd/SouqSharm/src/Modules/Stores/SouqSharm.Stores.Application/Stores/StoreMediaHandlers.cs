@@ -2,9 +2,11 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.Stores;
@@ -150,7 +152,8 @@ internal sealed class RemoveStoreMediaHandler(IStoreRepository stores, IStoresUn
     }
 }
 
-internal sealed class ApproveStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files, IClock clock)
+internal sealed class ApproveStoreMediaHandler(
+    IStoreRepository stores, IStoresUnitOfWork unitOfWork, IStoredObjects files, IClock clock, INotificationService notifications)
     : ICommandHandler<ApproveStoreMediaCommand>
 {
     public async Task<Result> HandleAsync(ApproveStoreMediaCommand command, CancellationToken cancellationToken)
@@ -173,15 +176,34 @@ internal sealed class ApproveStoreMediaHandler(IStoreRepository stores, IStoresU
         // An approved logo/cover replaces the previous one: its file is released.
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
+        await StoreNotices.SendAsync(
+            notifications,
+            store,
+            StoresNotifications.MediaApproved,
+            new Dictionary<string, string> { ["number"] = store.Number.Value, ["role"] = StoreNotices.RoleOf(store, command.MediaId) },
+            cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
 
-internal sealed class RejectStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class RejectStoreMediaHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
     : StoreChangeHandler<RejectStoreMediaCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(RejectStoreMediaCommand command) => command.StoreId;
 
     protected override Result Change(Store store, RejectStoreMediaCommand command) =>
         store.RejectMedia(command.MediaId, command.Reason, command.ActorId, clock.UtcNow);
+
+    protected override Task AfterSaveAsync(Store store, RejectStoreMediaCommand command, CancellationToken cancellationToken) =>
+        StoreNotices.SendAsync(
+            notifications,
+            store,
+            StoresNotifications.MediaRejected,
+            new Dictionary<string, string>
+            {
+                ["number"] = store.Number.Value,
+                ["role"] = StoreNotices.RoleOf(store, command.MediaId),
+                ["reason"] = command.Reason?.Trim() ?? string.Empty,
+            },
+            cancellationToken);
 }

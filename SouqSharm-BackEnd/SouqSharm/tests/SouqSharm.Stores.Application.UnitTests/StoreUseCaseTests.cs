@@ -3,6 +3,7 @@ using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.Stores.Application.Stores;
 using SouqSharm.Stores.Contracts;
 using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.UnitTests;
@@ -50,7 +51,7 @@ public sealed class StoreUseCaseTests
     {
         var store = Data.Draft();
         _stores.Add(store);
-        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default);
+        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default, new FakeNotifications());
         var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
 
         var missing = await handler.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string> { ["ar"] = "مطعم" }, null, Data.Staff), CancellationToken.None);
@@ -68,7 +69,7 @@ public sealed class StoreUseCaseTests
         var category = Data.Restaurants();
         _categories.Add(category);
         var create = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), withGerman);
-        var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman);
+        var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman, new FakeNotifications());
         var store = Data.Draft();
         _stores.Add(store);
         var threeNames = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
@@ -99,5 +100,45 @@ public sealed class StoreUseCaseTests
 
         Assert.Equal((StoreState.Active, true, "EGP"), (byOwner!.State, byOwner.CanSellProducts, byOwner.CurrencyCode));
         Assert.Contains(many, s => s.StoreId == draft.Id.Value && !s.CanSellProducts && s.Name is null);
+    }
+
+    [Fact]
+    public async Task ProfileDecisions_NotifyTheLinkedOwner_InApp()
+    {
+        var owner = Guid.CreateVersion7();
+        var approvedStore = Data.Draft();
+        approvedStore.LinkOwner(owner, Data.Staff, Data.Now);
+        var rejectedStore = Data.Draft(number: 100_601);
+        rejectedStore.LinkOwner(Guid.CreateVersion7(), Data.Staff, Data.Now);
+        _stores.Add(approvedStore);
+        _stores.Add(rejectedStore);
+        var notifications = new FakeNotifications();
+        var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
+
+        var approved = await new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default, notifications)
+            .HandleAsync(new ApproveStoreProfileCommand(approvedStore.Id.Value, approvedStore.PendingProfileEdit!.Id, names, null, Data.Staff), CancellationToken.None);
+        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), notifications)
+            .HandleAsync(new RejectStoreProfileCommand(rejectedStore.Id.Value, rejectedStore.PendingProfileEdit!.Id, " Blurry name ", Data.Staff), CancellationToken.None);
+
+        Assert.True(approved.IsSuccess);
+        Assert.True(rejected.IsSuccess);
+        Assert.Collection(
+            notifications.Sent,
+            first => Assert.Equal((owner, StoresNotifications.ProfileApproved, "SS-100500"), (first.RecipientUserId, first.TemplateKey, first.Parameters["number"])),
+            second => Assert.Equal((StoresNotifications.ProfileRejected, "Blurry name"), (second.TemplateKey, second.Parameters["reason"])));
+    }
+
+    [Fact]
+    public async Task ProfileDecision_OnAStoreWithoutAnOwner_SendsNothing()
+    {
+        var store = Data.Draft();
+        _stores.Add(store);
+        var notifications = new FakeNotifications();
+
+        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), notifications)
+            .HandleAsync(new RejectStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, "Blurry name", Data.Staff), CancellationToken.None);
+
+        Assert.True(rejected.IsSuccess);
+        Assert.Empty(notifications.Sent);
     }
 }

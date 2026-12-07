@@ -2,6 +2,7 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Categories;
@@ -211,4 +212,15 @@ internal sealed class FakeFiles : IStoredObjects
 
     public IReadOnlyDictionary<string, string> ReadUrls(IReadOnlyCollection<string> keys) =>
         keys.ToDictionary(k => k, k => "/files/" + k, StringComparer.Ordinal);
+}
+
+internal sealed class FakeNotifications : INotificationService
+{
+    public List<NotificationRequest> Sent { get; } = [];
+
+    public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
+    {
+        Sent.Add(request);
+        return Task.FromResult(Result.Success());
+    }
 }

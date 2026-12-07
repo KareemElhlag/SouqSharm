@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <None Update="Errors\*.errors.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Notifications\*.notifications.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
