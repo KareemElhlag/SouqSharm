@@ -25,6 +25,11 @@ public static class UserErrors
 
     public static Error OwnsStore(string storeNumber) => new(IdentityErrorCodes.User.OwnsStore, ("storeNumber", storeNumber));
 
+    public static Error HasOpenRequests(int orders, int bookings) =>
+        new(IdentityErrorCodes.User.HasOpenRequests,
+            ("orders", orders.ToString(CultureInfo.InvariantCulture)),
+            ("bookings", bookings.ToString(CultureInfo.InvariantCulture)));
+
     public static Error InvalidTransition(UserStatus from, UserStatus to) =>
         new(IdentityErrorCodes.User.InvalidTransition, ("from", from.ToString()), ("to", to.ToString()));
 }

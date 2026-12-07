@@ -486,6 +486,19 @@
         "ru": "Выберите статус: Active, Suspended или Closed."
       }
     },
+    "ID.User.HasOpenRequests": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "orders",
+        "bookings"
+      ],
+      "messages": {
+        "en": "This account still has {orders} open purchase request(s) and {bookings} open booking request(s). Cancel them first.",
+        "ar": "الحساب ده لسه عنده {orders} طلب شراء و {bookings} طلب حجز مفتوحين. الغيهم الأول.",
+        "ru": "У аккаунта ещё {orders} открытых заявок на покупку и {bookings} заявок на бронирование. Сначала отмените их."
+      }
+    },
     "ID.User.OwnsStore": {
       "type": "Conflict",
       "httpStatus": 409,

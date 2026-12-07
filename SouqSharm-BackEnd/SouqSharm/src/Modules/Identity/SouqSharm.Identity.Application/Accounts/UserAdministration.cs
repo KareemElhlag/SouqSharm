@@ -92,6 +92,9 @@ internal static class UserAdmin
         ["storeId"] = store?.StoreId.ToString(),
         ["storeNumber"] = store?.StoreNumber,
     };
+
+    /// <summary>One transaction, no retry: the account change and the requests it holds or releases commit together.</summary>
+    public static TransactionOptions Once { get; } = new() { RetryOnConflict = false, MaxRetries = 0 };
 }
 
 internal sealed class ListUsersHandler(IUserQueries queries) : IQueryHandler<ListUsersQuery, PagedList<UserListItem>>
@@ -179,6 +182,8 @@ internal sealed class SuspendUserHandler(
     IUserRepository users,
     IAccountSuspension suspension,
     IOwnedStoreActions stores,
+    IEnumerable<IOpenRequestHolds> holds,
+    IIdentityUnitOfWork unitOfWork,
     IAuditLog audit) : ICommandHandler<SuspendUserCommand>
 {
     public async Task<Result> HandleAsync(SuspendUserCommand command, CancellationToken cancellationToken)
@@ -206,24 +211,58 @@ internal sealed class SuspendUserHandler(
             ? await stores.FindByOwnerAsync(command.UserId, cancellationToken).ConfigureAwait(false)
             : null;
 
+        // The customer's own open requests go on hold in the same transaction as the suspension. A merchant whose store
+        // is live goes through the store-and-owner suspension, which holds the store's requests in the store transaction.
+        var held = new Dictionary<string, int>(StringComparer.Ordinal);
         var suspended = store is { IsActive: true }
             ? await stores.SuspendStoreAndOwnerAsync(store.StoreId, reason.Value, command.ActorId, cancellationToken).ConfigureAwait(false)
-            : await suspension.SuspendAsync(command.UserId, reason.Value, command.ActorId, cancellationToken).ConfigureAwait(false);
+            : await unitOfWork.ExecuteInTransactionAsync<Result>(
+                async ct =>
+                {
+                    var done = await suspension.SuspendAsync(command.UserId, reason.Value, command.ActorId, ct).ConfigureAwait(false);
+                    if (done.IsFailure)
+                    {
+                        return done;
+                    }
+
+                    held.Clear();
+                    foreach (var requests in holds)
+                    {
+                        held[requests.Kind] = await requests.HoldAsync(HoldTarget.Customer(command.UserId), reason.Value, command.ActorId, ct).ConfigureAwait(false);
+                    }
+
+                    return Result.Success();
+                },
+                UserAdmin.Once,
+                cancellationToken).ConfigureAwait(false);
         if (suspended.IsFailure)
         {
             return suspended;
         }
 
+        var details = UserAdmin.Details(reason.Value, store is { IsActive: true } ? store : null);
+        foreach (var (kind, count) in held)
+        {
+            details["held." + kind] = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         await audit.RecordAsync(
-            AuditActions.UserSuspended, nameof(User), command.UserId.ToString(),
-            UserAdmin.Details(reason.Value, store is { IsActive: true } ? store : null),
+            AuditActions.UserSuspended, nameof(User), command.UserId.ToString(), details,
             cancellationToken: cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
 
-/// <summary>Reactivates a suspended account only; a store suspended with its owner is restored from the store screen.</summary>
-internal sealed class ReactivateUserHandler(IUserRepository users, IAccountSuspension suspension, IAuditLog audit)
+/// <summary>
+/// Reactivates a suspended account and, in the same transaction, puts the customer's requests on hold back to their
+/// status. A store suspended with its owner (and its requests) is restored from the store screen.
+/// </summary>
+internal sealed class ReactivateUserHandler(
+    IUserRepository users,
+    IAccountSuspension suspension,
+    IEnumerable<IOpenRequestHolds> holds,
+    IIdentityUnitOfWork unitOfWork,
+    IAuditLog audit)
     : ICommandHandler<ReactivateUserCommand>
 {
     public async Task<Result> HandleAsync(ReactivateUserCommand command, CancellationToken cancellationToken)
@@ -235,14 +274,34 @@ internal sealed class ReactivateUserHandler(IUserRepository users, IAccountSuspe
             return UserErrors.NotFound;
         }
 
-        var restored = await suspension.ReactivateAsync(command.UserId, command.ActorId, cancellationToken).ConfigureAwait(false);
+        var released = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var restored = await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var done = await suspension.ReactivateAsync(command.UserId, command.ActorId, ct).ConfigureAwait(false);
+                if (done.IsFailure)
+                {
+                    return done;
+                }
+
+                released.Clear();
+                foreach (var requests in holds)
+                {
+                    var count = await requests.ReleaseAsync(HoldTarget.Customer(command.UserId), command.ActorId, ct).ConfigureAwait(false);
+                    released["released." + requests.Kind] = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                }
+
+                return Result.Success();
+            },
+            UserAdmin.Once,
+            cancellationToken).ConfigureAwait(false);
         if (restored.IsFailure)
         {
             return restored;
         }
 
         await audit.RecordAsync(
-            AuditActions.UserRestored, nameof(User), command.UserId.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            AuditActions.UserRestored, nameof(User), command.UserId.ToString(), released, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
@@ -256,6 +315,7 @@ internal sealed class CloseUserHandler(
     ISessionRepository sessions,
     ISessionValidator sessionValidator,
     IOwnedStoreActions stores,
+    IEnumerable<IOpenRequestHolds> holds,
     IIdentityUnitOfWork unitOfWork,
     IAuditLog audit,
     IClock clock) : ICommandHandler<CloseUserCommand>
@@ -280,6 +340,18 @@ internal sealed class CloseUserHandler(
             && await stores.FindByOwnerAsync(command.UserId, cancellationToken).ConfigureAwait(false) is { IsClosed: false } store)
         {
             return UserErrors.OwnsStore(store.StoreNumber);
+        }
+
+        // Open purchase or booking requests (on hold included) must be cancelled by the team first: closing is final.
+        var open = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var requests in holds)
+        {
+            open[requests.Kind] = await requests.CountOpenAsync(HoldTarget.Customer(command.UserId), cancellationToken).ConfigureAwait(false);
+        }
+
+        if (open.Values.Sum() > 0)
+        {
+            return UserErrors.HasOpenRequests(open.GetValueOrDefault("orders"), open.GetValueOrDefault("bookings"));
         }
 
         var now = clock.UtcNow;

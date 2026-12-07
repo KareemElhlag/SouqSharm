@@ -88,6 +88,7 @@ public static class IdentityErrorCodes
         public const string TypeInvalid = "ID.User.TypeInvalid";
         public const string StatusInvalid = "ID.User.StatusInvalid";
         public const string OwnsStore = "ID.User.OwnsStore";
+        public const string HasOpenRequests = "ID.User.HasOpenRequests";
     }
 
     public static class Address

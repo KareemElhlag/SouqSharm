@@ -51,7 +51,7 @@ public sealed class AdminUsersController : IdentityControllerBase
     }
 
     [EndpointSummary("Suspend an account with a reason.")]
-    [EndpointDescription("Who: staff with users.manage. Active to Suspended with a reason (up to 1000 characters) kept on the account. Sign-in and refresh are refused and every session ends at once. A merchant whose store is Active is suspended together with the store through the same rule as POST /api/admin/stores/{id}/suspend-with-owner (both or neither); any other account is suspended alone. Recorded in the audit trail (identity.user.suspended). Not Active answers 409. Body example: {\"reason\":\"Fraud reports\"}.")]
+    [EndpointDescription("Who: staff with users.manage. Active to Suspended with a reason (up to 1000 characters) kept on the account. Sign-in and refresh are refused and every session ends at once. A merchant whose store is Active is suspended together with the store through the same rule as POST /api/admin/stores/{id}/suspend-with-owner (both or neither); any other account is suspended alone. Recorded in the audit trail (identity.user.suspended). Not Active answers 409. Body example: {\"reason\":\"Fraud reports\"}. In the same transaction the customer's open purchase requests (Requested, Contacted, Paid) and booking requests (Requested, Contacted, Confirmed) go On Hold with the same reason (Shipped, Delivered, Completed and Cancelled are left alone); the stock stays reserved, the 48-hour expiry skips them and the customer gets an in-app notice. For a merchant with a live store the store's requests are held by the store-and-owner suspension.")]
     [HttpPost("{id:guid}/suspend")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -71,7 +71,7 @@ public sealed class AdminUsersController : IdentityControllerBase
     }
 
     [EndpointSummary("Restore a suspended account.")]
-    [EndpointDescription("Who: staff with users.manage. Suspended to Active; the suspension reason is cleared and the person can sign in again. Only the account is restored: a store suspended with its owner stays suspended until the team restores it from the store screen (restore or restore-with-owner). Recorded in the audit trail (identity.user.restored). Not Suspended answers 409.")]
+    [EndpointDescription("Who: staff with users.manage. Suspended to Active; the suspension reason is cleared and the person can sign in again. Only the account is restored: a store suspended with its owner stays suspended until the team restores it from the store screen (restore or restore-with-owner). Recorded in the audit trail (identity.user.restored). Not Suspended answers 409. In the same transaction every request the customer had On Hold goes back to the status it had (from its status log), with a notice to the customer; a request back in Requested gets a new 48 hours from now. The audit event lists how many were released.")]
     [HttpPost("{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -88,7 +88,7 @@ public sealed class AdminUsersController : IdentityControllerBase
     }
 
     [EndpointSummary("Close an account for good.")]
-    [EndpointDescription("Who: staff with users.manage. Active or Suspended to Closed with a reason (kept in the audit trail, identity.user.closed). Final: a closed account cannot be restored. Every session ends at once. A merchant who still owns a store that is not Closed answers 409 (close the store or unlink the owner first). Already Closed answers 409. Body example: {\"reason\":\"Requested by the customer\"}.")]
+    [EndpointDescription("Who: staff with users.manage. Active or Suspended to Closed with a reason (kept in the audit trail, identity.user.closed). Final: a closed account cannot be restored. Every session ends at once. A merchant who still owns a store that is not Closed answers 409 (close the store or unlink the owner first). Already Closed answers 409. Body example: {\"reason\":\"Requested by the customer\"}. A customer with open purchase or booking requests (anything not delivered/completed or cancelled, On Hold included) answers 409 ID.User.HasOpenRequests with both counts: the team cancels them first.")]
     [HttpPost("{id:guid}/close")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
