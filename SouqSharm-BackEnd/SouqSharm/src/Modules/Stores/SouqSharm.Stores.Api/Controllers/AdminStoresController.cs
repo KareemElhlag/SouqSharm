@@ -141,7 +141,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new SuspendStoreCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Restore a Suspended store.")]
-    [EndpointDescription("Who: staff with stores.manage. Suspended to Active with an optional note; the same go-live rules as activation apply. Notifies the owner in the app (STR.Store.Restored).")]
+    [EndpointDescription("Who: staff with stores.manage. Suspended to Active with an optional note; the same go-live rules as activation apply. Notifies the owner in the app (STR.Store.Restored). In the store transaction the store's purchase and booking requests On Hold go back to the status they had (a request back in Requested gets a new 48 hours), with a notice to each customer, except a request from a customer who is still suspended. A conflict answers 409; sending it again is safe.")]
     [HttpPost("{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

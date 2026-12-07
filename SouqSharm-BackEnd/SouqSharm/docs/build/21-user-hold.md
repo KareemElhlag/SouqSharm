@@ -10,6 +10,7 @@ Decision (Karim, 2026-12-07): suspending a user pauses their open purchase and b
 | `POST /api/admin/stores/{id}/suspend-with-owner` (also used by the users screen for a merchant with a live store) | The store's open requests go OnHold the same way. |
 | `POST /api/admin/users/{id}/restore` | Every request the customer had OnHold goes back to the status before the hold (read from the status log). |
 | `POST /api/admin/stores/{id}/restore-with-owner` | The store's requests OnHold go back the same way. |
+| `POST /api/admin/stores/{id}/restore` (plain, decision 2026-12-08) | The same as restore-with-owner: the store's requests OnHold go back, in the store transaction. |
 | `POST /api/admin/users/{id}/close` | Refused with 409 `ID.User.HasOpenRequests` (counts of orders and bookings) while anything is open, OnHold included. |
 
 - The stock stays reserved while a purchase request is OnHold.
@@ -35,7 +36,7 @@ are back:
 | Event | Released | Stays OnHold |
 | --- | --- | --- |
 | `users/{id}/restore` | the customer's held requests whose store is not suspended | requests to a store that is suspended now |
-| `stores/{id}/restore-with-owner` | the store's held requests whose buyer is not suspended | requests from a customer who is suspended now |
+| `stores/{id}/restore` or `stores/{id}/restore-with-owner` | the store's held requests whose buyer is not suspended | requests from a customer who is suspended now |
 
 - The check goes through `IHoldBlocker` in `Identity.Contracts`: Identity answers for customers (`CustomerHoldBlocker`,
   account `Suspended`), Stores for stores (`StoreHoldBlocker`, store `Suspended`). `OrderHolds` / `BookingHolds` ask the
@@ -44,7 +45,7 @@ are back:
 - The blockers read through the request's own scoped contexts, so inside restore-with-owner the store already set
   back to Active (not committed yet) counts as not suspended.
 - "Suspended" means the status now, whatever suspended it: a store suspended with plain `suspend` (which holds nothing)
-  also keeps its buyers' held requests on hold (see "محتاج قرار" in the report).
+  also keeps its buyers' held requests on hold, and its plain `restore` releases them (D67).
 - Still no schema change.
 
 ## suspend-with-owner / restore-with-owner compensation
@@ -64,3 +65,16 @@ Stores transaction does not commit after the account changed, the account change
   - requests already OnHold (for example, held before the failure outside the transaction) are not held again, so the
     previous status in the log is not lost.
 - The holds are not undone separately: they are in the Stores transaction and roll back with it.
+
+## Plain store restore (decision 2026-12-08, D67-D68)
+
+`POST /api/admin/stores/{id}/restore` releases the store's requests on hold exactly like restore-with-owner:
+
+- in the store transaction, after the store is saved and before the owner's notice (Commerce and Bookables join it);
+- back to the status before the hold; a request back in Requested gets its 48 hours from the release;
+- not a request whose buyer is still suspended (it waits for the buyer's restore);
+- the customer gets `COM.Order.Resumed` / `BKB.Booking.Resumed`.
+
+Both restores call the same `StoreRequestHolds.ReleaseAsync`. The plain restore now runs once (no automatic retry on a
+conflict), like the other steps that span modules: a conflict answers 409 and sending it again is safe, because a
+release only picks requests still on hold (D61/D64).

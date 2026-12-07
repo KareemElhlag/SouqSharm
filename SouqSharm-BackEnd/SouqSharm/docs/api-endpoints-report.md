@@ -58,7 +58,7 @@
 | DELETE | `/api/admin/stores/{id}/owner` | Staff: stores.manage | Remove the store's owner. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/activate` | Staff: stores.manage | Activate a Draft store (go live). | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/suspend` | Staff: stores.manage | Suspend an Active store. | 204, 400, 401, 403, 404, 409 |
-| POST | `/api/admin/stores/{id}/restore` | Staff: stores.manage | Restore a Suspended store. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/restore` | Staff: stores.manage | Restore a Suspended store; its held requests go back unless their buyer is still suspended. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/close` | Staff: stores.manage | Close a store for good. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/suspend-with-owner` | Staff: stores.manage | Suspend the store and its owner's account together. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/restore-with-owner` | Staff: stores.manage | Restore the store and its owner's account together; the store's held requests go back unless their buyer is still suspended. | 204, 401, 403, 404, 409 |
@@ -296,7 +296,7 @@
 | Identity | الاسترجاع (restore) مع المتجر — **اقتراح P2 تحت** | محتاج قرار (فيه اقتراح) |
 | Identity / Stores | في suspend-with-owner حساب المالك (Identity) لسه في transaction لوحده بالتعويض (بقى idempotent والفشل بيتسجل — D64/D65)، والمتجر وطلباته في transaction واحدة | قرار Karim: Identity مايدخلش دلوقتي |
 | Commerce / Bookables | طلب اتعلق لسببين: **اتحل** (D61–D63) — بيرجع لما العميل والمتجر الاتنين يرجعوا | اتقرر |
-| Stores / Commerce / Bookables | متجر موقوف بـ `suspend` العادي (مابيعلّقش حاجة) بيمنع رجوع طلبات عميله المعلّقة، و `restore` العادي مابيرجّعهاش؛ بتفضل OnHold لحد `restore-with-owner` أو رجوع العميل تاني بعد رجوع المتجر. اقتراح: `restore` العادي كمان ينادي release للمتجر | محتاج قرار |
+| Stores / Commerce / Bookables | ~~`restore` العادي للمتجر مابيرجّعش طلباته المعلّقة~~: **اتقرر واتنفذ** (قرار Karim 2026-12-08، D67–D68) — `restore` العادي بيرجّعها بنفس قاعدة `restore-with-owner` | اتقرر |
 | Commerce / Bookables | `CommerceDbContext` و `BookablesDbContext` بقوا بينضموا للـ transaction المشتركة: محتاجة اختبارات الداتابيز تشتغل قبل الدمج زي S2 | محتاج تشغيل |
 | Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
 | Identity | إدارة عناوين العميل (`individual_addresses` موجودة في الدومين) و تاريخ الميلاد: برا الـ PUT profile | محتاج قرار |
@@ -421,6 +421,8 @@
 | D64 | الـ undo في suspend/restore-with-owner idempotent: بيقرا الحساب الأول ويرجّعه بس لو لسه في الحالة الجديدة | undo مكرر أو حساب اتغيّر من حد تاني = no-op |
 | D65 | الـ undo اللي فشل (error أو exception) مابيترميش: port `IStoresCompensationLog` في Stores.Application، وتنفيذه في Stores.Infrastructure بـ `ILogger` (warning للـ undo، error "ROLLBACK FAILED" بالمتجر والمالك والسبب)، والرد هو الغلط الأصلي | Stores.Application مايعتمدش على Logging؛ الحالة اللي بتفضل آمنة للإعادة |
 | D66 | الطلبات المتعلّقة مابتترجعش بـ undo منفصل: هي في transaction المتجر وبترجع معاه؛ ولو اتحفظت برّه، الإعادة مابتعلّقهاش تاني | release منفصل كان هيبعت إشعار "رجع" غلط للعميل |
+| D67 | `POST /api/admin/stores/{id}/restore` العادي بيرجّع طلبات وحجوزات المتجر المعلّقة بنفس قاعدة `restore-with-owner` (مش بتاعة عميل لسه موقوف، الحالة السابقة، الـ 48 ساعة من وقت الرجوع، إشعار للعميل)، جوه transaction المتجر وقبل إشعار المالك؛ الكود مشترك (`StoreRequestHolds.ReleaseAsync`) | قرار Karim؛ D61 و D64 بيتطبقوا (الإعادة بتلاقي اللي لسه OnHold بس) |
+| D68 | `restore` العادي بقى بيشتغل مرة واحدة من غير retry على الـ conflict (زي باقي العمليات اللي بتعدّي موديولات)؛ الـ conflict بيرجع 409 والإعادة آمنة | قبل كده كان بيعمل retry تلقائي، والـ retry مع تعديلات Commerce/Bookables في الذاكرة مش مضمون |
 
 ## 4.4) اقتراحات للقرارات المعلّقة (القرار لـ Karim)
 
