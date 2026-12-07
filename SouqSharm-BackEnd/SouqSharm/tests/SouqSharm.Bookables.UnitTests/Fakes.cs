@@ -224,6 +224,15 @@ internal sealed class FakeBookings : IBookingRequestRepository, IBookingNumberSe
     public Task<IReadOnlyList<BookingRequest>> ListStaleAsync(DateTimeOffset createdBefore, int max, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<BookingRequest>>(Items.Where(b => b.Status == BookingStatus.Requested && b.CreatedAtUtc <= createdBefore).Take(max).ToList());
 
+    public Task<IReadOnlyList<BookingRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<BookingRequest>>(Items
+            .Where(b => (customerId is null || b.CustomerId == customerId) && (storeId is null || b.StoreId == storeId))
+            .Where(b => onHold ? b.Status == BookingStatus.OnHold : b.CanBeHeld)
+            .ToList());
+
+    public Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Items.Count(b => (customerId is null || b.CustomerId == customerId) && (storeId is null || b.StoreId == storeId) && b.IsOpen));
+
     public Task<long> NextAsync(CancellationToken cancellationToken = default) => Task.FromResult(++_next);
 }
 

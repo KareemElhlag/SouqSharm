@@ -2,6 +2,8 @@ using SouqSharm.Bookables.Application.Bookings;
 using SouqSharm.Bookables.Domain.Bookings;
 using SouqSharm.Bookables.Domain.Catalog;
 using SouqSharm.Bookables.Domain.Errors;
+using SouqSharm.Bookables.Domain.Notifications;
+using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.Stores.Contracts;
@@ -211,5 +213,43 @@ public sealed class BookingTests
     {
         var handler = new RequestBookingHandler(_accounts, _stores, _bookables, _bookings, _bookings, _settings, _unitOfWork, _notifications, PlatformTimeZone.Default, _clock);
         return handler.HandleAsync(new RequestBookingCommand(customer ?? Data.Customer, key, bookable.Id.Value, date, time, people, options, null), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Hold_PausesTheBooking_ExpiryIgnoresIt_AndReleaseRestartsThe48Hours()
+    {
+        var activity = Listed(BookableKind.Activity);
+        await Book(activity, Wednesday, "09:00");
+        var booking = Assert.Single(_bookings.Items);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock);
+
+        var held = await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "Fraud reports", Data.Staff, CancellationToken.None);
+        Assert.Equal((1, BookingStatus.OnHold), (held, booking.Status));
+        Assert.Equal(("Fraud reports", Data.Staff), (booking.StatusLog[^1].Note, booking.StatusLog[^1].ActorId));
+        Assert.False(booking.IsStale(Data.Now.AddDays(10), TimeSpan.FromHours(48)));
+        Assert.Equal(1, await holds.CountOpenAsync(HoldTarget.Customer(Data.Customer), CancellationToken.None));
+
+        // On hold: the team cannot move it, but can still cancel it.
+        Assert.True(booking.MoveTo(BookingStatus.Confirmed, null, Data.Staff, Data.Now).IsFailure);
+
+        _clock.UtcNow = Data.Now.AddDays(3);
+        var released = await holds.ReleaseAsync(HoldTarget.Customer(Data.Customer), Data.Staff, CancellationToken.None);
+
+        Assert.Equal((1, BookingStatus.Requested), (released, booking.Status));
+        Assert.False(booking.IsStale(Data.Now.AddDays(4), TimeSpan.FromHours(48)));
+        Assert.True(booking.IsStale(Data.Now.AddDays(5), TimeSpan.FromHours(48)));
+        Assert.Contains(_notifications.Sent, n => n.TemplateKey == BookablesNotifications.BookingHeld);
+        Assert.Contains(_notifications.Sent, n => n.TemplateKey == BookablesNotifications.BookingResumed && n.Parameters["status"] == "Requested");
+    }
+
+    [Fact]
+    public async Task Hold_ForAStore_LeavesOtherStoresAlone()
+    {
+        var activity = Listed(BookableKind.Activity);
+        await Book(activity, Wednesday, "09:00");
+        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock);
+
+        Assert.Equal(0, await holds.HoldAsync(HoldTarget.Store(Guid.NewGuid()), "Fraud", Data.Staff, CancellationToken.None));
+        Assert.Equal(BookingStatus.Requested, Assert.Single(_bookings.Items).Status);
     }
 }

@@ -24,6 +24,15 @@ public interface IBookingRequestRepository : IRepository<BookingRequest, Booking
 
     /// <summary>Still Requested and created before <paramref name="createdBefore"/>.</summary>
     Task<IReadOnlyList<BookingRequest>> ListStaleAsync(DateTimeOffset createdBefore, int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A customer's requests (<paramref name="customerId"/>) or a store's (<paramref name="storeId"/>): the ones that can be
+    /// put on hold (Requested, Contacted, Confirmed), or the ones on hold when <paramref name="onHold"/> is true.
+    /// </summary>
+    Task<IReadOnlyList<BookingRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default);
+
+    /// <summary>Requests not completed and not cancelled (on hold included) of a customer or a store.</summary>
+    Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Next booking number from a database sequence (BK-100001…).</summary>

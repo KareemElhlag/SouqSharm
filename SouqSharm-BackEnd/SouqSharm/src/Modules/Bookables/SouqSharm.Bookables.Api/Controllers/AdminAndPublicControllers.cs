@@ -122,7 +122,7 @@ public sealed class AdminBookableCategoriesController : BookablesControllerBase
 public sealed class AdminBookingsController : BookablesControllerBase
 {
     [EndpointSummary("Search booking requests (team).")]
-    [EndpointDescription("Who: staff with orders.manage. Filters: status, store, kind, number and dates; paged.")]
+    [EndpointDescription("Who: staff with orders.manage. Filters: status, store, kind, number and dates; paged. status=OnHold lists the requests paused while an account is suspended.")]
     [HttpGet]
     [ProducesResponseType<PagedList<BookingListItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -150,7 +150,7 @@ public sealed class AdminBookingsController : BookablesControllerBase
         Ask(handler, new GetBookingQuery(id), cancellationToken);
 
     [EndpointSummary("Move a booking request to its next status.")]
-    [EndpointDescription("Who: staff with orders.manage. Forward only: Requested → Contacted → Confirmed → Completed; Cancelled while open, with a reason. Notifies the customer (BKB.Booking.StatusChanged). Body example: {\"status\":\"Confirmed\",\"note\":null}.")]
+    [EndpointDescription("Who: staff with orders.manage. Forward only: Requested → Contacted → Confirmed → Completed; Cancelled while open, with a reason. Notifies the customer (BKB.Booking.StatusChanged). Body example: {\"status\":\"Confirmed\",\"note\":null}. A request On Hold cannot move until the account is restored (409), but it can be Cancelled; OnHold itself is not a status the team can set.")]
     [HttpPost("{id:guid}/status")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

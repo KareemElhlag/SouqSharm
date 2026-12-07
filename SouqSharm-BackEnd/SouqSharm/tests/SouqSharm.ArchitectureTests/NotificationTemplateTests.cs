@@ -18,6 +18,7 @@ public sealed partial class NotificationTemplateTests
         typeof(SouqSharm.Stores.Domain.Notifications.StoresNotifications),
         typeof(SouqSharm.Listings.Domain.Notifications.ListingsNotifications),
         typeof(SouqSharm.Commerce.Domain.Notifications.CommerceNotifications),
+        typeof(SouqSharm.Bookables.Domain.Notifications.BookablesNotifications),
     ];
 
     [Fact]

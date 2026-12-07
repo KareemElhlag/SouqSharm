@@ -144,7 +144,7 @@ public sealed class MerchantBookablesController : BookablesControllerBase
 public sealed class MerchantBookingsController : BookablesControllerBase
 {
     [EndpointSummary("List booking requests for my store.")]
-    [EndpointDescription("Who: merchants. Read-only; optional status filter; paged.")]
+    [EndpointDescription("Who: merchants. Read-only; optional status filter; paged. OnHold marks requests paused while an account is suspended.")]
     [HttpGet]
     [ProducesResponseType<PagedList<BookingListItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

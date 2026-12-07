@@ -32,6 +32,34 @@ internal sealed class BookingRequestRepository(BookablesDbContext context)
             .Take(max)
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<BookingRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default)
+    {
+        var query = Of(Set, customerId, storeId);
+        query = onHold
+            ? query.Where(b => b.Status == BookingStatus.OnHold)
+            : query.Where(b => b.Status == BookingStatus.Requested || b.Status == BookingStatus.Contacted || b.Status == BookingStatus.Confirmed);
+        return await query.OrderBy(b => b.CreatedAtUtc).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default) =>
+        Of(Set.AsNoTracking(), customerId, storeId)
+            .CountAsync(b => b.Status != BookingStatus.Completed && b.Status != BookingStatus.Cancelled, cancellationToken);
+
+    private static IQueryable<BookingRequest> Of(IQueryable<BookingRequest> query, Guid? customerId, Guid? storeId)
+    {
+        if (customerId is { } customer)
+        {
+            query = query.Where(b => b.CustomerId == customer);
+        }
+
+        if (storeId is { } store)
+        {
+            query = query.Where(b => b.StoreId == store);
+        }
+
+        return query;
+    }
 }
 
 internal sealed class BookingNumberSequence(BookablesDbContext context) : IBookingNumberSequence

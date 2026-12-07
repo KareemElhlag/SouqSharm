@@ -9,7 +9,7 @@ using SouqSharm.SharedKernel.Infrastructure.Persistence;
 namespace SouqSharm.Bookables.Infrastructure.Persistence;
 
 /// <summary>Bookables tables in schema "bookables": items, their categories and booking requests.</summary>
-public sealed class BookablesDbContext(DbContextOptions<BookablesDbContext> options) : ModuleDbContext(options), IBookablesUnitOfWork
+public sealed class BookablesDbContext(DbContextOptions<BookablesDbContext> options) : ModuleDbContext(options), IBookablesUnitOfWork, IJoinsAmbientTransaction
 {
     public const string SchemaName = "bookables";
     public const string BookingNumberSequence = "booking_number_seq";

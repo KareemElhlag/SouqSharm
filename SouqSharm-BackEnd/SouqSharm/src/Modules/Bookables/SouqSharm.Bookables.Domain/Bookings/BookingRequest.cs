@@ -21,6 +21,12 @@ public enum BookingStatus
     Confirmed = 3,
     Completed = 4,
     Cancelled = 5,
+
+    /// <summary>
+    /// Paused while the customer's account (or the store and its owner) is suspended. Not a step of the flow: the request
+    /// goes back to the status it had (kept in the status log) when the account is restored.
+    /// </summary>
+    OnHold = 6,
 }
 
 /// <summary>An option chosen at booking time, copied with its price (never changes afterwards).</summary>
@@ -206,7 +212,8 @@ public sealed class BookingRequest : AggregateRoot<BookingRequestId>
             return Cancel(note, actorId, now);
         }
 
-        if (!Enum.IsDefined(status) || !IsOpen || status <= Status)
+        // On hold: nothing moves until the account is restored (cancelling is still allowed).
+        if (!Enum.IsDefined(status) || !IsOpen || Status == BookingStatus.OnHold || status == BookingStatus.OnHold || status <= Status)
         {
             return BookableErrors.InvalidTransition(Status.ToString(), status.ToString());
         }
@@ -245,7 +252,46 @@ public sealed class BookingRequest : AggregateRoot<BookingRequestId>
             ? Cancel(reason, CustomerId, now)
             : BookableErrors.InvalidTransition(Status.ToString(), nameof(BookingStatus.Cancelled));
 
-    public bool IsStale(DateTimeOffset now, TimeSpan ttl) => Status == BookingStatus.Requested && CreatedAtUtc + ttl <= now;
+    /// <summary>Requested, Contacted and Confirmed can be put on hold; Completed and Cancelled cannot.</summary>
+    public bool CanBeHeld => Status is BookingStatus.Requested or BookingStatus.Contacted or BookingStatus.Confirmed;
+
+    /// <summary>Pauses the request because an account was suspended; the status it had stays in the status log.</summary>
+    public Result Hold(string? reason, Guid actorId, DateTimeOffset now)
+    {
+        if (!CanBeHeld)
+        {
+            return BookableErrors.InvalidTransition(Status.ToString(), nameof(BookingStatus.OnHold));
+        }
+
+        var text = Clean(reason);
+        if (text is null || text.Length > MaxNotesLength)
+        {
+            return BookableErrors.ReasonRequired(MaxNotesLength);
+        }
+
+        Log(BookingStatus.OnHold, text, actorId, now);
+        return Result.Success();
+    }
+
+    /// <summary>Back to the status before the hold (from the status log). Back in Requested, the 48 h count from now.</summary>
+    public Result Release(string? note, Guid actorId, DateTimeOffset now)
+    {
+        if (Status != BookingStatus.OnHold)
+        {
+            return BookableErrors.InvalidTransition(Status.ToString(), "Released");
+        }
+
+        var held = _statusLog.Where(c => c.To == BookingStatus.OnHold).OrderBy(c => c.AtUtc).LastOrDefault();
+        Log(held?.From ?? BookingStatus.Requested, Clean(note), actorId, now);
+        return Result.Success();
+    }
+
+    /// <summary>When the request last entered Requested (placed, or released from a hold).</summary>
+    public DateTimeOffset RequestedSinceUtc =>
+        _statusLog.Where(c => c.To == BookingStatus.Requested).Select(c => (DateTimeOffset?)c.AtUtc).Max() ?? CreatedAtUtc;
+
+    /// <summary>Still Requested <paramref name="ttl"/> after it entered Requested; a request on hold is never stale.</summary>
+    public bool IsStale(DateTimeOffset now, TimeSpan ttl) => Status == BookingStatus.Requested && RequestedSinceUtc + ttl <= now;
 
     private static Money Estimate(Bookable bookable, int people, IReadOnlyList<BookedOption> options)
     {
