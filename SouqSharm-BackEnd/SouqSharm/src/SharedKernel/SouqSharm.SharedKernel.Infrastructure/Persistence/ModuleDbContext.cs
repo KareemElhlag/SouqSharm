@@ -121,6 +121,47 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
     /// </summary>
     public override async Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        if (this is IJoinsAmbientTransaction
+            && _currentTransaction is null
+            && Database.CurrentTransaction is null
+            && Database.GetDbConnection().State == ConnectionState.Closed
+            && TryGetAppService<AmbientTransaction>() is { Transaction: { Connection: { } sharedConnection } shared } ambient
+            && !ReferenceEquals(ambient.Owner, this))
+        {
+            return await SaveInAmbientTransactionAsync(ambient, sharedConnection, shared, acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await SaveTranslatedAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// One save on the ambient transaction's connection, inside that transaction: it commits or rolls back with the
+    /// module that opened it. The context goes back to its own connection afterwards.
+    /// </summary>
+    private async Task<int> SaveInAmbientTransactionAsync(
+        AmbientTransaction ambient,
+        System.Data.Common.DbConnection sharedConnection,
+        System.Data.Common.DbTransaction shared,
+        bool acceptAllChangesOnSuccess,
+        CancellationToken cancellationToken)
+    {
+        var own = Database.GetDbConnection();
+        Database.SetDbConnection(sharedConnection, contextOwnsConnection: false);
+        try
+        {
+            await Database.UseTransactionAsync(shared, cancellationToken).ConfigureAwait(false);
+            ambient.Joined(this);
+            return await SaveTranslatedAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await Database.UseTransactionAsync(null, CancellationToken.None).ConfigureAwait(false);
+            Database.SetDbConnection(own, contextOwnsConnection: false);
+        }
+    }
+
+    private async Task<int> SaveTranslatedAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken)
+    {
         try
         {
             return await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken).ConfigureAwait(false);
@@ -281,6 +322,10 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
                 _currentTransaction = transaction;
                 _currentIsolation = options.Isolation;
 
+                // Contexts that join ambient transactions (the notification engine) save inside this one.
+                var ambient = TryGetAppService<AmbientTransaction>();
+                var ownsAmbient = ambient?.TryOpen(this, transaction.GetDbTransaction()) ?? false;
+
                 try
                 {
                     var value = await operation(ct).ConfigureAwait(false);
@@ -288,6 +333,11 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
                     {
                         await transaction.RollbackAsync(ct).ConfigureAwait(false);
                         ChangeTracker.Clear();
+                        if (ownsAmbient)
+                        {
+                            ambient!.RolledBack();
+                        }
+
                         return value;
                     }
 
@@ -299,11 +349,20 @@ public abstract class ModuleDbContext(DbContextOptions options) : DbContext(opti
                 {
                     await TryRollbackAsync(transaction).ConfigureAwait(false);
                     ChangeTracker.Clear();
+                    if (ownsAmbient)
+                    {
+                        ambient!.RolledBack();
+                    }
+
                     throw;
                 }
                 finally
                 {
                     _currentTransaction = null;
+                    if (ownsAmbient)
+                    {
+                        ambient!.Close(this);
+                    }
                 }
             },
             cancellationToken).ConfigureAwait(false);

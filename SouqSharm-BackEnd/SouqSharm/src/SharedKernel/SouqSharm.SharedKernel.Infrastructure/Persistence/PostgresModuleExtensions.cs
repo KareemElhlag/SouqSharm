@@ -54,15 +54,29 @@ public static class PostgresModuleExtensions
         ArgumentException.ThrowIfNullOrWhiteSpace(schema);
 
         services.AddSharedKernelInfrastructure();
-        services.AddDbContext<TContext>((sp, options) => options
-            .UseNpgsql(connectionString, npgsql => npgsql
+        services.TryAddScoped<AmbientTransaction>();
+
+        // A context that joins ambient transactions gets a connection it does not own (see AmbientTransaction).
+        var joinsAmbient = typeof(IJoinsAmbientTransaction).IsAssignableFrom(typeof(TContext));
+        if (joinsAmbient)
+        {
+            services.TryAddScoped(_ => new OwnConnection<TContext>(connectionString));
+        }
+
+        services.AddDbContext<TContext>((sp, options) =>
+        {
+            void ConfigureNpgsql(Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.NpgsqlDbContextOptionsBuilder npgsql) => npgsql
                 .MigrationsHistoryTable(HistoryRepository.DefaultTableName, schema)
                 .EnableRetryOnFailure(
                     maxRetryCount: (sp.GetService<PersistenceSettings>() ?? PersistenceSettings.Default).MaxRetries,
                     maxRetryDelay: TimeSpan.FromSeconds(1),
-                    errorCodesToAdd: null))
-            .UseSouqNaming()
-            .AddSharedKernelInterceptors(sp));
+                    errorCodesToAdd: null);
+
+            var configured = joinsAmbient
+                ? options.UseNpgsql(sp.GetRequiredService<OwnConnection<TContext>>().Connection, ConfigureNpgsql)
+                : options.UseNpgsql(connectionString, ConfigureNpgsql);
+            configured.UseSouqNaming().AddSharedKernelInterceptors(sp);
+        });
 
         services.AddHealthChecks().AddDbContextCheck<TContext>(name: $"db-{schema}", tags: ["ready"]);
 
