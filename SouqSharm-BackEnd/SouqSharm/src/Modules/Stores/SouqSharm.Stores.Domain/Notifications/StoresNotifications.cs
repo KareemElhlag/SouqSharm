@@ -17,4 +17,13 @@ public static class StoresNotifications
 
     /// <summary>Parameters: {number}, {role}, {reason}.</summary>
     public const string MediaRejected = "STR.Media.Rejected";
+
+    /// <summary>Parameters: {number}. To the merchant just linked as owner (link or transfer).</summary>
+    public const string OwnerLinked = "STR.Store.OwnerLinked";
+
+    /// <summary>Parameters: {number}, {reason}. Also when the owner's account is suspended with the store.</summary>
+    public const string StoreSuspended = "STR.Store.Suspended";
+
+    /// <summary>Parameters: {number}.</summary>
+    public const string StoreRestored = "STR.Store.Restored";
 }

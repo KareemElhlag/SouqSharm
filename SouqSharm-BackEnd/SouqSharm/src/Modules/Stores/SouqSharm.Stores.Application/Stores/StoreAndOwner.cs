@@ -2,6 +2,7 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Errors;
 using SouqSharm.Stores.Domain.Stores;
@@ -19,7 +20,8 @@ internal sealed class SuspendStoreAndOwnerHandler(
     IAccountDirectory accounts,
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<SuspendStoreAndOwnerCommand>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<SuspendStoreAndOwnerCommand>
 {
     public async Task<Result> HandleAsync(SuspendStoreAndOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -40,7 +42,7 @@ internal sealed class SuspendStoreAndOwnerHandler(
         var account = await accounts.FindAsync(ownerId.Value, cancellationToken).ConfigureAwait(false);
         var accountNeedsChange = account is { State: AccountState.Active };
 
-        return await AcrossModules.RunAsync(
+        var suspended = await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Suspend(command.Reason, command.ActorId, clock.UtcNow),
             other: accountNeedsChange
@@ -48,6 +50,14 @@ internal sealed class SuspendStoreAndOwnerHandler(
                 : null,
             undoOther: ct => suspension.ReactivateAsync(ownerId.Value, command.ActorId, ct),
             cancellationToken).ConfigureAwait(false);
+
+        // The owner cannot sign in while suspended; the notice waits in the app for the restore.
+        if (suspended.IsSuccess)
+        {
+            await StoreNotices.SuspendedAsync(notifications, store, command.Reason, cancellationToken).ConfigureAwait(false);
+        }
+
+        return suspended;
     }
 }
 
@@ -57,7 +67,8 @@ internal sealed class RestoreStoreAndOwnerHandler(
     IAccountDirectory accounts,
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<RestoreStoreAndOwnerCommand>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<RestoreStoreAndOwnerCommand>
 {
     public async Task<Result> HandleAsync(RestoreStoreAndOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -78,7 +89,7 @@ internal sealed class RestoreStoreAndOwnerHandler(
         var account = await accounts.FindAsync(ownerId.Value, cancellationToken).ConfigureAwait(false);
         var accountNeedsChange = account is { State: AccountState.Suspended };
 
-        return await AcrossModules.RunAsync(
+        var restored = await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Restore(command.Note, command.ActorId, clock.UtcNow),
             other: accountNeedsChange
@@ -86,6 +97,13 @@ internal sealed class RestoreStoreAndOwnerHandler(
                 : null,
             undoOther: ct => suspension.SuspendAsync(ownerId.Value, "restore-all rolled back", command.ActorId, ct),
             cancellationToken).ConfigureAwait(false);
+
+        if (restored.IsSuccess)
+        {
+            await StoreNotices.RestoredAsync(notifications, store, cancellationToken).ConfigureAwait(false);
+        }
+
+        return restored;
     }
 }
 

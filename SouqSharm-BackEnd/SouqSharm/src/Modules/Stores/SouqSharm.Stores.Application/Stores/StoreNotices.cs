@@ -1,4 +1,5 @@
 using SouqSharm.SharedServices.Contracts.Notifications;
+using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.Stores;
@@ -30,6 +31,20 @@ internal static class StoreNotices
             // Best effort by design; the decision itself is saved.
         }
     }
+
+    public static Task OwnerLinkedAsync(INotificationService notifications, Store store, CancellationToken cancellationToken) =>
+        SendAsync(notifications, store, StoresNotifications.OwnerLinked, new Dictionary<string, string> { ["number"] = store.Number.Value }, cancellationToken);
+
+    public static Task SuspendedAsync(INotificationService notifications, Store store, string? reason, CancellationToken cancellationToken) =>
+        SendAsync(
+            notifications,
+            store,
+            StoresNotifications.StoreSuspended,
+            new Dictionary<string, string> { ["number"] = store.Number.Value, ["reason"] = reason?.Trim() ?? string.Empty },
+            cancellationToken);
+
+    public static Task RestoredAsync(INotificationService notifications, Store store, CancellationToken cancellationToken) =>
+        SendAsync(notifications, store, StoresNotifications.StoreRestored, new Dictionary<string, string> { ["number"] = store.Number.Value }, cancellationToken);
 
     public static string RoleOf(Store store, Guid mediaId) =>
         store.Media.FirstOrDefault(m => m.Id == mediaId)?.Role.ToString().ToLowerInvariant() ?? string.Empty;

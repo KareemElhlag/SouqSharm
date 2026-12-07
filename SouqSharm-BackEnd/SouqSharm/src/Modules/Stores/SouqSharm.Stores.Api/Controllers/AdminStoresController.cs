@@ -81,7 +81,7 @@ public sealed class AdminStoresController : ApiControllerBase
     // ---- Owner --------------------------------------------------------------------------------------------------
 
     [EndpointSummary("Link a merchant account to the store as its owner.")]
-    [EndpointDescription("Who: staff with stores.manage. The account must exist, be a merchant, be active, have its email confirmed (when it has one) and own no other store (one merchant, one store). Refused when the store is Closed or already has an owner (409). Body example: {\"userId\":\"…\"}.")]
+    [EndpointDescription("Who: staff with stores.manage. The account must exist, be a merchant, be active, have its email confirmed (when it has one) and own no other store (one merchant, one store). Refused when the store is Closed or already has an owner (409). Body example: {\"userId\":\"…\"}. Notifies the merchant in the app (STR.Store.OwnerLinked).")]
     [HttpPost("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -93,7 +93,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new LinkStoreOwnerCommand(id, Required(body).UserId, Actor), cancellationToken);
 
     [EndpointSummary("Hand the store to another merchant account.")]
-    [EndpointDescription("Who: staff with stores.manage. Replaces the owner in one step (works while Active); the new account must pass the same checks as linking.")]
+    [EndpointDescription("Who: staff with stores.manage. Replaces the owner in one step (works while Active); the new account must pass the same checks as linking. Notifies the new owner in the app (STR.Store.OwnerLinked).")]
     [HttpPut("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -129,7 +129,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new ActivateStoreCommand(id, Actor), cancellationToken);
 
     [EndpointSummary("Suspend an Active store.")]
-    [EndpointDescription("Who: staff with stores.manage. Active to Suspended with a reason (logged in the status history). The store and its products/bookables stop showing publicly.")]
+    [EndpointDescription("Who: staff with stores.manage. Active to Suspended with a reason (logged in the status history). The store and its products/bookables stop showing publicly. Notifies the owner in the app with the reason (STR.Store.Suspended).")]
     [HttpPost("{id:guid}/suspend")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -141,7 +141,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new SuspendStoreCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Restore a Suspended store.")]
-    [EndpointDescription("Who: staff with stores.manage. Suspended to Active with an optional note; the same go-live rules as activation apply.")]
+    [EndpointDescription("Who: staff with stores.manage. Suspended to Active with an optional note; the same go-live rules as activation apply. Notifies the owner in the app (STR.Store.Restored).")]
     [HttpPost("{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -165,7 +165,7 @@ public sealed class AdminStoresController : ApiControllerBase
 
     /// <summary>Suspends the store and its owner's account together (both or neither).</summary>
     [EndpointSummary("Suspend the store and its owner's account together.")]
-    [EndpointDescription("Who: staff with stores.manage. Suspends the store and the owner account in one operation (both or neither); the owner's sessions end.")]
+    [EndpointDescription("Who: staff with stores.manage. Suspends the store and the owner account in one operation (both or neither); the owner's sessions end. Notifies the owner in the app with the reason (STR.Store.Suspended); it is read after the account is restored.")]
     [HttpPost("{id:guid}/suspend-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -177,7 +177,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new SuspendStoreAndOwnerCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Restore the store and its owner's account together.")]
-    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither).")]
+    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither). Notifies the owner in the app (STR.Store.Restored).")]
     [HttpPost("{id:guid}/restore-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

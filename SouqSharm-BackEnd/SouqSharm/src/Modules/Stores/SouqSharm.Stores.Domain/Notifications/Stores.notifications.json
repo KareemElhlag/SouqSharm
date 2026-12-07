@@ -61,6 +61,51 @@
         "ar": "صورة {role} للمتجر {number} اترفضت: {reason}",
         "ru": "Фото ({role}) магазина {number} не одобрено: {reason}"
       }
+    },
+    "STR.Store.OwnerLinked": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store {number} linked to your account",
+        "ar": "المتجر {number} اتربط بحسابك",
+        "ru": "Магазин {number} привязан к вашему аккаунту"
+      },
+      "body": {
+        "en": "The SouqSharm team linked store {number} to your account. You can now manage its profile, photos and listings.",
+        "ar": "فريق سوق شرم ربط المتجر {number} بحسابك. تقدر دلوقتي تدير ملفه وصوره ومنتجاته.",
+        "ru": "Команда SouqSharm привязала магазин {number} к вашему аккаунту. Теперь вы можете управлять его профилем, фото и товарами."
+      }
+    },
+    "STR.Store.Suspended": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store {number} suspended",
+        "ar": "المتجر {number} اتوقف",
+        "ru": "Магазин {number} приостановлен"
+      },
+      "body": {
+        "en": "Store {number} was suspended and no longer shows to customers: {reason}",
+        "ar": "المتجر {number} اتوقف ومبقاش ظاهر للعملاء: {reason}",
+        "ru": "Магазин {number} приостановлен и больше не виден клиентам: {reason}"
+      }
+    },
+    "STR.Store.Restored": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store {number} is active again",
+        "ar": "المتجر {number} رجع يشتغل",
+        "ru": "Магазин {number} снова активен"
+      },
+      "body": {
+        "en": "Store {number} was restored and shows to customers again.",
+        "ar": "المتجر {number} رجع وبقى ظاهر للعملاء تاني.",
+        "ru": "Магазин {number} восстановлен и снова виден клиентам."
+      }
     }
   }
 }

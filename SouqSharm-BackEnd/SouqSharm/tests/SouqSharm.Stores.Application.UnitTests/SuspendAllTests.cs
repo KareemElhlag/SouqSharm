@@ -2,6 +2,7 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.Stores.Application.Stores;
 using SouqSharm.Stores.Domain.Errors;
+using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.UnitTests;
@@ -11,10 +12,11 @@ public sealed class SuspendAllTests
     private readonly FakeStores _stores = new();
     private readonly FakeAccounts _accounts = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeNotifications _notifications = new();
 
-    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock());
+    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications);
 
-    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock());
+    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications);
 
     [Fact]
     public async Task SuspendAll_SuspendsTheStoreAndTheOwnerAccount()
@@ -98,5 +100,37 @@ public sealed class SuspendAllTests
         Assert.True(result.IsSuccess);
         Assert.Equal(StoreStatus.Active, store.Status);
         Assert.Equal(AccountState.Active, _accounts.Items[owner].State);
+    }
+
+    [Fact]
+    public async Task SuspendAll_AndRestoreAll_NotifyTheOwner_WithTheReason()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+
+        var suspended = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, " fraud ", Data.Staff), CancellationToken.None);
+        var restored = await Restore().HandleAsync(new RestoreStoreAndOwnerCommand(store.Id.Value, null, Data.Staff), CancellationToken.None);
+
+        Assert.True(suspended.IsSuccess);
+        Assert.True(restored.IsSuccess);
+        Assert.Collection(
+            _notifications.Sent,
+            first => Assert.Equal((owner, StoresNotifications.StoreSuspended, "fraud"), (first.RecipientUserId, first.TemplateKey, first.Parameters["reason"])),
+            second => Assert.Equal((owner, StoresNotifications.StoreRestored), (second.RecipientUserId, second.TemplateKey)));
+    }
+
+    [Fact]
+    public async Task SuspendAll_ThatFails_NotifiesNobody()
+    {
+        var owner = _accounts.AddMerchant();
+        var store = Data.Active(owner);
+        _stores.Add(store);
+        _accounts.SuspendFails = new Error("ID.User.InvalidTransition");
+
+        var result = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, "fraud", Data.Staff), CancellationToken.None);
+
+        Assert.True(result.IsFailure);
+        Assert.Empty(_notifications.Sent);
     }
 }

@@ -65,7 +65,8 @@ internal sealed class LinkStoreOwnerHandler(
     IStoreRepository stores,
     IAccountDirectory accounts,
     IStoresUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<LinkStoreOwnerCommand>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<LinkStoreOwnerCommand>
 {
     public async Task<Result> HandleAsync(LinkStoreOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -91,6 +92,7 @@ internal sealed class LinkStoreOwnerHandler(
 
         // Two links racing for the same merchant: the unique index on the owner answers (GEN.Duplicate, 409).
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreNotices.OwnerLinkedAsync(notifications, store, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
@@ -99,7 +101,8 @@ internal sealed class TransferStoreOwnerHandler(
     IStoreRepository stores,
     IAccountDirectory accounts,
     IStoresUnitOfWork unitOfWork,
-    IClock clock) : ICommandHandler<TransferStoreOwnerCommand>
+    IClock clock,
+    INotificationService notifications) : ICommandHandler<TransferStoreOwnerCommand>
 {
     public async Task<Result> HandleAsync(TransferStoreOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -124,6 +127,7 @@ internal sealed class TransferStoreOwnerHandler(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        await StoreNotices.OwnerLinkedAsync(notifications, store, cancellationToken).ConfigureAwait(false);
         return Result.Success();
     }
 }
@@ -213,20 +217,26 @@ internal sealed class ActivateStoreHandler(IStoreRepository stores, IStoresUnitO
     protected override Result Change(Store store, ActivateStoreCommand command) => store.Activate(command.ActorId, clock.UtcNow);
 }
 
-internal sealed class SuspendStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class SuspendStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
     : StoreChangeHandler<SuspendStoreCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(SuspendStoreCommand command) => command.StoreId;
 
     protected override Result Change(Store store, SuspendStoreCommand command) => store.Suspend(command.Reason, command.ActorId, clock.UtcNow);
+
+    protected override Task AfterSaveAsync(Store store, SuspendStoreCommand command, CancellationToken cancellationToken) =>
+        StoreNotices.SuspendedAsync(notifications, store, command.Reason, cancellationToken);
 }
 
-internal sealed class RestoreStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+internal sealed class RestoreStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
     : StoreChangeHandler<RestoreStoreCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(RestoreStoreCommand command) => command.StoreId;
 
     protected override Result Change(Store store, RestoreStoreCommand command) => store.Restore(command.Note, command.ActorId, clock.UtcNow);
+
+    protected override Task AfterSaveAsync(Store store, RestoreStoreCommand command, CancellationToken cancellationToken) =>
+        StoreNotices.RestoredAsync(notifications, store, cancellationToken);
 }
 
 internal sealed class CloseStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
