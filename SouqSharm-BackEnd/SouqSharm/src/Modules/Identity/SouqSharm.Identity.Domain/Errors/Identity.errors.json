@@ -276,6 +276,18 @@
         "ru": "Проверка безопасности не пройдена. Попробуйте ещё раз."
       }
     },
+    "ID.Profile.CityInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "parameters": [
+        "max"
+      ],
+      "messages": {
+        "en": "The city must be at most {max} characters.",
+        "ar": "اسم المدينة لازم يكون {max} حرف بحد أقصى.",
+        "ru": "Название города должно быть не длиннее {max} символов."
+      }
+    },
     "ID.Registration.LanguageUnsupported": {
       "type": "Validation",
       "httpStatus": 400,

@@ -1,5 +1,6 @@
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Application.Auth.Common;
+using SouqSharm.Identity.Domain.Individuals;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
@@ -16,7 +17,11 @@ public sealed record MeResponse(
     bool EmailConfirmed,
     bool PhoneConfirmed,
     string Status,
-    DateTimeOffset? LastLoginAt);
+    DateTimeOffset? LastLoginAt,
+    MeProfile? Profile = null);
+
+/// <summary>A customer's own profile (individual accounts only; null for merchants and staff).</summary>
+public sealed record MeProfile(string FirstName, string LastName, string? City);
 
 internal sealed class GetMeHandler(IUserRepository users) : IQueryHandler<GetMeQuery, MeResponse>
 {
@@ -30,13 +35,19 @@ internal sealed class GetMeHandler(IUserRepository users) : IQueryHandler<GetMeQ
             return Result.Failure<MeResponse>(new Error(SharedKernel.Errors.SharedKernelErrorCodes.General.NotFound));
         }
 
-        return new MeResponse(
-            AccountSummary.From(user),
-            user.Email?.Value,
-            user.PhoneNumber?.Value,
-            user.EmailConfirmed,
-            user.PhoneConfirmed,
-            user.Status.ToString(),
-            user.LastLoginAtUtc);
+        return MeViews.From(user);
     }
+}
+
+internal static class MeViews
+{
+    public static MeResponse From(User user) => new(
+        AccountSummary.From(user),
+        user.Email?.Value,
+        user.PhoneNumber?.Value,
+        user.EmailConfirmed,
+        user.PhoneConfirmed,
+        user.Status.ToString(),
+        user.LastLoginAtUtc,
+        user is Individual individual ? new MeProfile(individual.FirstName, individual.LastName, individual.City) : null);
 }

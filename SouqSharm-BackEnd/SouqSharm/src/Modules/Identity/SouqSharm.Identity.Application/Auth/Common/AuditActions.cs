@@ -14,4 +14,5 @@ public static class AuditActions
     public const string UserSuspended = "identity.user.suspended";
     public const string UserRestored = "identity.user.restored";
     public const string UserClosed = "identity.user.closed";
+    public const string ProfileUpdated = "identity.profile.updated";
 }

@@ -105,4 +105,9 @@ public static class IdentityErrorCodes
         public const string InvalidExperience = "ID.JobSeeker.InvalidExperience";
         public const string TooManySkills = "ID.JobSeeker.TooManySkills";
     }
+
+    public static class Profile
+    {
+        public const string CityInvalid = "ID.Profile.CityInvalid";
+    }
 }
