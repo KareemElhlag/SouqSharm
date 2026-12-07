@@ -1,6 +1,6 @@
 # تقرير الـ Endpoints والجاهزية للإنتاج — SouqSharm Backend
 
-**التاريخ:** 2026-12-07 · **الفرع:** `feature/user-management` (من `feature/api-docs`) · **آخر تحديث:** إدارة المستخدمين + بحث التجار · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
+**التاريخ:** 2026-12-07 · **الفرع:** `feature/notifications-users` (من `feature/user-management`) · **آخر تحديث:** إشعارات الفريق للتاجر والعميل · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
 
 > القاعدة في التقرير ده: أي معلومة مش ظاهرة في الكود مكتوب جنبها **غير مؤكد**. الأوصاف الإنجليزي في الجداول هي نفس الـ `EndpointSummary` اللي بقت ظاهرة في Swagger.
 
@@ -234,7 +234,7 @@
 7. الفريق: `POST /api/admin/stores/{id}/activate` ← محتاج ملف معتمد + مالك (409 غير كده). من هنا المتجر بيظهر في `GET /api/stores` وبيقدر ينشر حسب قدراته (`PUT …/capabilities`).
 8. إيقاف/رجوع: `suspend` · `restore` · `close` (نهائي)، أو `suspend-with-owner` · `restore-with-owner` (المتجر والحساب مع بعض، والجلسات بتتقفل).
    - من شاشة المستخدمين: `POST /api/admin/users/{id}/suspend` لتاجر متجره Active بيمشي على **نفس** handler بتاع `suspend-with-owner` (مش منطق مكرر).
-- **إشعار للتاجر في أي خطوة من دول: مش موجود** (مفيش `NotificationRequest` في Stores).
+- إشعار داخل التطبيق لمالك المتجر عند موافقة/رفض الملف (`STR.Profile.Approved` / `STR.Profile.Rejected` بالسبب) والصور (`STR.Media.Approved` / `STR.Media.Rejected`). المتجر اللي مالوش مالك مابيتبعتلوش حاجة.
 
 ### ب) رفع صورة ← نشر منتج
 
@@ -245,7 +245,7 @@
 5. الفريق (`catalog.manage`): `GET /api/admin/products/pending` ← `GET /api/admin/products/{id}` ← `POST …/approve` بالـ version + الترجمات لكل اللغات (409 لو التاجر عدّل في النص)، أو `reject` بسبب.
 6. المنتج بيظهر في `GET /api/products` و `GET /api/products/{id}` طالما المتجر Active وفيه Products.
 7. العروض: `POST /api/merchant/offers` (نسبة 1–99 أو مبلغ ثابت، فترة مش متداخلة) ← موافقة منفصلة `POST /api/admin/offers/{id}/approve`؛ لحد الموافقة المنتج بيتباع بالسعر الكامل.
-- **إشعار للتاجر بالموافقة/الرفض: مش موجود.**
+- إشعار داخل التطبيق لمالك المتجر: `LST.Product.Approved` / `LST.Product.Rejected` بالسبب، و `LST.Offer.Approved` / `LST.Offer.Rejected` باسم المنتج.
 
 ### ج) حجز نشاط (Activity)
 
@@ -266,7 +266,7 @@
 3. الفريق (`orders.manage`): `POST /api/admin/order-requests/{id}/status` — للأمام بس: **Requested → Contacted → Paid → Shipped → Delivered** (ينفع يتخطى خطوة، عمره ما يرجع)، ملاحظة لحد 1000 حرف في السجل.
 4. **Cancelled**: من الفريق بس، قبل Shipped، بسبب، والمخزون بيرجع. Job كل 15 دقيقة بيلغي اللي فضل Requested أكتر من 48 ساعة (`Commerce:RequestedExpiryHours`) ويرجّع المخزون.
 5. العميل: `GET /api/orders`، `GET /api/orders/{id}`. التاجر: `GET /api/merchant/orders` قراءة بس (Q7).
-- **إشعار للعميل أو التاجر عند طلب جديد أو تغيير حالة: مش موجود** (عكس الحجوزات).
+- إشعارات داخل التطبيق زي الحجوزات: `COM.Order.Requested` لمالك كل متجر بعد الـ checkout، و `COM.Order.StatusChanged` للعميل مع كل تغيير حالة من الفريق ومع الإلغاء الأوتوماتيك.
 
 ## 3) الفجوات لكل موديول (مقارنة بخطة نواة التجارة + المتفق عليه)
 
@@ -285,10 +285,12 @@
 | Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
 | Stores | `GET stores/{id}/status-log` كـ endpoint منفصل (السجل ممكن يكون جوه `GET admin/stores/{id}` — غير مؤكد) | غير مؤكد |
 | Stores | التاجر مايقدرش يطلب فتح متجر؛ الفريق بس بينشئ | محتاج قرار |
-| Stores / Listings | **رد الفريق على الطلبات**: الرفض بسبب موجود، لكن مفيش إشعار للتاجر بالموافقة/الرفض | ناقص |
+| Stores / Listings | ~~رد الفريق على الطلبات~~: إشعار داخل التطبيق للتاجر بموافقة/رفض المتجر والصور والمنتج والعرض | **اتقفل** (feature/notifications-users) |
 | Listings | فلترة عامة بـ `?currency=` للتقدير (في الخطة Q6) مش موجودة في الكود | ناقص |
 | Listings | `If-Match` للـ version: الكود بياخد الـ version في الـ body بدل الـ header | اختلاف عن الخطة (محتاج قرار) |
-| Commerce | **رد الفريق على طلب الشراء** للعميل: الحالة + ملاحظة بس، من غير إشعار ولا رسايل | ناقص |
+| Commerce | ~~إشعارات الطلبات~~: طلب جديد للتاجر + تغيير الحالة للعميل | **اتقفل** (feature/notifications-users) |
+| Commerce | الملاحظة اللي الفريق بيكتبها مع الحالة مش بتوصل في الإشعار (بتفضل في السجل) — رد مكتوب من الفريق للعميل | محتاج قرار |
+| Notifications | الإشعارات الجديدة داخل التطبيق بس؛ الحجوزات InApp + Email. هل نضيف Email (سطر في الـ json)؟ | محتاج قرار |
 | Commerce | التاجر يغيّر حالة الطلب | قراءة بس (Q7 قرار v1) |
 | Commerce | العميل يلغي طلب شراء | مش موجود (Q8: الإلغاء من الفريق بس) |
 | Bookables | قدرات Trips / Hotels / Restaurants متعرّفة في فلاجات المتجر ومالهاش endpoints | محتاج قرار |
@@ -331,6 +333,18 @@
 | D9 | البحث: email أو تليفون أو الاسم، حساس للحروف لأ (`ILIKE`)، وعلامات `%` و `_` بتتعامل كحروف عادية؛ SQL ثابت بـ parameters | الاسم والإيميل في جداول مختلفة (TPT) وورا value converters |
 | D10 | `GET /api/admin/merchants` من غير `unlinked` بيرجّع كل التجار ومعاهم المتجر المربوط (id، رقم، حالة)؛ و `canBeLinked` = مالوش متجر + Active + إيميله مأكد لو عنده إيميل | نفس شروط `POST stores/{id}/owner` |
 
+## 4.2) قرارات صغيرة اتاخدت في الإشعارات (feature/notifications-users)
+
+| # | القرار | السبب |
+| --- | --- | --- |
+| D11 | 10 قوالب جديدة بـ ar/en/ru في `Stores/Listings/Commerce.notifications.json`، والـ keys ثابتة في `StoresNotifications` و `ListingsNotifications` و `CommerceNotifications` زي `IdentityNotifications` | نفس كتالوج الإشعارات، واختبار معماري بيتأكد إن كل key ليه قالب بكل اللغات وبنفس الـ parameters |
+| D12 | القناة InApp بس (الطلب كان "داخل التطبيق") | Email يتضاف بكلمة في الـ json لو اتقرر |
+| D13 | Best effort زي `BookingNotices`: الإشعار بيتبعت بعد الحفظ، وفشله مابيلغيش القرار | القرار نفسه هو المهم والفريق بيتابع على واتساب |
+| D14 | المستلم: مالك المتجر الحالي (Stores من الـ aggregate، Listings/Commerce من `IStoreDirectory`)؛ متجر من غير مالك ← مفيش إشعار | مفيش حد يستلم |
+| D15 | الـ parameters: رقم المتجر للمتجر، اسم المنتج بلغة التاجر للمنتج والعرض، رقم الطلب والحالة (بالإنجليزي زي الحجوزات) للطلبات، والسبب في الرفض | نفس أسلوب `BKB.Booking.*` |
+| D16 | الإلغاء الأوتوماتيك لطلب الشراء (بعد 48 ساعة) بيبعت `COM.Order.StatusChanged` كمان | العميل يعرف إن طلبه اتلغى؛ الحجوزات لسه مابتعملش كده (فجوة صغيرة) |
+| D17 | الـ checkout بنفس الـ Idempotency-Key تاني مابيبعتش إشعارات تاني | الطلبات نفسها مااتعملتش تاني |
+
 ## 5) ترتيب مقترح لتنفيذ الفجوات (خطوات صغيرة)
 
 1. **P0 تشغيل**: قرار الاستضافة والـ reverse proxy + الأسرار (Key Vault/env) + CORS origins.
@@ -338,7 +352,7 @@
 3. **P0 داتا**: backup يومي للـ PostgreSQL + تجربة restore موثّقة.
 4. ~~إدارة المستخدمين~~ (`users.manage`) — **اتعملت**، فاضل قرارات الإغلاق مع الطلبات المفتوحة والاسترجاع مع المتجر.
 5. **تعديل البروفايل للعميل**: `PUT /api/identity/me/profile` فوق `UpdateProfile` الموجودة.
-6. **إشعارات الرد**: موافقة/رفض المتجر والمنتج والعرض للتاجر، وتغيير حالة طلب الشراء للعميل + طلب جديد للتاجر (زي Bookables).
+6. ~~إشعارات الرد~~ — **اتعملت** (داخل التطبيق): موافقة/رفض المتجر والمنتج والعرض للتاجر، وتغيير حالة طلب الشراء للعميل + طلب جديد للتاجر (زي Bookables).
 7. **إعدادات المنصة** (`settings.manage`): WhatsApp والقوالب واللغات من الداتابيز بدل appsettings.
 8. ~~ربط أسهل `GET /api/admin/merchants?unlinked=true`~~ — **اتعمل**.
 9. **Dashboard summary** للفريق ثم للتاجر.
