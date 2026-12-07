@@ -1,22 +1,27 @@
 # تقرير الـ Endpoints والجاهزية للإنتاج — SouqSharm Backend
 
-**التاريخ:** 2026-12-07 · **الفرع:** `feature/api-docs` (من `feature/clean-migrations`) · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
+**التاريخ:** 2026-12-07 · **الفرع:** `feature/user-management` (من `feature/api-docs`) · **آخر تحديث:** إدارة المستخدمين + بحث التجار · **المصدر:** الكود نفسه (Controllers + Handlers + Domain + appsettings + CI + Docker).
 
 > القاعدة في التقرير ده: أي معلومة مش ظاهرة في الكود مكتوب جنبها **غير مؤكد**. الأوصاف الإنجليزي في الجداول هي نفس الـ `EndpointSummary` اللي بقت ظاهرة في Swagger.
 
 ## ملخص سريع
 
-- عدد الـ endpoints: **155** (149 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
+- عدد الـ endpoints: **161** (155 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
 - كل action بقى ليه `EndpointSummary` + `EndpointDescription` + `ProducesResponseType` لكل الأكواد الممكنة، واختبار معماري جديد `EndpointDocumentationTests` بيفشل لو endpoint جديد من غير Summary/Description (مكتوب ومش متشغّل حسب الطلب).
 - الأدوار: `Anonymous` (ضيف)، `Signed in` (أي حساب)، `Individual` (عميل)، `Verified` (عميل مأكد الإيميل)، `Merchant` (تاجر)، `Staff: <permission>` (الفريق بصلاحية).
 - 401 = مش مسجّل دخول، 403 = الدور/الصلاحية غلط، 409 = تعارض حالة أو نسخة، 429 = Rate limit.
 
 ## 1) الـ Endpoints لكل موديول
 
-### الهوية والحسابات (Identity) — 20
+### الهوية والحسابات (Identity) — 25
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
+| GET | `/api/admin/users` | Staff: users.manage | List customer and merchant accounts. | 200, 400, 401, 403 |
+| GET | `/api/admin/users/{id}` | Staff: users.manage | Get one customer or merchant account. | 200, 401, 403, 404 |
+| POST | `/api/admin/users/{id}/suspend` | Staff: users.manage | Suspend an account with a reason. | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/users/{id}/restore` | Staff: users.manage | Restore a suspended account. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/users/{id}/close` | Staff: users.manage | Close an account for good. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/identity/auth/login` | Anonymous | Sign in with email or phone and password. | 200, 400, 401, 403, 429 |
 | POST | `/api/identity/auth/refresh` | Anonymous | Exchange a refresh token for a new token pair. | 200, 401, 409 |
 | POST | `/api/identity/auth/logout` | Signed in | End the current session. | 204, 401 |
@@ -38,10 +43,11 @@
 | GET | `/.well-known/jwks.json` | Anonymous | Get the public signing keys (JWKS). | 200 |
 | GET | `/.well-known/openid-configuration` | Anonymous | Get the token issuer metadata. | 200 |
 
-### المتاجر (Stores) — 35
+### المتاجر (Stores) — 36
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
+| GET | `/api/admin/merchants` | Staff: stores.manage | Search merchant accounts, e.g. those not linked to a store yet. | 200, 401, 403 |
 | POST | `/api/admin/stores` | Staff: stores.manage | Create a store (Draft). | 201, 400, 401, 403 |
 | GET | `/api/admin/stores` | Staff: stores.manage | List stores for the team. | 200, 401, 403 |
 | GET | `/api/admin/stores/review-queue` | Staff: stores.manage | List store items waiting for review. | 200, 401, 403 |
@@ -222,11 +228,12 @@
 2. التاجر يسجّل دخول `POST /api/identity/auth/login` ثم `POST /api/identity/verification/email/send` ثم `POST /api/identity/verification/email/confirm` بالكود (OTP 6 أرقام، صالح 10 دقايق). بعدها `POST /api/identity/auth/refresh` عشان الـ token يبقى فيه verified.
 3. الفريق (`stores.manage`): `POST /api/admin/stores` ← متجر **Draft** برقم `SS-…`، فئة، عملة، وأول ملف (اسم/وصف بلغة واحدة) **مستني موافقة**. القدرات بتيجي من افتراضي الفئة.
 4. الفريق: `POST /api/admin/stores/{id}/owner` بـ `userId` التاجر. الشروط: حساب Merchant، نشط، إيميله مأكد لو عنده إيميل، ومالوش متجر تاني (متجر واحد لكل تاجر). المتجر Closed أو له مالك ← 409.
-   - البحث عن التاجرين اللي لسه مش مربوطين (`GET merchants?unlinked=true` في الخطة) **مش موجود** ← الفريق محتاج الـ userId من برا.
+   - الـ userId بيتجاب من `GET /api/admin/merchants?unlinked=true&search=…` (`stores.manage`): التجار اللي لسه مالهمش متجر، و `canBeLinked` بتقول لو الحساب هيعدّي شروط الربط.
 5. التاجر: `GET /api/merchant/store` (404 قبل الربط) ← يعدّل الملف `PUT /api/merchant/store/profile` (202، اقتراح واحد مستني في المرة) ويرفع صور: `POST /api/files` (purpose `store-media`) ثم `POST /api/merchant/store/media` (logo/cover/gallery).
 6. الفريق: `GET /api/admin/stores/review-queue` ← `POST …/profile-revisions/{revisionId}/approve` بالترجمات لكل اللغات (ar, en, ru) أو `reject` بسبب، و `POST …/media/{mediaId}/approve|reject`.
 7. الفريق: `POST /api/admin/stores/{id}/activate` ← محتاج ملف معتمد + مالك (409 غير كده). من هنا المتجر بيظهر في `GET /api/stores` وبيقدر ينشر حسب قدراته (`PUT …/capabilities`).
 8. إيقاف/رجوع: `suspend` · `restore` · `close` (نهائي)، أو `suspend-with-owner` · `restore-with-owner` (المتجر والحساب مع بعض، والجلسات بتتقفل).
+   - من شاشة المستخدمين: `POST /api/admin/users/{id}/suspend` لتاجر متجره Active بيمشي على **نفس** handler بتاع `suspend-with-owner` (مش منطق مكرر).
 - **إشعار للتاجر في أي خطوة من دول: مش موجود** (مفيش `NotificationRequest` في Stores).
 
 ### ب) رفع صورة ← نشر منتج
@@ -265,14 +272,17 @@
 
 | الموديول | الفجوة | الحالة |
 | --- | --- | --- |
-| Identity | **إدارة المستخدمين**: `GET users`، `GET users/{id}`، `suspend/restore/close` (صلاحية `users.manage` متعرّفة ومحدش بيستخدمها) | ناقص |
+| Identity | ~~إدارة المستخدمين~~: `GET /api/admin/users` (نوع، حالة، بحث، pagination)، `GET users/{id}`، `suspend` · `restore` · `close` بصلاحية `users.manage`، وكله في الـ audit | **اتقفل** (feature/user-management) |
 | Identity | **تعديل البروفايل للعميل**: `Individual.UpdateProfile` موجودة في الـ Domain من غير endpoint | ناقص |
 | Identity | تغيير الإيميل/التليفون، وتأكيد التليفون (الكود بيقول "Phone verification is postponed") | ناقص / مؤجل |
 | Identity | حذف الحساب بطلب المستخدم | ناقص (غير مؤكد إذا كان متفق عليه) |
 | Identity | إدارة الفريق: مفيش إيقاف/حذف staff، بس إنشاء وتعديل صلاحيات وقائمة | ناقص جزئي |
 | Platform | **إعدادات المنصة** `GET/PUT settings/{key}` (WhatsApp، القوالب، اللغات) — `settings.manage` متعرّفة ومش مستخدمة؛ القيم في appsettings | ناقص |
 | Platform | `GET dashboard/summary` للفريق والتاجر | ناقص |
-| Stores | `GET merchants?unlinked=true` للربط | ناقص |
+| Stores | ~~`GET merchants?unlinked=true`~~ للربط: `GET /api/admin/merchants?unlinked=true&search=` بصلاحية `stores.manage` | **اتقفل** (feature/user-management) |
+| Identity | إغلاق حساب عميل عنده طلبات شراء أو حجوزات مفتوحة: حاليًا بيتقفل عادي والطلبات بتفضل مع الفريق | محتاج قرار |
+| Identity | الاسترجاع (restore) بيرجّع الحساب بس؛ هل يرجّع المتجر الموقوف معاه أوتوماتيك؟ | محتاج قرار |
+| Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
 | Stores | `GET stores/{id}/status-log` كـ endpoint منفصل (السجل ممكن يكون جوه `GET admin/stores/{id}` — غير مؤكد) | غير مؤكد |
 | Stores | التاجر مايقدرش يطلب فتح متجر؛ الفريق بس بينشئ | محتاج قرار |
 | Stores / Listings | **رد الفريق على الطلبات**: الرفض بسبب موجود، لكن مفيش إشعار للتاجر بالموافقة/الرفض | ناقص |
@@ -306,16 +316,31 @@
 | الأمان | JWT + refresh rotation + جلسات (حد 10)، صلاحيات للفريق، security headers (nosniff، X-Frame DENY، Referrer، CSP)، Idempotency-Key للشراء والحجز، ProblemDetails من غير تفاصيل داخلية، Swagger و `_diag` في Development بس | موجود | — |
 | الأمان (ناقص) | مراجعة pentest، سياسة CORS نهائية، تدوير مفاتيح JWT في الإنتاج (KeyRing يدعم أكتر من مفتاح) — غير مؤكد التشغيل | محتاج قرار | P1 |
 
+## 4.1) قرارات صغيرة اتاخدت في إدارة المستخدمين (feature/user-management)
+
+| # | القرار | السبب |
+| --- | --- | --- |
+| D1 | `/api/admin/users` للأفراد والتجار بس؛ حسابات الفريق بتفضل في `/api/admin/staff` (`staff.manage`)، و `GET users/{id}` لحساب staff بيرجّع 404، و `type=staff` بيرجّع 400 | صلاحيتين منفصلتين، ومحدش بـ `users.manage` يوقف زميل في الفريق |
+| D2 | إيقاف تاجر متجره **Active** بيروح لـ `SuspendStoreAndOwnerCommand` (نفس handler الـ suspend-with-owner) عن طريق port في `Identity.Contracts` اسمه `IOwnedStoreActions` و Stores هو اللي بينفّذه | المنطق في مكان واحد، و Identity مايعتمدش على Stores |
+| D3 | تاجر متجره Draft أو Suspended أو Closed أو مالوش متجر ← الحساب بيتوقف لوحده | مفيش متجر live محتاج مسؤول |
+| D4 | `restore` بيرجّع الحساب بس؛ المتجر بيترجع من شاشة المتجر (`restore` أو `restore-with-owner`) | رجوع المتجر ليه شروط go-live خاصة بيه |
+| D5 | `close` محتاج سبب (لحد 1000 حرف) بيتسجل في الـ audit بس (مفيش عمود له)، ونهائي، وبيقفل كل الجلسات | الإغلاق نهائي في الـ Domain أصلًا |
+| D6 | تاجر لسه مالك لمتجر مش Closed ← `close` بيرجّع 409 `ID.User.OwnsStore` | متجر عمره ما يفضل من غير مالك موجود |
+| D7 | الـ audit: تغيير حالة الـ User بيتسجل أوتوماتيك (الكيان `[Audited]`)، وفوقه أحداث صريحة `identity.user.suspended` · `restored` · `closed` بالسبب ورقم المتجر | "مين عمل إيه وليه" في سطر واحد |
+| D8 | الإيقاف بقى كمان بيمسح كاش الجلسات (`ISessionValidator.Forget`) جوه `AccountSuspension` المشترك، فالـ access token القديم بيترفض على نفس السيرفر فورًا (وعلى سيرفرات تانية خلال 30 ثانية) | "إيقاف المستخدم بيقفل كل جلساته" فعلًا، وده بيفيد suspend-with-owner كمان |
+| D9 | البحث: email أو تليفون أو الاسم، حساس للحروف لأ (`ILIKE`)، وعلامات `%` و `_` بتتعامل كحروف عادية؛ SQL ثابت بـ parameters | الاسم والإيميل في جداول مختلفة (TPT) وورا value converters |
+| D10 | `GET /api/admin/merchants` من غير `unlinked` بيرجّع كل التجار ومعاهم المتجر المربوط (id، رقم، حالة)؛ و `canBeLinked` = مالوش متجر + Active + إيميله مأكد لو عنده إيميل | نفس شروط `POST stores/{id}/owner` |
+
 ## 5) ترتيب مقترح لتنفيذ الفجوات (خطوات صغيرة)
 
 1. **P0 تشغيل**: قرار الاستضافة والـ reverse proxy + الأسرار (Key Vault/env) + CORS origins.
 2. **P0 تخزين**: provider سحابي لـ `IObjectStorage` (S3-compatible — المزوّد محتاج قرار) + نقل `local` للـ Development بس.
 3. **P0 داتا**: backup يومي للـ PostgreSQL + تجربة restore موثّقة.
-4. **إدارة المستخدمين** (`users.manage`): list/get/suspend/restore/close — endpoint واحد في كل commit.
+4. ~~إدارة المستخدمين~~ (`users.manage`) — **اتعملت**، فاضل قرارات الإغلاق مع الطلبات المفتوحة والاسترجاع مع المتجر.
 5. **تعديل البروفايل للعميل**: `PUT /api/identity/me/profile` فوق `UpdateProfile` الموجودة.
 6. **إشعارات الرد**: موافقة/رفض المتجر والمنتج والعرض للتاجر، وتغيير حالة طلب الشراء للعميل + طلب جديد للتاجر (زي Bookables).
 7. **إعدادات المنصة** (`settings.manage`): WhatsApp والقوالب واللغات من الداتابيز بدل appsettings.
-8. **ربط أسهل**: `GET /api/admin/merchants?unlinked=true`.
+8. ~~ربط أسهل `GET /api/admin/merchants?unlinked=true`~~ — **اتعمل**.
 9. **Dashboard summary** للفريق ثم للتاجر.
 10. **مزوّد SMS/WhatsApp** + تأكيد التليفون.
 11. **Docker إنتاج**: `USER app`، compose/manifest للإنتاج، خطوة migrations في الـ deploy.
