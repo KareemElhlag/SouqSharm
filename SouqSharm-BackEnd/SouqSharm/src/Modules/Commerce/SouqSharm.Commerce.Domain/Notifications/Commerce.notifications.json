@@ -31,6 +31,36 @@
         "ar": "طلب الشراء {number} بقى {status}.",
         "ru": "Ваша заявка {number} теперь в статусе {status}."
       }
+    },
+    "COM.Order.Held": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Order {number} on hold",
+        "ar": "الطلب {number} متعلّق",
+        "ru": "Заказ {number} приостановлен"
+      },
+      "body": {
+        "en": "Purchase request {number} is on hold while an account is suspended. It continues where it was once the account is restored.",
+        "ar": "طلب الشراء {number} متعلّق لأن فيه حساب موقوف، وهيكمّل من مكانه لما الحساب يرجع.",
+        "ru": "Заявка {number} приостановлена, пока аккаунт заблокирован. Она продолжится с того же места после восстановления."
+      }
+    },
+    "COM.Order.Resumed": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Order {number} resumed",
+        "ar": "الطلب {number} رجع",
+        "ru": "Заказ {number} возобновлён"
+      },
+      "body": {
+        "en": "Purchase request {number} is active again, back to {status}.",
+        "ar": "طلب الشراء {number} رجع يتحرك تاني، وحالته {status}.",
+        "ru": "Заявка {number} снова активна, статус {status}."
+      }
     }
   }
 }

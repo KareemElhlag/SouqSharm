@@ -1,10 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Commerce.Application.Abstractions;
+using SouqSharm.Commerce.Application.Orders;
 using SouqSharm.Commerce.Contracts;
 using SouqSharm.Commerce.Infrastructure.Persistence;
 using SouqSharm.Commerce.Infrastructure.Repositories;
 using SouqSharm.Commerce.Infrastructure.Services;
+using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
@@ -29,6 +31,7 @@ public static class CommerceInfrastructureExtensions
         services.AddScoped<IOrderNumberSequence, OrderNumberSequence>();
         services.AddScoped<IOrderQueries, OrderQueries>();
         services.AddScoped<IOrderStatistics, OrderStatistics>();
+        services.AddScoped<IOpenRequestHolds, OrderHolds>();
         services.AddSingleton<ICommerceSettings, ConfigurationCommerceSettings>();
         services.AddHostedService<OrderExpiryJob>();
         services.AddHandlersFromAssembly(typeof(ICommerceUnitOfWork).Assembly);

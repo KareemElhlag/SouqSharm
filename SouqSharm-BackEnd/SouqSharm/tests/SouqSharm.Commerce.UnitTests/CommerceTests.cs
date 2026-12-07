@@ -266,4 +266,44 @@ public sealed class CheckoutTests
         var changed = Assert.Single(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderStatusChanged);
         Assert.Equal((customer, order.Number, "Contacted"), (changed.RecipientUserId, changed.Parameters["number"], changed.Parameters["status"]));
     }
+
+    [Fact]
+    public async Task Hold_KeepsTheStock_ExpiryIgnoresIt_ReleaseGoesBackToThePreviousStatus()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
+        var holds = new OrderHolds(_world, _world, _world, _world);
+        var actor = Guid.NewGuid();
+
+        var held = await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", actor, CancellationToken.None);
+
+        Assert.Equal(2, held);
+        Assert.All(_world.Orders, o => Assert.Equal(OrderStatus.OnHold, o.Status));
+        Assert.DoesNotContain(_world.StockCalls, c => c.StartsWith("release", StringComparison.Ordinal));
+        Assert.Equal(("Fraud reports", actor), (_world.Orders[0].StatusLog[^1].Note, _world.Orders[0].StatusLog[^1].ActorId));
+        Assert.True((await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(_world.Orders[0].Id.Value, "shipped", null, actor), CancellationToken.None)).IsFailure);
+
+        _world.UtcNow = World.Start.AddHours(100);
+        Assert.Equal(0, (await _world.Expire().HandleAsync(new ExpireStaleOrdersCommand(), CancellationToken.None)).Value);
+
+        var released = await holds.ReleaseAsync(HoldTarget.Customer(customer), actor, CancellationToken.None);
+
+        Assert.Equal(2, released);
+        Assert.Contains(_world.Orders, o => o.Status == OrderStatus.Paid);
+        Assert.Contains(_world.Orders, o => o.Status == OrderStatus.Requested && o.RequestedSinceUtc == World.Start.AddHours(100));
+        Assert.Equal(2, _world.Sent.Count(n => n.TemplateKey == CommerceNotifications.OrderResumed));
+    }
+
+    [Fact]
+    public async Task Hold_SkipsShippedRequests_AndCountOpen_IncludesThem()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "shipped", null, Guid.NewGuid()), CancellationToken.None);
+        var holds = new OrderHolds(_world, _world, _world, _world);
+
+        Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(2, await holds.CountOpenAsync(HoldTarget.Customer(customer), CancellationToken.None));
+    }
 }

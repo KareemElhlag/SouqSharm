@@ -21,6 +21,12 @@ public enum OrderStatus
     Shipped = 4,
     Delivered = 5,
     Cancelled = 6,
+
+    /// <summary>
+    /// Paused while the customer's account (or the store and its owner) is suspended. Not a step of the flow: the request
+    /// goes back to the status it had (kept in the status log) when the account is restored.
+    /// </summary>
+    OnHold = 7,
 }
 
 /// <summary>
@@ -173,7 +179,8 @@ public sealed class OrderRequest : AggregateRoot<OrderRequestId>
             return Cancel(note, actorId, now);
         }
 
-        if (!Enum.IsDefined(status) || !IsOpen || status <= Status)
+        // On hold: nothing moves until the account is restored (cancelling is still allowed).
+        if (!Enum.IsDefined(status) || !IsOpen || Status == OrderStatus.OnHold || status == OrderStatus.OnHold || status <= Status)
         {
             return CommerceErrors.InvalidTransition(Status.ToString(), status.ToString());
         }
@@ -187,6 +194,47 @@ public sealed class OrderRequest : AggregateRoot<OrderRequestId>
         Log(status, text, actorId, now);
         return Result.Success();
     }
+
+    /// <summary>Requested, Contacted and Paid can be put on hold; Shipped, Delivered and Cancelled cannot.</summary>
+    public bool CanBeHeld => Status is OrderStatus.Requested or OrderStatus.Contacted or OrderStatus.Paid;
+
+    /// <summary>
+    /// Pauses the request because an account was suspended. The status it had stays in the status log (from), with who
+    /// did it, why and when; the stock stays reserved.
+    /// </summary>
+    public Result Hold(string? reason, Guid actorId, DateTimeOffset now)
+    {
+        if (!CanBeHeld)
+        {
+            return CommerceErrors.InvalidTransition(Status.ToString(), nameof(OrderStatus.OnHold));
+        }
+
+        var text = Clean(reason);
+        if (text is null || text.Length > MaxNoteLength)
+        {
+            return CommerceErrors.ReasonRequired(MaxNoteLength);
+        }
+
+        Log(OrderStatus.OnHold, text, actorId, now);
+        return Result.Success();
+    }
+
+    /// <summary>Back to the status before the hold (from the status log). A request back in Requested gets a new 48 h from now.</summary>
+    public Result Release(string? note, Guid actorId, DateTimeOffset now)
+    {
+        if (Status != OrderStatus.OnHold)
+        {
+            return CommerceErrors.InvalidTransition(Status.ToString(), "Released");
+        }
+
+        var held = _statusLog.Where(c => c.To == OrderStatus.OnHold).OrderBy(c => c.AtUtc).LastOrDefault();
+        Log(held?.From ?? OrderStatus.Requested, Clean(note), actorId, now);
+        return Result.Success();
+    }
+
+    /// <summary>When the request last entered Requested (placed, or released from a hold).</summary>
+    public DateTimeOffset RequestedSinceUtc =>
+        _statusLog.Where(c => c.To == OrderStatus.Requested).Select(c => (DateTimeOffset?)c.AtUtc).Max() ?? CreatedAtUtc;
 
     /// <summary>
     /// Cancels before shipping, with a reason. The stock must then be given back by the caller
@@ -210,8 +258,11 @@ public sealed class OrderRequest : AggregateRoot<OrderRequestId>
         return Result.Success();
     }
 
-    /// <summary>Q9: a request still Requested after <paramref name="ttl"/> is cancelled by the system.</summary>
-    public bool IsStale(DateTimeOffset now, TimeSpan ttl) => Status == OrderStatus.Requested && CreatedAtUtc + ttl <= now;
+    /// <summary>
+    /// Q9: a request still Requested <paramref name="ttl"/> after it entered Requested is cancelled by the system. A request
+    /// on hold is never stale; after a release the time counts again from the release.
+    /// </summary>
+    public bool IsStale(DateTimeOffset now, TimeSpan ttl) => Status == OrderStatus.Requested && RequestedSinceUtc + ttl <= now;
 
     public void MarkStockReleased() => StockReleased = true;
 

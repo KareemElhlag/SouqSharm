@@ -149,6 +149,15 @@ internal sealed class World :
     public Task<IReadOnlyList<OrderRequest>> ListUnreleasedAsync(int max, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<OrderRequest>>(Orders.Where(o => !o.StockReleased).Take(max).ToList());
 
+    public Task<IReadOnlyList<OrderRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<OrderRequest>>(Orders
+            .Where(o => (customerId is null || o.CustomerId == customerId) && (storeId is null || o.StoreId == storeId))
+            .Where(o => onHold ? o.Status == OrderStatus.OnHold : o.CanBeHeld)
+            .ToList());
+
+    public Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Orders.Count(o => (customerId is null || o.CustomerId == customerId) && (storeId is null || o.StoreId == storeId) && o.IsOpen));
+
     // IOrderNumberSequence
     public Task<long> NextAsync(CancellationToken cancellationToken = default) => Task.FromResult(++_number);
 

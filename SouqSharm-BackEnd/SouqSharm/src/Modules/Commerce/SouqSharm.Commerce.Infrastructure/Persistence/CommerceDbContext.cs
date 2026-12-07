@@ -12,7 +12,7 @@ using SouqSharm.SharedKernel.Primitives;
 namespace SouqSharm.Commerce.Infrastructure.Persistence;
 
 /// <summary>Commerce tables in schema "commerce": carts and purchase requests.</summary>
-public sealed class CommerceDbContext(DbContextOptions<CommerceDbContext> options) : ModuleDbContext(options), ICommerceUnitOfWork
+public sealed class CommerceDbContext(DbContextOptions<CommerceDbContext> options) : ModuleDbContext(options), ICommerceUnitOfWork, IJoinsAmbientTransaction
 {
     public const string SchemaName = "commerce";
     public const string OrderNumberSequence = "order_number_seq";

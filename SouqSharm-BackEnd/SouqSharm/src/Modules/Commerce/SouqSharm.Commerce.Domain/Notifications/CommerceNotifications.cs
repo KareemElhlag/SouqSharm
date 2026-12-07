@@ -11,4 +11,10 @@ public static class CommerceNotifications
 
     /// <summary>Parameters: {number}, {status} (to the customer).</summary>
     public const string OrderStatusChanged = "COM.Order.StatusChanged";
+
+    /// <summary>Parameters: {number} (to the customer, when the request is put on hold).</summary>
+    public const string OrderHeld = "COM.Order.Held";
+
+    /// <summary>Parameters: {number}, {status} (to the customer, when the hold ends).</summary>
+    public const string OrderResumed = "COM.Order.Resumed";
 }

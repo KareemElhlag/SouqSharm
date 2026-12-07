@@ -31,6 +31,34 @@ internal sealed class OrderRequestRepository(CommerceDbContext context)
 
     public async Task<IReadOnlyList<OrderRequest>> ListUnreleasedAsync(int max, CancellationToken cancellationToken = default) =>
         await QueryForLoad.Where(o => !o.StockReleased).Take(max).ToListAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<OrderRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default)
+    {
+        var query = Of(QueryForLoad, customerId, storeId);
+        query = onHold
+            ? query.Where(o => o.Status == OrderStatus.OnHold)
+            : query.Where(o => o.Status == OrderStatus.Requested || o.Status == OrderStatus.Contacted || o.Status == OrderStatus.Paid);
+        return await query.OrderBy(o => o.CreatedAtUtc).ToListAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default) =>
+        Of(Set.AsNoTracking(), customerId, storeId)
+            .CountAsync(o => o.Status != OrderStatus.Delivered && o.Status != OrderStatus.Cancelled, cancellationToken);
+
+    private static IQueryable<OrderRequest> Of(IQueryable<OrderRequest> query, Guid? customerId, Guid? storeId)
+    {
+        if (customerId is { } customer)
+        {
+            query = query.Where(o => o.CustomerId == customer);
+        }
+
+        if (storeId is { } store)
+        {
+            query = query.Where(o => o.StoreId == store);
+        }
+
+        return query;
+    }
 }
 
 internal sealed class OrderNumberSequence(CommerceDbContext context) : IOrderNumberSequence

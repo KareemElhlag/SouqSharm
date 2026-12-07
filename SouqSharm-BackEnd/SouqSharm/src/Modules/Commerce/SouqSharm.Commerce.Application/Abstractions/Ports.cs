@@ -23,6 +23,15 @@ public interface IOrderRequestRepository : IRepository<OrderRequest, OrderReques
 
     /// <summary>Cancelled requests whose stock was not given back yet (retry).</summary>
     Task<IReadOnlyList<OrderRequest>> ListUnreleasedAsync(int max, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A customer's requests (<paramref name="customerId"/>) or a store's (<paramref name="storeId"/>): the ones that can be
+    /// put on hold (Requested, Contacted, Paid), or the ones on hold when <paramref name="onHold"/> is true.
+    /// </summary>
+    Task<IReadOnlyList<OrderRequest>> ListForHoldAsync(Guid? customerId, Guid? storeId, bool onHold, CancellationToken cancellationToken = default);
+
+    /// <summary>Requests not delivered and not cancelled (on hold included) of a customer or a store.</summary>
+    Task<int> CountOpenAsync(Guid? customerId, Guid? storeId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Next purchase request number from a database sequence.</summary>
