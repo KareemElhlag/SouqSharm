@@ -456,6 +456,36 @@
         "ru": "Аккаунт не найден."
       }
     },
+    "ID.User.TypeInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Choose an account type: individual or merchant.",
+        "ar": "اختر نوع الحساب: individual أو merchant.",
+        "ru": "Выберите тип аккаунта: individual или merchant."
+      }
+    },
+    "ID.User.StatusInvalid": {
+      "type": "Validation",
+      "httpStatus": 400,
+      "messages": {
+        "en": "Choose a status: Active, Suspended or Closed.",
+        "ar": "اختر الحالة: Active أو Suspended أو Closed.",
+        "ru": "Выберите статус: Active, Suspended или Closed."
+      }
+    },
+    "ID.User.OwnsStore": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "parameters": [
+        "storeNumber"
+      ],
+      "messages": {
+        "en": "This merchant owns store {storeNumber}. Close the store or unlink the owner first.",
+        "ar": "هذا التاجر يملك المتجر {storeNumber}. أغلق المتجر أو افصل المالك أولاً.",
+        "ru": "Этот продавец владеет магазином {storeNumber}. Сначала закройте магазин или отвяжите владельца."
+      }
+    },
     "ID.Registration.ContactRequired": {
       "type": "Validation",
       "httpStatus": 400,

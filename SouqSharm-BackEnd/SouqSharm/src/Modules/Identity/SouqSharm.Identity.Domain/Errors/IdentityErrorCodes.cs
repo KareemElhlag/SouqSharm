@@ -85,6 +85,9 @@ public static class IdentityErrorCodes
         public const string InvalidTransition = "ID.User.InvalidTransition";
         public const string ReasonRequired = "ID.User.ReasonRequired";
         public const string NotFound = "ID.User.NotFound";
+        public const string TypeInvalid = "ID.User.TypeInvalid";
+        public const string StatusInvalid = "ID.User.StatusInvalid";
+        public const string OwnsStore = "ID.User.OwnsStore";
     }
 
     public static class Address

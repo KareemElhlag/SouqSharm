@@ -12,6 +12,8 @@ public static class UserErrors
     public static readonly Error EmailTaken = new(IdentityErrorCodes.User.EmailTaken);
     public static readonly Error PhoneTaken = new(IdentityErrorCodes.User.PhoneTaken);
     public static readonly Error NotFound = new(IdentityErrorCodes.User.NotFound);
+    public static readonly Error TypeInvalid = new(IdentityErrorCodes.User.TypeInvalid);
+    public static readonly Error StatusInvalid = new(IdentityErrorCodes.User.StatusInvalid);
     public static readonly Error ContactRequired = new Error(IdentityErrorCodes.Registration.ContactRequired).ForField("email");
 
     public static Error LockedOut(DateTimeOffset untilUtc) =>
@@ -20,6 +22,8 @@ public static class UserErrors
 
     public static Error ReasonRequired(int max) =>
         new(IdentityErrorCodes.User.ReasonRequired, ("max", max.ToString(CultureInfo.InvariantCulture)));
+
+    public static Error OwnsStore(string storeNumber) => new(IdentityErrorCodes.User.OwnsStore, ("storeNumber", storeNumber));
 
     public static Error InvalidTransition(UserStatus from, UserStatus to) =>
         new(IdentityErrorCodes.User.InvalidTransition, ("from", from.ToString()), ("to", to.ToString()));

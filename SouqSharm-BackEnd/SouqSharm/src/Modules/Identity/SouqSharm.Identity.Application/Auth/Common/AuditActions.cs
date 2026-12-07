@@ -11,4 +11,7 @@ public static class AuditActions
     public const string PasswordReset = "identity.password.reset";
     public const string SessionRevoked = "identity.session.revoked";
     public const string RefreshTokenReused = "identity.session.refresh_token_reused";
+    public const string UserSuspended = "identity.user.suspended";
+    public const string UserRestored = "identity.user.restored";
+    public const string UserClosed = "identity.user.closed";
 }

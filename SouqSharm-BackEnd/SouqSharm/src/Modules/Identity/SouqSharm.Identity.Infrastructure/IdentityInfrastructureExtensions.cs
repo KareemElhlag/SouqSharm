@@ -111,6 +111,7 @@ public static class IdentityInfrastructureExtensions
         services.AddUniqueConstraintError(IdentityConstraints.UniquePhone, UserErrors.PhoneTaken.ForField("phone"));
 
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<INotificationRecipientDirectory, IdentityNotificationRecipients>();
         services.AddScoped<IIndividualRepository, IndividualRepository>();
         services.AddScoped<IMerchantRepository, MerchantRepository>();
