@@ -72,28 +72,33 @@ internal sealed class LinkStoreOwnerHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var store = await stores.GetByIdAsync(new StoreId(command.StoreId), cancellationToken).ConfigureAwait(false);
-        if (store is null)
-        {
-            return StoreErrors.StoreNotFound;
-        }
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var store = await stores.GetByIdAsync(new StoreId(command.StoreId), ct).ConfigureAwait(false);
+                if (store is null)
+                {
+                    return StoreErrors.StoreNotFound;
+                }
 
-        var eligible = await OwnerRules.CheckAsync(command.UserId, accounts, stores, cancellationToken).ConfigureAwait(false);
-        if (eligible.IsFailure)
-        {
-            return eligible;
-        }
+                var eligible = await OwnerRules.CheckAsync(command.UserId, accounts, stores, ct).ConfigureAwait(false);
+                if (eligible.IsFailure)
+                {
+                    return eligible;
+                }
 
-        var linked = store.LinkOwner(command.UserId, command.ActorId, clock.UtcNow);
-        if (linked.IsFailure)
-        {
-            return linked;
-        }
+                var linked = store.LinkOwner(command.UserId, command.ActorId, clock.UtcNow);
+                if (linked.IsFailure)
+                {
+                    return linked;
+                }
 
-        // Two links racing for the same merchant: the unique index on the owner answers (GEN.Duplicate, 409).
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await StoreNotices.OwnerLinkedAsync(notifications, store, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                // Two links racing for the same merchant: the unique index on the owner answers (GEN.Duplicate, 409).
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await StoreNotices.OwnerLinkedAsync(notifications, store, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -108,27 +113,32 @@ internal sealed class TransferStoreOwnerHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var store = await stores.GetByIdAsync(new StoreId(command.StoreId), cancellationToken).ConfigureAwait(false);
-        if (store is null)
-        {
-            return StoreErrors.StoreNotFound;
-        }
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var store = await stores.GetByIdAsync(new StoreId(command.StoreId), ct).ConfigureAwait(false);
+                if (store is null)
+                {
+                    return StoreErrors.StoreNotFound;
+                }
 
-        var eligible = await OwnerRules.CheckAsync(command.NewUserId, accounts, stores, cancellationToken).ConfigureAwait(false);
-        if (eligible.IsFailure)
-        {
-            return eligible;
-        }
+                var eligible = await OwnerRules.CheckAsync(command.NewUserId, accounts, stores, ct).ConfigureAwait(false);
+                if (eligible.IsFailure)
+                {
+                    return eligible;
+                }
 
-        var moved = store.TransferOwner(command.NewUserId, command.ActorId, clock.UtcNow);
-        if (moved.IsFailure)
-        {
-            return moved;
-        }
+                var moved = store.TransferOwner(command.NewUserId, command.ActorId, clock.UtcNow);
+                if (moved.IsFailure)
+                {
+                    return moved;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await StoreNotices.OwnerLinkedAsync(notifications, store, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await StoreNotices.OwnerLinkedAsync(notifications, store, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -176,24 +186,30 @@ internal abstract class StoreChangeHandler<TCommand>(IStoreRepository stores, IS
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var store = await stores.GetByIdAsync(new StoreId(StoreIdOf(command)), cancellationToken).ConfigureAwait(false);
-        if (store is null)
-        {
-            return StoreErrors.StoreNotFound;
-        }
+        // One transaction: the change and its notice to the owner (AfterSaveAsync) commit together.
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var store = await stores.GetByIdAsync(new StoreId(StoreIdOf(command)), ct).ConfigureAwait(false);
+                if (store is null)
+                {
+                    return StoreErrors.StoreNotFound;
+                }
 
-        var changed = Change(store, command);
-        if (changed.IsFailure)
-        {
-            return changed;
-        }
+                var changed = Change(store, command);
+                if (changed.IsFailure)
+                {
+                    return changed;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await AfterSaveAsync(store, command, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await AfterSaveAsync(store, command, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Runs once the change is saved (e.g. a notice to the owner). Nothing by default.</summary>
+    /// <summary>Runs inside the transaction once the change is saved (e.g. a notice to the owner). Nothing by default.</summary>
     protected virtual Task AfterSaveAsync(Store store, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract Guid StoreIdOf(TCommand command);

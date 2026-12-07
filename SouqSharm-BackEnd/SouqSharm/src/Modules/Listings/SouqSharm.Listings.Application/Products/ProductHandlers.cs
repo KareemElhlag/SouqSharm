@@ -324,29 +324,37 @@ internal abstract class ProductReviewHandler<TCommand>(IProductRepository produc
         ArgumentNullException.ThrowIfNull(command);
 
         var (productId, expectedVersion) = Target(command);
-        var product = await products.GetByIdAsync(new ProductId(productId), cancellationToken).ConfigureAwait(false);
-        if (product is null)
-        {
-            return ListingErrors.ProductNotFound;
-        }
 
-        if (product.Version != expectedVersion)
-        {
-            return ListingErrors.StaleVersion;
-        }
+        // One transaction: the decision and its notice to the store owner (AfterSaveAsync) commit together.
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var product = await products.GetByIdAsync(new ProductId(productId), ct).ConfigureAwait(false);
+                if (product is null)
+                {
+                    return ListingErrors.ProductNotFound;
+                }
 
-        var decided = Decide(product, command);
-        if (decided.IsFailure)
-        {
-            return decided;
-        }
+                if (product.Version != expectedVersion)
+                {
+                    return ListingErrors.StaleVersion;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await AfterSaveAsync(product, command, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                var decided = Decide(product, command);
+                if (decided.IsFailure)
+                {
+                    return decided;
+                }
+
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await AfterSaveAsync(product, command, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false },
+            cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Runs once the decision is saved (the notice to the store owner). Nothing by default.</summary>
+    /// <summary>Runs inside the transaction once the decision is saved (the notice to the store owner). Nothing by default.</summary>
     protected virtual Task AfterSaveAsync(Product product, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract (Guid ProductId, uint ExpectedVersion) Target(TCommand command);

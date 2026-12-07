@@ -5,8 +5,8 @@ using SouqSharm.SharedServices.Contracts.Notifications;
 namespace SouqSharm.Commerce.Application.Orders;
 
 /// <summary>
-/// In-app notices for purchase requests, like the booking notices: a new request to the store owner, every status
-/// change to the customer. Best effort: a failure never undoes the request or the change, which are already saved.
+/// In-app notices for purchase requests: a new request to the store owner, every status change to the customer. Sent
+/// inside the request's transaction (the notification engine joins it), so the change and its notice commit together.
 /// </summary>
 internal static class OrderNotices
 {
@@ -25,15 +25,7 @@ internal static class OrderNotices
             ["status"] = order.Status.ToString(),
         }), cancellationToken);
 
-    private static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // Best effort by design; the request itself is saved.
-        }
-    }
+    private static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken) =>
+        // A failure result (recipient not found) is skipped; exceptions roll the transaction back.
+        _ = await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
 }

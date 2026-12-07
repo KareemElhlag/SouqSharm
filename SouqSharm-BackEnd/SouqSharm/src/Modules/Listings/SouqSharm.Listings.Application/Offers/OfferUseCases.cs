@@ -195,26 +195,33 @@ internal sealed class ApproveOfferHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var offer = await offers.GetByIdAsync(new ProductOfferId(command.OfferId), cancellationToken).ConfigureAwait(false);
-        if (offer is null)
-        {
-            return ListingErrors.OfferNotFound;
-        }
+        // One transaction: the decision and its notice to the store owner commit together.
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var offer = await offers.GetByIdAsync(new ProductOfferId(command.OfferId), ct).ConfigureAwait(false);
+                if (offer is null)
+                {
+                    return ListingErrors.OfferNotFound;
+                }
 
-        if (offer.Version != command.ExpectedVersion)
-        {
-            return ListingErrors.OfferStaleVersion;
-        }
+                if (offer.Version != command.ExpectedVersion)
+                {
+                    return ListingErrors.OfferStaleVersion;
+                }
 
-        var approved = offer.Approve(command.ActorId, clock.UtcNow);
-        if (approved.IsFailure)
-        {
-            return approved;
-        }
+                var approved = offer.Approve(command.ActorId, clock.UtcNow);
+                if (approved.IsFailure)
+                {
+                    return approved;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await OfferNotices.SendAsync(products, stores, notifications, offer, ListingsNotifications.OfferApproved, null, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await OfferNotices.SendAsync(products, stores, notifications, offer, ListingsNotifications.OfferApproved, null, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false },
+            cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -230,31 +237,38 @@ internal sealed class RejectOfferHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var offer = await offers.GetByIdAsync(new ProductOfferId(command.OfferId), cancellationToken).ConfigureAwait(false);
-        if (offer is null)
-        {
-            return ListingErrors.OfferNotFound;
-        }
+        // One transaction: the decision and its notice to the store owner commit together.
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var offer = await offers.GetByIdAsync(new ProductOfferId(command.OfferId), ct).ConfigureAwait(false);
+                if (offer is null)
+                {
+                    return ListingErrors.OfferNotFound;
+                }
 
-        if (offer.Version != command.ExpectedVersion)
-        {
-            return ListingErrors.OfferStaleVersion;
-        }
+                if (offer.Version != command.ExpectedVersion)
+                {
+                    return ListingErrors.OfferStaleVersion;
+                }
 
-        var rejected = offer.Reject(command.ActorId, command.Reason, clock.UtcNow);
-        if (rejected.IsFailure)
-        {
-            return rejected;
-        }
+                var rejected = offer.Reject(command.ActorId, command.Reason, clock.UtcNow);
+                if (rejected.IsFailure)
+                {
+                    return rejected;
+                }
 
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await OfferNotices.SendAsync(
-            products, stores, notifications, offer, ListingsNotifications.OfferRejected, command.Reason?.Trim() ?? string.Empty, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await OfferNotices.SendAsync(
+                    products, stores, notifications, offer, ListingsNotifications.OfferRejected, command.Reason?.Trim() ?? string.Empty, ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false },
+            cancellationToken).ConfigureAwait(false);
     }
 }
 
-/// <summary>The offer decision to the store owner, named after its product (best effort).</summary>
+/// <summary>The offer decision to the store owner, named after its product (inside the decision's transaction).</summary>
 internal static class OfferNotices
 {
     public static async Task SendAsync(

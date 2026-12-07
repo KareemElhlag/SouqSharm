@@ -160,29 +160,44 @@ internal sealed class ApproveStoreMediaHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var store = await stores.GetByIdAsync(new StoreId(command.StoreId), cancellationToken).ConfigureAwait(false);
-        if (store is null)
+        Store? store = null;
+        IReadOnlyCollection<string> before = [];
+
+        // The approval and its notice to the owner commit together.
+        var approved = await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                store = await stores.GetByIdAsync(new StoreId(command.StoreId), ct).ConfigureAwait(false);
+                if (store is null)
+                {
+                    return StoreErrors.StoreNotFound;
+                }
+
+                before = StoreFiles.Keys(store);
+                var decided = store.ApproveMedia(command.MediaId, command.ActorId, clock.UtcNow);
+                if (decided.IsFailure)
+                {
+                    return decided;
+                }
+
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await StoreNotices.SendAsync(
+                    notifications,
+                    store,
+                    StoresNotifications.MediaApproved,
+                    new Dictionary<string, string> { ["number"] = store.Number.Value, ["role"] = StoreNotices.RoleOf(store, command.MediaId) },
+                    ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        // An approved logo/cover replaces the previous one: its file is released once the approval is committed.
+        if (approved.IsSuccess && store is not null)
         {
-            return StoreErrors.StoreNotFound;
+            await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
         }
 
-        var before = StoreFiles.Keys(store);
-        var approved = store.ApproveMedia(command.MediaId, command.ActorId, clock.UtcNow);
-        if (approved.IsFailure)
-        {
-            return approved;
-        }
-
-        // An approved logo/cover replaces the previous one: its file is released.
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await StoreFiles.ReleaseRemovedAsync(files, before, store, cancellationToken).ConfigureAwait(false);
-        await StoreNotices.SendAsync(
-            notifications,
-            store,
-            StoresNotifications.MediaApproved,
-            new Dictionary<string, string> { ["number"] = store.Number.Value, ["role"] = StoreNotices.RoleOf(store, command.MediaId) },
-            cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+        return approved;
     }
 }
 

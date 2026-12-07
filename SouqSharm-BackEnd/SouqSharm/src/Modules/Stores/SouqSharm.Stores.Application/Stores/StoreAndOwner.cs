@@ -42,22 +42,16 @@ internal sealed class SuspendStoreAndOwnerHandler(
         var account = await accounts.FindAsync(ownerId.Value, cancellationToken).ConfigureAwait(false);
         var accountNeedsChange = account is { State: AccountState.Active };
 
-        var suspended = await AcrossModules.RunAsync(
+        // The notice is saved in the store transaction; the owner cannot sign in while suspended, it waits for the restore.
+        return await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Suspend(command.Reason, command.ActorId, clock.UtcNow),
             other: accountNeedsChange
                 ? ct => suspension.SuspendAsync(ownerId.Value, command.Reason, command.ActorId, ct)
                 : null,
             undoOther: ct => suspension.ReactivateAsync(ownerId.Value, command.ActorId, ct),
-            cancellationToken).ConfigureAwait(false);
-
-        // The owner cannot sign in while suspended; the notice waits in the app for the restore.
-        if (suspended.IsSuccess)
-        {
-            await StoreNotices.SuspendedAsync(notifications, store, command.Reason, cancellationToken).ConfigureAwait(false);
-        }
-
-        return suspended;
+            cancellationToken,
+            notice: ct => StoreNotices.SuspendedAsync(notifications, store, command.Reason, ct)).ConfigureAwait(false);
     }
 }
 
@@ -89,21 +83,15 @@ internal sealed class RestoreStoreAndOwnerHandler(
         var account = await accounts.FindAsync(ownerId.Value, cancellationToken).ConfigureAwait(false);
         var accountNeedsChange = account is { State: AccountState.Suspended };
 
-        var restored = await AcrossModules.RunAsync(
+        return await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Restore(command.Note, command.ActorId, clock.UtcNow),
             other: accountNeedsChange
                 ? ct => suspension.ReactivateAsync(ownerId.Value, command.ActorId, ct)
                 : null,
             undoOther: ct => suspension.SuspendAsync(ownerId.Value, "restore-all rolled back", command.ActorId, ct),
-            cancellationToken).ConfigureAwait(false);
-
-        if (restored.IsSuccess)
-        {
-            await StoreNotices.RestoredAsync(notifications, store, cancellationToken).ConfigureAwait(false);
-        }
-
-        return restored;
+            cancellationToken,
+            notice: ct => StoreNotices.RestoredAsync(notifications, store, ct)).ConfigureAwait(false);
     }
 }
 
@@ -118,7 +106,8 @@ internal static class AcrossModules
         Func<Result> change,
         Func<CancellationToken, Task<Result>>? other,
         Func<CancellationToken, Task<Result>> undoOther,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<CancellationToken, Task>? notice = null)
     {
         var otherDone = false;
         try
@@ -135,11 +124,21 @@ internal static class AcrossModules
                     await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
                     if (other is null)
                     {
+                        if (notice is not null)
+                        {
+                            await notice(ct).ConfigureAwait(false);
+                        }
+
                         return Result.Success();
                     }
 
                     var result = await other(ct).ConfigureAwait(false);
                     otherDone = result.IsSuccess;
+                    if (result.IsSuccess && notice is not null)
+                    {
+                        await notice(ct).ConfigureAwait(false);
+                    }
+
                     return result;
                 },
                 new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },

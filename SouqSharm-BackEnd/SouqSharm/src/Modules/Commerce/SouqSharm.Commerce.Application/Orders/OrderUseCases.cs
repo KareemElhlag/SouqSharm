@@ -84,27 +84,40 @@ internal sealed class ChangeOrderStatusHandler(
             return CommerceErrors.InvalidTransition("?", command.Status ?? string.Empty).ForField("status");
         }
 
-        var order = await orders.GetByIdAsync(new OrderRequestId(command.OrderId), cancellationToken).ConfigureAwait(false);
-        if (order is null)
+        OrderRequest? changed = null;
+
+        // One transaction: the new status and the notice to the customer commit together.
+        var result = await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                var order = await orders.GetByIdAsync(new OrderRequestId(command.OrderId), ct).ConfigureAwait(false);
+                if (order is null)
+                {
+                    return CommerceErrors.OrderNotFound;
+                }
+
+                var moved = order.MoveTo(status, command.Note, command.ActorId, clock.UtcNow);
+                if (moved.IsFailure)
+                {
+                    return moved;
+                }
+
+                // Two team members at once: the row version makes the second one 409.
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await OrderNotices.StatusChangedAsync(notifications, order, ct).ConfigureAwait(false);
+                changed = order;
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false },
+            cancellationToken).ConfigureAwait(false);
+
+        // The stock goes back once the cancellation is committed (Listings; retried by the job if it fails).
+        if (result.IsSuccess && status == OrderStatus.Cancelled && changed is not null)
         {
-            return CommerceErrors.OrderNotFound;
+            await OrderRelease.ReleaseAsync(changed, reservations, unitOfWork, cancellationToken).ConfigureAwait(false);
         }
 
-        var moved = order.MoveTo(status, command.Note, command.ActorId, clock.UtcNow);
-        if (moved.IsFailure)
-        {
-            return moved;
-        }
-
-        // Two team members at once: the row version makes the second one 409.
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        if (status == OrderStatus.Cancelled)
-        {
-            await OrderRelease.ReleaseAsync(order, reservations, unitOfWork, cancellationToken).ConfigureAwait(false);
-        }
-
-        await OrderNotices.StatusChangedAsync(notifications, order, cancellationToken).ConfigureAwait(false);
-        return Result.Success();
+        return result;
     }
 }
 
@@ -128,14 +141,34 @@ internal sealed class ExpireStaleOrdersHandler(
 
         foreach (var order in await orders.ListStaleAsync(now - config.RequestedExpiry, command.Max, cancellationToken).ConfigureAwait(false))
         {
-            if (!order.IsStale(now, config.RequestedExpiry) || order.Cancel(ExpiredReason, null, now).IsFailure)
+            if (!order.IsStale(now, config.RequestedExpiry))
             {
                 continue;
             }
 
-            await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            // The cancellation and the notice to the customer commit together; then the stock goes back.
+            var cancelled = await unitOfWork.ExecuteInTransactionAsync<Result>(
+                async ct =>
+                {
+                    var done = order.Cancel(ExpiredReason, null, now);
+                    if (done.IsFailure)
+                    {
+                        return done;
+                    }
+
+                    await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                    await OrderNotices.StatusChangedAsync(notifications, order, ct).ConfigureAwait(false);
+                    return Result.Success();
+                },
+                new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },
+                cancellationToken).ConfigureAwait(false);
+            if (cancelled.IsFailure)
+            {
+                // A failed transaction clears the tracked orders: stop here, the next run picks the rest up.
+                break;
+            }
+
             await OrderRelease.ReleaseAsync(order, reservations, unitOfWork, cancellationToken).ConfigureAwait(false);
-            await OrderNotices.StatusChangedAsync(notifications, order, cancellationToken).ConfigureAwait(false);
             expired++;
         }
 

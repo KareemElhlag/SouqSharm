@@ -146,31 +146,42 @@ internal sealed class CheckoutHandler(
             reserved.Add(order);
         }
 
-        var saved = await unitOfWork.ExecuteInTransactionAsync(
-            async ct =>
-            {
-                foreach (var order in placed)
+        Result saved;
+        try
+        {
+            saved = await unitOfWork.ExecuteInTransactionAsync(
+                async ct =>
                 {
-                    orders.Add(order);
-                }
+                    foreach (var order in placed)
+                    {
+                        orders.Add(order);
+                    }
 
-                cart.RemoveLines(lines.Select(l => l.Id).ToList());
-                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                return Result.Success();
-            },
-            new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },
-            cancellationToken).ConfigureAwait(false);
+                    cart.RemoveLines(lines.Select(l => l.Id).ToList());
+                    await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+
+                    // One notice per request to the owner of its store, in the same transaction (a store without an owner gets none).
+                    foreach (var order in placed)
+                    {
+                        await OrderNotices.RequestedAsync(notifications, order, storeInfos[order.StoreId].OwnerUserId, ct).ConfigureAwait(false);
+                    }
+
+                    return Result.Success();
+                },
+                new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Nothing was committed: give the stock back before the error goes up.
+            await ReleaseAsync(reserved).ConfigureAwait(false);
+            throw;
+        }
 
         if (saved.IsFailure)
         {
             await ReleaseAsync(reserved).ConfigureAwait(false);
             return saved.Error;
-        }
-
-        // One notice per request, to the owner of its store (a store without an owner gets none).
-        foreach (var order in placed)
-        {
-            await OrderNotices.RequestedAsync(notifications, order, storeInfos[order.StoreId].OwnerUserId, cancellationToken).ConfigureAwait(false);
         }
 
         return Respond(placed, config, customer.Value.DisplayName, customer.Value.PreferredLanguage);

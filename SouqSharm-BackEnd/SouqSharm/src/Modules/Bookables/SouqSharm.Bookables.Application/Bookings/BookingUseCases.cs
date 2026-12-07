@@ -87,20 +87,34 @@ internal sealed class RequestBookingHandler(
             return placed.Error;
         }
 
+        // One transaction: the request and the notice to the store owner commit together.
         // Two calls with the same key at once: the unique (customer, key) index answers 409 to the second.
-        bookings.Add(placed.Value);
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var saved = await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
+            {
+                bookings.Add(placed.Value);
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
 
-        if (store.OwnerUserId is { } owner)
-        {
-            await BookingNotices.SendAsync(
-                notifications,
-                new NotificationRequest(owner, "BKB.Booking.Requested", new Dictionary<string, string>
+                if (store.OwnerUserId is { } owner)
                 {
-                    ["number"] = number,
-                    ["name"] = bookable.Content.Name.Get(bookable.Content.SourceLanguage),
-                }),
-                cancellationToken).ConfigureAwait(false);
+                    await BookingNotices.SendAsync(
+                        notifications,
+                        new NotificationRequest(owner, "BKB.Booking.Requested", new Dictionary<string, string>
+                        {
+                            ["number"] = number,
+                            ["name"] = bookable.Content.Name.Get(bookable.Content.SourceLanguage),
+                        }),
+                        ct).ConfigureAwait(false);
+                }
+
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },
+            cancellationToken).ConfigureAwait(false);
+
+        if (saved.IsFailure)
+        {
+            return saved.Error;
         }
 
         return Placed(placed.Value, config);
@@ -254,20 +268,14 @@ internal static class BookingWhatsAppLink
     }
 }
 
-/// <summary>Notifications never break the booking: a failure is ignored (the team follows on WhatsApp anyway).</summary>
+/// <summary>
+/// Booking notices are sent inside the booking's transaction (the notification engine joins it): the request or the
+/// new status and its notice commit together. A failure result (recipient not found) is skipped.
+/// </summary>
 internal static class BookingNotices
 {
-    public static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken)
-    {
-        try
-        {
-            await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // Best effort by design; the request itself is saved.
-        }
-    }
+    public static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken) =>
+        _ = await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
 }
 
 internal sealed class CancelMyBookingHandler(IBookingRequestRepository bookings, IBookablesUnitOfWork unitOfWork, IClock clock) : ICommandHandler<CancelMyBookingCommand>
@@ -300,33 +308,40 @@ internal sealed class ChangeBookingStatusHandler(IBookingRequestRepository booki
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        var booking = await bookings.GetByIdAsync(new BookingRequestId(command.BookingId), cancellationToken).ConfigureAwait(false);
-        if (booking is null)
-        {
-            return BookableErrors.BookingNotFound;
-        }
-
-        if (!Enum.TryParse<BookingStatus>(command.Status, ignoreCase: true, out var status) || !Enum.IsDefined(status) || status == BookingStatus.Requested)
-        {
-            return BookableErrors.InvalidTransition(booking.Status.ToString(), command.Status ?? string.Empty).ForField("status");
-        }
-
-        var moved = booking.MoveTo(status, command.Note, command.ActorId, clock.UtcNow);
-        if (moved.IsFailure)
-        {
-            return moved;
-        }
-
-        await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        await BookingNotices.SendAsync(
-            notifications,
-            new NotificationRequest(booking.CustomerId, "BKB.Booking.StatusChanged", new Dictionary<string, string>
+        // One transaction: the new status and the notice to the customer commit together.
+        return await unitOfWork.ExecuteInTransactionAsync<Result>(
+            async ct =>
             {
-                ["number"] = booking.Number,
-                ["status"] = booking.Status.ToString(),
-            }),
+                var booking = await bookings.GetByIdAsync(new BookingRequestId(command.BookingId), ct).ConfigureAwait(false);
+                if (booking is null)
+                {
+                    return BookableErrors.BookingNotFound;
+                }
+
+                if (!Enum.TryParse<BookingStatus>(command.Status, ignoreCase: true, out var status) || !Enum.IsDefined(status) || status == BookingStatus.Requested)
+                {
+                    return BookableErrors.InvalidTransition(booking.Status.ToString(), command.Status ?? string.Empty).ForField("status");
+                }
+
+                var moved = booking.MoveTo(status, command.Note, command.ActorId, clock.UtcNow);
+                if (moved.IsFailure)
+                {
+                    return moved;
+                }
+
+                await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+                await BookingNotices.SendAsync(
+                    notifications,
+                    new NotificationRequest(booking.CustomerId, "BKB.Booking.StatusChanged", new Dictionary<string, string>
+                    {
+                        ["number"] = booking.Number,
+                        ["status"] = booking.Status.ToString(),
+                    }),
+                    ct).ConfigureAwait(false);
+                return Result.Success();
+            },
+            new TransactionOptions { RetryOnConflict = false },
             cancellationToken).ConfigureAwait(false);
-        return Result.Success();
     }
 }
 

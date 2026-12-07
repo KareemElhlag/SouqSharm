@@ -5,8 +5,9 @@ using SouqSharm.Stores.Domain.Stores;
 namespace SouqSharm.Stores.Application.Stores;
 
 /// <summary>
-/// In-app notices to the store owner after a team decision. Best effort, like the booking notices: a failure never
-/// undoes the decision, which is already saved. A store without an owner gets none.
+/// In-app notices to the store owner after a team decision. Sent inside the decision's transaction: the notification
+/// engine joins it (IJoinsAmbientTransaction), so the decision and its notice are saved together or not at all.
+/// A store without an owner gets none; an owner account that no longer exists is skipped.
 /// </summary>
 internal static class StoreNotices
 {
@@ -22,14 +23,8 @@ internal static class StoreNotices
             return;
         }
 
-        try
-        {
-            await notifications.NotifyAsync(new NotificationRequest(owner, templateKey, parameters), cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            // Best effort by design; the decision itself is saved.
-        }
+        // A failure result (recipient not found) is not the decision's problem; exceptions roll the transaction back.
+        _ = await notifications.NotifyAsync(new NotificationRequest(owner, templateKey, parameters), cancellationToken).ConfigureAwait(false);
     }
 
     public static Task OwnerLinkedAsync(INotificationService notifications, Store store, CancellationToken cancellationToken) =>
