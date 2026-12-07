@@ -372,4 +372,22 @@ public sealed class CheckoutTests
         Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Store(paid.StoreId), Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(OrderStatus.Paid, paid.Status);
     }
+
+    [Fact]
+    public async Task ReleaseForAStore_Twice_ReleasesOnce_RestartsThe48Hours_AndNotifiesOnce()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        var order = _world.Orders[0];
+        var holds = new OrderHolds(_world, _world, _world, _world, [new FakeHoldBlocker(HoldSubject.Customer)]);
+        await holds.HoldAsync(HoldTarget.Store(order.StoreId), "store fraud", Guid.NewGuid(), CancellationToken.None);
+
+        // The plain store restore (D67) releases the same way as restore-with-owner; a second call finds nothing.
+        _world.UtcNow = World.Start.AddHours(100);
+        Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
+        Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal((OrderStatus.Requested, World.Start.AddHours(100)), (order.Status, order.RequestedSinceUtc));
+        Assert.Single(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderResumed && n.RecipientUserId == customer);
+    }
 }

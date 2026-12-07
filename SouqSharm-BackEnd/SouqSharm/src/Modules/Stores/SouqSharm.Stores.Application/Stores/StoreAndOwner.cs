@@ -123,10 +123,7 @@ internal sealed class RestoreStoreAndOwnerHandler(
             notice: async ct =>
             {
                 // The store's requests on hold go back to the status they had, in the store transaction.
-                foreach (var requests in holds)
-                {
-                    await requests.ReleaseAsync(HoldTarget.Store(command.StoreId), command.ActorId, ct).ConfigureAwait(false);
-                }
+                await StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, ct).ConfigureAwait(false);
 
                 await StoreNotices.RestoredAsync(notifications, store, ct).ConfigureAwait(false);
             }).ConfigureAwait(false);
@@ -139,6 +136,25 @@ internal sealed class RestoreStoreAndOwnerHandler(
         return now is { State: AccountState.Active }
             ? await suspension.SuspendAsync(ownerId, "restore-all rolled back", actorId, cancellationToken).ConfigureAwait(false)
             : Result.Success();
+    }
+}
+
+/// <summary>The store's requests on hold, shared by restore and restore-with-owner.</summary>
+internal static class StoreRequestHolds
+{
+    /// <summary>No retry on a conflict: the steps span modules, so a conflict answers 409 and the caller sends it again.</summary>
+    public static readonly TransactionOptions Once = new() { RetryOnConflict = false, MaxRetries = 0 };
+
+    /// <summary>
+    /// Releases the store's requests on hold (orders, bookings) back to their previous status, except those of a buyer
+    /// still suspended (D61-D63). Idempotent: only requests still on hold are picked.
+    /// </summary>
+    public static async Task ReleaseAsync(IEnumerable<IOpenRequestHolds> holds, Guid storeId, Guid actorId, CancellationToken cancellationToken)
+    {
+        foreach (var requests in holds)
+        {
+            await requests.ReleaseAsync(HoldTarget.Store(storeId), actorId, cancellationToken).ConfigureAwait(false);
+        }
     }
 }
 

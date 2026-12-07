@@ -206,8 +206,12 @@ internal abstract class StoreChangeHandler<TCommand>(IStoreRepository stores, IS
                 await AfterSaveAsync(store, command, ct).ConfigureAwait(false);
                 return Result.Success();
             },
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+            Options,
+            cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The transaction options; null = the default (retry on a conflict).</summary>
+    protected virtual TransactionOptions? Options => null;
 
     /// <summary>Runs inside the transaction once the change is saved (e.g. a notice to the owner). Nothing by default.</summary>
     protected virtual Task AfterSaveAsync(Store store, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
@@ -244,15 +248,30 @@ internal sealed class SuspendStoreHandler(IStoreRepository stores, IStoresUnitOf
         StoreNotices.SuspendedAsync(notifications, store, command.Reason, cancellationToken);
 }
 
-internal sealed class RestoreStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
+/// <summary>
+/// Suspended to Active. The store's requests on hold go back too (the same rule as restore-with-owner: not those of a
+/// buyer still suspended), in the store transaction; Commerce and Bookables join it. Run once, no retry on a conflict:
+/// the caller reloads and sends it again, and a second release only finds what is still on hold.
+/// </summary>
+internal sealed class RestoreStoreHandler(
+    IStoreRepository stores,
+    IStoresUnitOfWork unitOfWork,
+    IClock clock,
+    INotificationService notifications,
+    IEnumerable<IOpenRequestHolds> holds)
     : StoreChangeHandler<RestoreStoreCommand>(stores, unitOfWork)
 {
+    protected override TransactionOptions? Options => StoreRequestHolds.Once;
+
     protected override Guid StoreIdOf(RestoreStoreCommand command) => command.StoreId;
 
     protected override Result Change(Store store, RestoreStoreCommand command) => store.Restore(command.Note, command.ActorId, clock.UtcNow);
 
-    protected override Task AfterSaveAsync(Store store, RestoreStoreCommand command, CancellationToken cancellationToken) =>
-        StoreNotices.RestoredAsync(notifications, store, cancellationToken);
+    protected override async Task AfterSaveAsync(Store store, RestoreStoreCommand command, CancellationToken cancellationToken)
+    {
+        await StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, cancellationToken).ConfigureAwait(false);
+        await StoreNotices.RestoredAsync(notifications, store, cancellationToken).ConfigureAwait(false);
+    }
 }
 
 internal sealed class CloseStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
