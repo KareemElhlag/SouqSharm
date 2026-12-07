@@ -177,7 +177,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new SuspendStoreAndOwnerCommand(id, Required(body).Reason, Actor), cancellationToken);
 
     [EndpointSummary("Restore the store and its owner's account together.")]
-    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither). Notifies the owner in the app (STR.Store.Restored). The store's requests On Hold go back to the status they had, in the store transaction.")]
+    [EndpointDescription("Who: staff with stores.manage. Reactivates the owner account and restores the store (both or neither). Notifies the owner in the app (STR.Store.Restored). The store's requests On Hold go back to the status they had, in the store transaction, except a request from a customer who is still suspended (it stays On Hold until the customer is restored). If the store change does not commit after the account changed, the account change is undone (logged if that fails); sending the command again is safe.")]
     [HttpPost("{id:guid}/restore-with-owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

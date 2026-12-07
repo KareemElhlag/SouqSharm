@@ -20,7 +20,7 @@
 | GET | `/api/admin/users` | Staff: users.manage | List customer and merchant accounts. | 200, 400, 401, 403 |
 | GET | `/api/admin/users/{id}` | Staff: users.manage | Get one customer or merchant account. | 200, 401, 403, 404 |
 | POST | `/api/admin/users/{id}/suspend` | Staff: users.manage | Suspend an account with a reason. | 204, 400, 401, 403, 404, 409 |
-| POST | `/api/admin/users/{id}/restore` | Staff: users.manage | Restore a suspended account. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/users/{id}/restore` | Staff: users.manage | Restore a suspended account; its held requests go back unless their store is still suspended. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/users/{id}/close` | Staff: users.manage | Close an account for good. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/identity/auth/login` | Anonymous | Sign in with email or phone and password. | 200, 400, 401, 403, 429 |
 | POST | `/api/identity/auth/refresh` | Anonymous | Exchange a refresh token for a new token pair. | 200, 401, 409 |
@@ -61,7 +61,7 @@
 | POST | `/api/admin/stores/{id}/restore` | Staff: stores.manage | Restore a Suspended store. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/close` | Staff: stores.manage | Close a store for good. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/suspend-with-owner` | Staff: stores.manage | Suspend the store and its owner's account together. | 204, 400, 401, 403, 404, 409 |
-| POST | `/api/admin/stores/{id}/restore-with-owner` | Staff: stores.manage | Restore the store and its owner's account together. | 204, 401, 403, 404, 409 |
+| POST | `/api/admin/stores/{id}/restore-with-owner` | Staff: stores.manage | Restore the store and its owner's account together; the store's held requests go back unless their buyer is still suspended. | 204, 401, 403, 404, 409 |
 | PUT | `/api/admin/stores/{id}/capabilities` | Staff: stores.manage | Set what the store may publish. | 204, 400, 401, 403, 404 |
 | PUT | `/api/admin/stores/{id}/360-media` | Staff: stores.manage | Allow or forbid 360° photos for the store. | 204, 401, 403, 404 |
 | PUT | `/api/admin/stores/{id}/category` | Staff: stores.manage | Move the store to another category. | 204, 400, 401, 403, 404 |
@@ -294,8 +294,9 @@
 | Stores | ~~`GET merchants?unlinked=true`~~ للربط: `GET /api/admin/merchants?unlinked=true&search=` بصلاحية `stores.manage` | **اتقفل** (feature/user-management) |
 | Identity | ~~إغلاق حساب عميل عنده طلبات مفتوحة~~: بيترفض 409 بالعدد، وإيقاف المستخدم بيعلّق طلباته وحجوزاته (OnHold) لحد ما يرجع | **اتقفل** (feature/user-hold) |
 | Identity | الاسترجاع (restore) مع المتجر — **اقتراح P2 تحت** | محتاج قرار (فيه اقتراح) |
-| Identity / Stores | في suspend-with-owner حساب المالك (Identity) لسه في transaction لوحده بالتعويض، والمتجر وطلباته في transaction واحدة | محتاج قرار (Identity ينضم للـ transaction المشتركة؟) |
-| Commerce / Bookables | طلب اتعلق لسببين (العميل موقوف **و** المتجر موقوف): أول رجوع بيرجّعه حتى لو السبب التاني لسه قائم | محتاج قرار (نسجل سبب كل تعليق؟) |
+| Identity / Stores | في suspend-with-owner حساب المالك (Identity) لسه في transaction لوحده بالتعويض (بقى idempotent والفشل بيتسجل — D64/D65)، والمتجر وطلباته في transaction واحدة | قرار Karim: Identity مايدخلش دلوقتي |
+| Commerce / Bookables | طلب اتعلق لسببين: **اتحل** (D61–D63) — بيرجع لما العميل والمتجر الاتنين يرجعوا | اتقرر |
+| Stores / Commerce / Bookables | متجر موقوف بـ `suspend` العادي (مابيعلّقش حاجة) بيمنع رجوع طلبات عميله المعلّقة، و `restore` العادي مابيرجّعهاش؛ بتفضل OnHold لحد `restore-with-owner` أو رجوع العميل تاني بعد رجوع المتجر. اقتراح: `restore` العادي كمان ينادي release للمتجر | محتاج قرار |
 | Commerce / Bookables | `CommerceDbContext` و `BookablesDbContext` بقوا بينضموا للـ transaction المشتركة: محتاجة اختبارات الداتابيز تشتغل قبل الدمج زي S2 | محتاج تشغيل |
 | Identity | حذف/إخفاء بيانات الحساب المقفول (GDPR-style) | محتاج قرار |
 | Identity | إدارة عناوين العميل (`individual_addresses` موجودة في الدومين) و تاريخ الميلاد: برا الـ PUT profile | محتاج قرار |
@@ -414,6 +415,12 @@
 | D58 | Transaction: `CommerceDbContext` و `BookablesDbContext` بقوا بينضموا للـ ambient transaction (S2)؛ إيقاف/رجوع العميل = transaction واحدة في Identity، و suspend/restore-with-owner = transaction واحدة في Stores للمتجر والطلبات | "جوه نفس الـ transaction قدر الإمكان" |
 | D59 | الإشعارات للعميل: `COM.Order.Held/Resumed` و `BKB.Booking.Held/Resumed` (داخل التطبيق)؛ العميل الموقوف بيشوفها لما يرجع، وعميل المتجر الموقوف بيشوفها على طول | زي المطلوب |
 | D60 | الإغلاق: "مفتوح" = أي حالة غير Delivered/Completed و Cancelled، و OnHold و Shipped محسوبين | الإغلاق نهائي؛ Shipped لسه مخلّصش |
+| D61 | طلب متعلّق لسببين بيتعلّق **مرة واحدة**: اللي OnHold مابيتعلّقش تاني، فسطر التعليق الأول و `from` بتاعه (الحالة السابقة) بيفضلوا | من غير تغيير schema ومن غير سجل لكل سبب |
+| D62 | الفحص عن طريق `IHoldBlocker` جديد في `Identity.Contracts` (جنب `IOpenRequestHolds`): Identity بيجاوب للعملاء (`Suspended`)، و Stores للمتاجر (`Suspended`)؛ `ReleaseAsync` بيسأل blocker الطرف التاني بس | Commerce و Bookables لسه مش شايفين غير `Identity.Contracts` |
+| D63 | "موقوف" = الحالة دلوقتي أيًا كان اللي وقّفه، والقراءة من الـ context بتاع نفس الطلب (المتجر اللي رجع Active جوه restore-with-owner محسوب راجع قبل الـ commit) | العميل `Closed` مش محسوب blocker (الإغلاق بيترفض لو فيه طلبات مفتوحة) |
+| D64 | الـ undo في suspend/restore-with-owner idempotent: بيقرا الحساب الأول ويرجّعه بس لو لسه في الحالة الجديدة | undo مكرر أو حساب اتغيّر من حد تاني = no-op |
+| D65 | الـ undo اللي فشل (error أو exception) مابيترميش: port `IStoresCompensationLog` في Stores.Application، وتنفيذه في Stores.Infrastructure بـ `ILogger` (warning للـ undo، error "ROLLBACK FAILED" بالمتجر والمالك والسبب)، والرد هو الغلط الأصلي | Stores.Application مايعتمدش على Logging؛ الحالة اللي بتفضل آمنة للإعادة |
+| D66 | الطلبات المتعلّقة مابتترجعش بـ undo منفصل: هي في transaction المتجر وبترجع معاه؛ ولو اتحفظت برّه، الإعادة مابتعلّقهاش تاني | release منفصل كان هيبعت إشعار "رجع" غلط للعميل |
 
 ## 4.4) اقتراحات للقرارات المعلّقة (القرار لـ Karim)
 

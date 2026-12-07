@@ -71,7 +71,7 @@ public sealed class AdminUsersController : IdentityControllerBase
     }
 
     [EndpointSummary("Restore a suspended account.")]
-    [EndpointDescription("Who: staff with users.manage. Suspended to Active; the suspension reason is cleared and the person can sign in again. Only the account is restored: a store suspended with its owner stays suspended until the team restores it from the store screen (restore or restore-with-owner). Recorded in the audit trail (identity.user.restored). Not Suspended answers 409. In the same transaction every request the customer had On Hold goes back to the status it had (from its status log), with a notice to the customer; a request back in Requested gets a new 48 hours from now. The audit event lists how many were released.")]
+    [EndpointDescription("Who: staff with users.manage. Suspended to Active; the suspension reason is cleared and the person can sign in again. Only the account is restored: a store suspended with its owner stays suspended until the team restores it from the store screen (restore or restore-with-owner). Recorded in the audit trail (identity.user.restored). Not Suspended answers 409. In the same transaction every request the customer had On Hold goes back to the status it had (from its status log), with a notice to the customer, except a request to a store that is still suspended (it stays On Hold until the store is restored); a request back in Requested gets a new 48 hours from now. The audit event lists how many were released.")]
     [HttpPost("{id:guid}/restore")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
