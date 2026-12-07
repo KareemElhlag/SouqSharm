@@ -23,6 +23,7 @@ CONTEXTS=(
   "AccountsDbContext|src/Modules/Identity/SouqSharm.Identity.Infrastructure|Persistence/Migrations"
   "NotificationCenterDbContext|src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure|Persistence/Migrations"
   "AuditDbContext|src/SharedKernel/SouqSharm.SharedKernel.Infrastructure|Auditing/Migrations"
+  "PlatformSettingsDbContext|src/SharedKernel/SouqSharm.SharedKernel.Infrastructure|Settings/Migrations"
   "StorageDbContext|src/SharedServices/Storage/SouqSharm.SharedServices.Storage.Infrastructure|Persistence/Migrations"
   "StoresDbContext|src/Modules/Stores/SouqSharm.Stores.Infrastructure|Persistence/Migrations"
   "ListingsDbContext|src/Modules/Listings/SouqSharm.Listings.Infrastructure|Persistence/Migrations"

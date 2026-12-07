@@ -44,6 +44,21 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 .GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
             await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database
                 .GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+
+            // The other module schemas (stores, listings, reviews, commerce, bookables, storage, platform settings).
+            foreach (var context in new DbContext[]
+            {
+                scope.ServiceProvider.GetRequiredService<SouqSharm.SharedServices.Storage.Infrastructure.Persistence.StorageDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.Stores.Infrastructure.Persistence.StoresDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.Listings.Infrastructure.Persistence.ListingsDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.Reviews.Infrastructure.Persistence.ReviewsDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.Commerce.Infrastructure.Persistence.CommerceDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.Bookables.Infrastructure.Persistence.BookablesDbContext>(),
+                scope.ServiceProvider.GetRequiredService<SouqSharm.SharedKernel.Infrastructure.Settings.PlatformSettingsDbContext>(),
+            })
+            {
+                await context.Database.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+            }
         }
     }
 

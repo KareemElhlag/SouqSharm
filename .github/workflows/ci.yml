@@ -94,3 +94,4 @@ jobs:
           check AccountsDbContext src/Modules/Identity/SouqSharm.Identity.Infrastructure Persistence/Migrations
           check NotificationCenterDbContext src/SharedServices/NotificationCenter/SouqSharm.SharedServices.NotificationCenter.Infrastructure Persistence/Migrations
           check AuditDbContext src/SharedKernel/SouqSharm.SharedKernel.Infrastructure Auditing/Migrations
+          check PlatformSettingsDbContext src/SharedKernel/SouqSharm.SharedKernel.Infrastructure Settings/Migrations

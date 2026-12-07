@@ -4,15 +4,17 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SouqSharm.Commerce.Application.Abstractions;
 using SouqSharm.Commerce.Application.Orders;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 
 namespace SouqSharm.Commerce.Infrastructure.Services;
 
 /// <summary>
-/// Commerce settings from configuration ("Commerce" section) until the settings store (S2) exists:
-/// Commerce:WhatsAppNumber, Commerce:MessageTemplates:{ar|en|ru}, Commerce:RequestedExpiryHours (default 48).
+/// Commerce settings: the team's runtime values first (GET/PUT /api/admin/settings: WhatsApp number, message templates),
+/// then configuration ("Commerce" section): Commerce:WhatsAppNumber, Commerce:MessageTemplates:{ar|en|ru},
+/// Commerce:RequestedExpiryHours (default 48, configuration only).
 /// </summary>
-internal sealed class ConfigurationCommerceSettings(IConfiguration configuration) : ICommerceSettings
+internal sealed class ConfigurationCommerceSettings(IConfiguration configuration, IPlatformSettingsOverrides overrides) : ICommerceSettings
 {
     public const string SectionName = "Commerce";
 
@@ -24,7 +26,11 @@ internal sealed class ConfigurationCommerceSettings(IConfiguration configuration
             .ToDictionary(c => c.Key, c => c.Value!, StringComparer.OrdinalIgnoreCase);
         var hours = int.TryParse(section["RequestedExpiryHours"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var h) && h > 0 ? h : 48;
 
-        return Task.FromResult(new CommerceSettings(section["WhatsAppNumber"] ?? string.Empty, templates, TimeSpan.FromHours(hours)));
+        var runtime = overrides.Current;
+        return Task.FromResult(new CommerceSettings(
+            runtime.WhatsAppNumber ?? section["WhatsAppNumber"] ?? string.Empty,
+            runtime.OrderMessageTemplates is { Count: > 0 } stored ? new Dictionary<string, string>(stored, StringComparer.OrdinalIgnoreCase) : templates,
+            TimeSpan.FromHours(hours)));
     }
 }
 

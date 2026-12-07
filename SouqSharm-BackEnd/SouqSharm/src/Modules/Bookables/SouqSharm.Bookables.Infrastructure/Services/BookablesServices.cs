@@ -5,16 +5,17 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SouqSharm.Bookables.Application.Abstractions;
 using SouqSharm.Bookables.Application.Bookings;
+using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 
 namespace SouqSharm.Bookables.Infrastructure.Services;
 
 /// <summary>
-/// Settings from configuration ("Bookables" section) until the settings store (S2) exists:
-/// Bookables:WhatsAppNumber (empty = Commerce:WhatsAppNumber), Bookables:MessageTemplates:{ar|en|ru},
-/// Bookables:RequestedExpiryHours (default 48).
+/// Settings: the team's runtime values first (GET/PUT /api/admin/settings: one WhatsApp number for orders and bookings,
+/// the booking message templates), then configuration ("Bookables" section): Bookables:WhatsAppNumber
+/// (empty = Commerce:WhatsAppNumber), Bookables:MessageTemplates:{ar|en|ru}, Bookables:RequestedExpiryHours (default 48).
 /// </summary>
-internal sealed class ConfigurationBookablesSettings(IConfiguration configuration) : IBookablesSettings
+internal sealed class ConfigurationBookablesSettings(IConfiguration configuration, IPlatformSettingsOverrides overrides) : IBookablesSettings
 {
     public const string SectionName = "Bookables";
 
@@ -31,7 +32,11 @@ internal sealed class ConfigurationBookablesSettings(IConfiguration configuratio
             number = configuration["Commerce:WhatsAppNumber"];
         }
 
-        return Task.FromResult(new BookablesSettings(number ?? string.Empty, templates, TimeSpan.FromHours(hours)));
+        var runtime = overrides.Current;
+        return Task.FromResult(new BookablesSettings(
+            runtime.WhatsAppNumber ?? number ?? string.Empty,
+            runtime.BookingMessageTemplates is { Count: > 0 } stored ? new Dictionary<string, string>(stored, StringComparer.OrdinalIgnoreCase) : templates,
+            TimeSpan.FromHours(hours)));
     }
 }
 

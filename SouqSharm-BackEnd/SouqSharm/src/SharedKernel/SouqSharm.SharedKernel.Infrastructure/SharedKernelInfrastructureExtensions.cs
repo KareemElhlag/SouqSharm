@@ -26,6 +26,7 @@ public static class SharedKernelInfrastructureExtensions
         services.TryAddScoped<DomainEventsInterceptor>();
         services.TryAddSingleton(PersistenceSettings.Default);
         services.TryAddSingleton<IUniqueConstraintErrors, UniqueConstraintErrors>();
+        services.TryAddSingleton<IPlatformSettingsOverrides, NoPlatformSettingsOverrides>();
         return services;
     }
 
