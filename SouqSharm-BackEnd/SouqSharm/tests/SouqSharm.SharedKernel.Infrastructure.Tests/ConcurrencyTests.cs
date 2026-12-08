@@ -304,6 +304,7 @@ public sealed class ConcurrencyTests(PostgresFixture fixture) : IClassFixture<Po
         await using var provider = await BuildProviderAsync();
         var key = "test:advisory:" + Guid.NewGuid().ToString("N");
         var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var holder = Task.Run(async () =>
         {
             await using var scope = provider.CreateAsyncScope();
@@ -313,20 +314,32 @@ public sealed class ConcurrencyTests(PostgresFixture fixture) : IClassFixture<Po
                 {
                     await db.AcquireAdvisoryLockAsync(key, cancellationToken: ct);
                     held.TrySetResult();
-                    await Task.Delay(TimeSpan.FromSeconds(3), ct);
+
+                    // Held until every attempt has finished (not a fixed delay), so no attempt can find it free.
+                    await release.Task.WaitAsync(ct);
                     return Result.Success();
                 },
                 cancellationToken: Ct);
         }, Ct);
         await held.Task;
 
-        var results = await RunParallelAsync(provider, async db => await db.ExecuteInTransactionAsync(
-            async ct =>
-            {
-                await db.AcquireAdvisoryLockAsync(key, TimeSpan.FromMilliseconds(200), ct);
-                return Result.Success();
-            },
-            cancellationToken: Ct));
+        Result[] results;
+        try
+        {
+            results = await RunParallelAsync(provider, async db => await db.ExecuteInTransactionAsync(
+                async ct =>
+                {
+                    await db.AcquireAdvisoryLockAsync(key, TimeSpan.FromMilliseconds(200), ct);
+                    return Result.Success();
+                },
+                cancellationToken: Ct));
+        }
+        finally
+        {
+            // Released only after Task.WhenAll in RunParallelAsync has completed (or failed).
+            release.TrySetResult();
+        }
+
         await holder;
 
         Assert.All(results, r => Assert.Equal(SharedKernelErrorCodes.General.Busy, r.Error.Code));
