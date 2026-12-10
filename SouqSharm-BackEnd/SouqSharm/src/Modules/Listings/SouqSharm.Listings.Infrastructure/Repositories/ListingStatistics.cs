@@ -44,16 +44,32 @@ internal sealed class ListingStatistics(ListingsDbContext context) : IListingSta
         return new ListingStoreCounts(states, outOfStock, offers);
     }
 
-    public Task<PagedList<StoreProductCounts>> ProductsByStoreAsync(PageRequest page, CancellationToken cancellationToken = default) =>
-        context.Products.AsNoTracking()
-            .GroupBy(p => p.StoreId)
-            .OrderBy(g => g.Key)
-            .Select(g => new StoreProductCounts(
-                g.Key,
-                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Pending),
-                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved),
-                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Rejected),
-                g.Count(p => p.IsArchived),
-                g.Count()))
-            .ToPagedListAsync(page, cancellationToken);
+    public async Task<PagedList<StoreProductCounts>> ProductsByStoreAsync(PageRequest page, CancellationToken cancellationToken = default)
+    {
+        // One page of stores (those with products), then their counts by archived flag and approval state.
+        var stores = await context.Products.AsNoTracking()
+            .Select(p => p.StoreId)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToPagedListAsync(page, cancellationToken)
+            .ConfigureAwait(false);
+        var ids = stores.Items.ToList();
+        var rows = await context.Products.AsNoTracking()
+            .Where(p => ids.Contains(p.StoreId))
+            .GroupBy(p => new { p.StoreId, p.IsArchived, p.Approval.State })
+            .Select(g => new { g.Key.StoreId, g.Key.IsArchived, g.Key.State, Count = g.Count() })
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        int Of(Guid storeId, ApprovalState state) =>
+            rows.Where(r => r.StoreId == storeId && !r.IsArchived && r.State == state).Sum(r => r.Count);
+
+        return stores.Map(id => new StoreProductCounts(
+            id,
+            Of(id, ApprovalState.Pending),
+            Of(id, ApprovalState.Approved),
+            Of(id, ApprovalState.Rejected),
+            rows.Where(r => r.StoreId == id && r.IsArchived).Sum(r => r.Count),
+            rows.Where(r => r.StoreId == id).Sum(r => r.Count)));
+    }
 }
