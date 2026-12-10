@@ -66,7 +66,7 @@ public sealed class StaffAdminController : IdentityControllerBase
     }
 
     [EndpointSummary("Terminate a staff member.")]
-    [EndpointDescription("Who: staff with permission staff.manage. Stops the member at once without deleting anything: the account becomes Suspended with the reason, every session ends (refresh refused, access tokens refused on this server at once and on others within 30 seconds), admin requests answer 403 and sign-in is refused. Recorded in the audit trail (identity.staff.terminated). Refused with 409 for your own account (ID.Staff.CannotTerminateSelf) and for the last active member holding staff.manage (ID.Staff.LastAdmin). Body example: {\"reason\":\"Left the team\"}.")]
+    [EndpointDescription("Who: staff with permission staff.manage. Stops the member at once without deleting anything: the account becomes Suspended with the reason, every session ends (refresh refused, access tokens refused on this server at once and on others within 30 seconds), admin requests answer 403 and sign-in is refused. Recorded in the audit trail (identity.staff.terminated). Your own account answers 409 (ID.Staff.CannotTerminateSelf), so the caller, who holds staff.manage, always remains. Body example: {\"reason\":\"Left the team\"}.")]
     [HttpPost("{id:guid}/terminate")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -73,7 +73,6 @@ public static class IdentityErrorCodes
         public const string NotFound = "ID.Staff.NotFound";
         public const string UnknownPermission = "ID.Staff.UnknownPermission";
         public const string CannotTerminateSelf = "ID.Staff.CannotTerminateSelf";
-        public const string LastAdmin = "ID.Staff.LastAdmin";
     }
 
     public static class User

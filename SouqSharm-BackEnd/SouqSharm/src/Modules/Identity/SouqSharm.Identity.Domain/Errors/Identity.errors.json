@@ -537,15 +537,6 @@
         "ar": "لا يمكنك إنهاء حساب الموظف الخاص بك.",
         "ru": "Нельзя прекратить доступ собственной учётной записи сотрудника."
       }
-    },
-    "ID.Staff.LastAdmin": {
-      "type": "Conflict",
-      "httpStatus": 409,
-      "messages": {
-        "en": "This is the last active staff member who can manage staff. Give staff.manage to someone else first.",
-        "ar": "هذا آخر موظف نشط يملك صلاحية إدارة الموظفين. امنح صلاحية staff.manage لشخص آخر أولاً.",
-        "ru": "Это последний активный сотрудник с правом управлять сотрудниками. Сначала выдайте staff.manage другому."
-      }
     }
   }
 }

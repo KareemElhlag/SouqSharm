@@ -20,7 +20,8 @@ public sealed record ReactivateStaffCommand(Guid StaffId, Guid ActorId) : IComma
 /// Terminates a staff member with the account suspension every account uses: status Suspended with reason, actor and
 /// time; every session revoked, so refresh fails and access tokens are refused (this server at once, others within the
 /// validator cache time); sign-in refused while suspended. The permission cache is cleared so the next admin request is
-/// refused. Nothing is deleted. Refused for oneself and for the last active member who can manage staff.
+/// refused. Nothing is deleted. Refused for oneself: the caller holds staff.manage, so at least one active member who
+/// can manage staff always remains.
 /// </summary>
 internal sealed class TerminateStaffHandler(
     IStaffRepository staff,
@@ -47,16 +48,6 @@ internal sealed class TerminateStaffHandler(
         if (reason.IsFailure)
         {
             return reason.Error;
-        }
-
-        if (member.Status == UserStatus.Active && member.Has(StaffPermissions.StaffManage))
-        {
-            var others = (await staff.ListAsync(cancellationToken).ConfigureAwait(false))
-                .Count(s => s.Id != member.Id && s.Status == UserStatus.Active && s.Has(StaffPermissions.StaffManage));
-            if (others == 0)
-            {
-                return StaffErrors.LastAdmin;
-            }
         }
 
         var suspended = await suspension.SuspendAsync(command.StaffId, reason.Value, command.ActorId, cancellationToken).ConfigureAwait(false);
