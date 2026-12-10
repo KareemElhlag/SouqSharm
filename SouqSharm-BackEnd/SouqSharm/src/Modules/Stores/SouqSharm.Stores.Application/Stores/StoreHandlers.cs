@@ -3,12 +3,10 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Errors;
-using SouqSharm.Stores.Domain.Notifications;
 using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.Stores;
@@ -65,8 +63,7 @@ internal sealed class LinkStoreOwnerHandler(
     IStoreRepository stores,
     IAccountDirectory accounts,
     IStoresUnitOfWork unitOfWork,
-    IClock clock,
-    INotificationService notifications) : ICommandHandler<LinkStoreOwnerCommand>
+    IClock clock) : ICommandHandler<LinkStoreOwnerCommand>
 {
     public async Task<Result> HandleAsync(LinkStoreOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -94,8 +91,8 @@ internal sealed class LinkStoreOwnerHandler(
                 }
 
                 // Two links racing for the same merchant: the unique index on the owner answers (GEN.Duplicate, 409).
+                // The notice to the new owner is the StoreOwnerLinked consumer's job (ADR-0014).
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await StoreNotices.OwnerLinkedAsync(notifications, store, ct).ConfigureAwait(false);
                 return Result.Success();
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -106,8 +103,7 @@ internal sealed class TransferStoreOwnerHandler(
     IStoreRepository stores,
     IAccountDirectory accounts,
     IStoresUnitOfWork unitOfWork,
-    IClock clock,
-    INotificationService notifications) : ICommandHandler<TransferStoreOwnerCommand>
+    IClock clock) : ICommandHandler<TransferStoreOwnerCommand>
 {
     public async Task<Result> HandleAsync(TransferStoreOwnerCommand command, CancellationToken cancellationToken)
     {
@@ -128,23 +124,15 @@ internal sealed class TransferStoreOwnerHandler(
                     return eligible;
                 }
 
-                var previousOwner = store.Owner?.UserId;
                 var moved = store.TransferOwner(command.NewUserId, command.ActorId, clock.UtcNow);
                 if (moved.IsFailure)
                 {
                     return moved;
                 }
 
+                // The notices to the new and previous owners are the StoreOwnerLinked/StoreOwnerUnlinked
+                // consumers' job, delivered from the outbox after this commits (ADR-0014).
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-
-                // Both notices are saved in this transaction (the notification engine joins it), so the old owner hears
-                // about the transfer only if it committed.
-                await StoreNotices.OwnerLinkedAsync(notifications, store, ct).ConfigureAwait(false);
-                if (previousOwner is { } previous && previous != command.NewUserId)
-                {
-                    await StoreNotices.OwnerRemovedAsync(notifications, previous, store, ct).ConfigureAwait(false);
-                }
-
                 return Result.Success();
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -195,7 +183,8 @@ internal abstract class StoreChangeHandler<TCommand>(IStoreRepository stores, IS
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // One transaction: the change and its notice to the owner (AfterSaveAsync) commit together.
+        // One transaction for the change (and AfterSaveAsync, e.g. releasing holds); the owner's notice is
+        // delivered afterwards by the event consumer (ADR-0014).
         return await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
@@ -222,7 +211,7 @@ internal abstract class StoreChangeHandler<TCommand>(IStoreRepository stores, IS
     /// <summary>The transaction options; null = the default (retry on a conflict).</summary>
     protected virtual TransactionOptions? Options => null;
 
-    /// <summary>Runs inside the transaction once the change is saved (e.g. a notice to the owner). Nothing by default.</summary>
+    /// <summary>Runs inside the transaction once the change is saved (e.g. releasing holds). Nothing by default.</summary>
     protected virtual Task AfterSaveAsync(Store store, TCommand command, CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected abstract Guid StoreIdOf(TCommand command);
@@ -246,15 +235,12 @@ internal sealed class ActivateStoreHandler(IStoreRepository stores, IStoresUnitO
     protected override Result Change(Store store, ActivateStoreCommand command) => store.Activate(command.ActorId, clock.UtcNow);
 }
 
-internal sealed class SuspendStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
+internal sealed class SuspendStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
     : StoreChangeHandler<SuspendStoreCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(SuspendStoreCommand command) => command.StoreId;
 
     protected override Result Change(Store store, SuspendStoreCommand command) => store.Suspend(command.Reason, command.ActorId, clock.UtcNow);
-
-    protected override Task AfterSaveAsync(Store store, SuspendStoreCommand command, CancellationToken cancellationToken) =>
-        StoreNotices.SuspendedAsync(notifications, store, command.Reason, cancellationToken);
 }
 
 /// <summary>
@@ -266,7 +252,6 @@ internal sealed class RestoreStoreHandler(
     IStoreRepository stores,
     IStoresUnitOfWork unitOfWork,
     IClock clock,
-    INotificationService notifications,
     IEnumerable<IOpenRequestHolds> holds)
     : StoreChangeHandler<RestoreStoreCommand>(stores, unitOfWork)
 {
@@ -276,11 +261,8 @@ internal sealed class RestoreStoreHandler(
 
     protected override Result Change(Store store, RestoreStoreCommand command) => store.Restore(command.Note, command.ActorId, clock.UtcNow);
 
-    protected override async Task AfterSaveAsync(Store store, RestoreStoreCommand command, CancellationToken cancellationToken)
-    {
-        await StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, cancellationToken).ConfigureAwait(false);
-        await StoreNotices.RestoredAsync(notifications, store, cancellationToken).ConfigureAwait(false);
-    }
+    protected override Task AfterSaveAsync(Store store, RestoreStoreCommand command, CancellationToken cancellationToken) =>
+        StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, cancellationToken);
 }
 
 internal sealed class CloseStoreHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
@@ -308,36 +290,20 @@ internal sealed class SetStore360MediaHandler(IStoreRepository stores, IStoresUn
     protected override Result Change(Store store, SetStore360MediaCommand command) => store.SetAllows360Media(command.Allowed);
 }
 
-internal sealed class RejectStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, INotificationService notifications)
+internal sealed class RejectStoreProfileHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
     : StoreChangeHandler<RejectStoreProfileCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(RejectStoreProfileCommand command) => command.StoreId;
 
     protected override Result Change(Store store, RejectStoreProfileCommand command) =>
         store.RejectProfileEdit(command.RevisionId, command.Reason, command.ActorId, clock.UtcNow);
-
-    protected override Task AfterSaveAsync(Store store, RejectStoreProfileCommand command, CancellationToken cancellationToken) =>
-        StoreNotices.SendAsync(
-            notifications,
-            store,
-            StoresNotifications.ProfileRejected,
-            new Dictionary<string, string> { ["number"] = store.Number.Value, ["reason"] = command.Reason?.Trim() ?? string.Empty },
-            cancellationToken);
 }
 
 internal sealed class ApproveStoreProfileHandler(
-    IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages, INotificationService notifications)
+    IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
     : StoreChangeHandler<ApproveStoreProfileCommand>(stores, unitOfWork)
 {
     protected override Guid StoreIdOf(ApproveStoreProfileCommand command) => command.StoreId;
-
-    protected override Task AfterSaveAsync(Store store, ApproveStoreProfileCommand command, CancellationToken cancellationToken) =>
-        StoreNotices.SendAsync(
-            notifications,
-            store,
-            StoresNotifications.ProfileApproved,
-            new Dictionary<string, string> { ["number"] = store.Number.Value },
-            cancellationToken);
 
     protected override Result Change(Store store, ApproveStoreProfileCommand command)
     {

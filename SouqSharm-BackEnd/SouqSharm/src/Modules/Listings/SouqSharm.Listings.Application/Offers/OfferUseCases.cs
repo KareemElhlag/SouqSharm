@@ -2,7 +2,6 @@ using SouqSharm.Listings.Application.Abstractions;
 using SouqSharm.Listings.Application.Catalog;
 using SouqSharm.Listings.Application.Common;
 using SouqSharm.Listings.Domain.Errors;
-using SouqSharm.Listings.Domain.Notifications;
 using SouqSharm.Listings.Domain.Offers;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
@@ -10,7 +9,6 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Contracts;
 
@@ -186,16 +184,13 @@ internal sealed class CancelOfferHandler(
 internal sealed class ApproveOfferHandler(
     IProductOfferRepository offers,
     IListingsUnitOfWork unitOfWork,
-    IClock clock,
-    IProductRepository products,
-    IStoreDirectory stores,
-    INotificationService notifications) : ICommandHandler<ApproveOfferCommand>
+    IClock clock) : ICommandHandler<ApproveOfferCommand>
 {
     public async Task<Result> HandleAsync(ApproveOfferCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // One transaction: the decision and its notice to the store owner commit together.
+        // One transaction for the decision; the store owner's notice is the event consumer's job (ADR-0014).
         return await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
@@ -217,7 +212,6 @@ internal sealed class ApproveOfferHandler(
                 }
 
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await OfferNotices.SendAsync(products, stores, notifications, offer, ListingsNotifications.OfferApproved, null, ct).ConfigureAwait(false);
                 return Result.Success();
             },
             new TransactionOptions { RetryOnConflict = false },
@@ -228,16 +222,13 @@ internal sealed class ApproveOfferHandler(
 internal sealed class RejectOfferHandler(
     IProductOfferRepository offers,
     IListingsUnitOfWork unitOfWork,
-    IClock clock,
-    IProductRepository products,
-    IStoreDirectory stores,
-    INotificationService notifications) : ICommandHandler<RejectOfferCommand>
+    IClock clock) : ICommandHandler<RejectOfferCommand>
 {
     public async Task<Result> HandleAsync(RejectOfferCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // One transaction: the decision and its notice to the store owner commit together.
+        // One transaction for the decision; the store owner's notice is the event consumer's job (ADR-0014).
         return await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
@@ -259,35 +250,10 @@ internal sealed class RejectOfferHandler(
                 }
 
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await OfferNotices.SendAsync(
-                    products, stores, notifications, offer, ListingsNotifications.OfferRejected, command.Reason?.Trim() ?? string.Empty, ct).ConfigureAwait(false);
                 return Result.Success();
             },
             new TransactionOptions { RetryOnConflict = false },
             cancellationToken).ConfigureAwait(false);
-    }
-}
-
-/// <summary>The offer decision to the store owner, named after its product (inside the decision's transaction).</summary>
-internal static class OfferNotices
-{
-    public static async Task SendAsync(
-        IProductRepository products,
-        IStoreDirectory stores,
-        INotificationService notifications,
-        ProductOffer offer,
-        string templateKey,
-        string? reason,
-        CancellationToken cancellationToken)
-    {
-        var product = await products.GetByIdAsync(offer.ProductId, cancellationToken).ConfigureAwait(false);
-        var parameters = new Dictionary<string, string> { ["name"] = product is null ? string.Empty : ListingNotices.NameOf(product) };
-        if (reason is not null)
-        {
-            parameters["reason"] = reason;
-        }
-
-        await ListingNotices.ToStoreOwnerAsync(notifications, stores, offer.StoreId, templateKey, parameters, cancellationToken).ConfigureAwait(false);
     }
 }
 

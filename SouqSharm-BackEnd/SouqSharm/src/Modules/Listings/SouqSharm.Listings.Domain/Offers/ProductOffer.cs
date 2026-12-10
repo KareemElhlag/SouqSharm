@@ -153,6 +153,7 @@ public sealed class ProductOffer : AggregateRoot<ProductOfferId>
         }
 
         Approval = decided.Value;
+        Raise(new ProductOfferRejected(Id, ProductId, decided.Value.LastReview!.Reason!, reviewerId, now));
         return Result.Success();
     }
 
@@ -189,3 +190,6 @@ public sealed class ProductOffer : AggregateRoot<ProductOfferId>
 public sealed record ProductOfferApproved(ProductOfferId OfferId, ProductId ProductId, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record ProductOfferCancelled(ProductOfferId OfferId, ProductId ProductId, DateTimeOffset At) : DomainEvent(At);
+
+/// <summary>The team rejected the offer (the store owner is notified). Added with the event-driven notices: Reject used to raise nothing.</summary>
+public sealed record ProductOfferRejected(ProductOfferId OfferId, ProductId ProductId, string Reason, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);

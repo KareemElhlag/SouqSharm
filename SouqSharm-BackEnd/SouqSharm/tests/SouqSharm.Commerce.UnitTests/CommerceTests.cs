@@ -252,10 +252,13 @@ public sealed class CheckoutTests
         var (customer, a, b) = CartWithTwoStores();
 
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.DeliverNoticesAsync();
         var requested = _world.Sent.Where(n => n.TemplateKey == CommerceNotifications.OrderRequested).ToList();
         var again = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.DeliverNoticesAsync();
         var order = placed.Value.Orders[0];
         var moved = await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(order.Id, "contacted", null, Guid.NewGuid()), CancellationToken.None);
+        await _world.DeliverNoticesAsync();
 
         Assert.True(again.IsSuccess);
         Assert.Equal(2, _world.Sent.Count(n => n.TemplateKey == CommerceNotifications.OrderRequested));
@@ -268,12 +271,37 @@ public sealed class CheckoutTests
     }
 
     [Fact]
+    public async Task StatusChanged_Redelivered_NotifiesTheCustomerOnce_AndTheCommandSendsNothingItself()
+    {
+        var (customer, _, _) = CartWithTwoStores();
+        var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
+        await _world.DeliverNoticesAsync();
+        _world.Sent.Clear();
+
+        var moved = await _world.ChangeStatus()
+            .HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "contacted", null, Guid.NewGuid()), CancellationToken.None);
+        Assert.True(moved.IsSuccess);
+        Assert.Empty(_world.Sent);
+
+        var order = _world.Orders.Single(o => o.Id.Value == placed.Value.Orders[0].Id);
+        var domainEvent = Assert.Single(order.DomainEvents.OfType<OrderStatusChanged>());
+        var handler = new OrderStatusChangedNotificationHandler(_world, _world);
+        await handler.HandleAsync(domainEvent, CancellationToken.None);
+        await handler.HandleAsync(domainEvent, CancellationToken.None);
+
+        var notice = Assert.Single(_world.Sent);
+        Assert.Equal(
+            (customer, CommerceNotifications.OrderStatusChanged, "Contacted"),
+            (notice.RecipientUserId, notice.TemplateKey, notice.Parameters["status"]));
+    }
+
+    [Fact]
     public async Task Hold_KeepsTheStock_ExpiryIgnoresIt_ReleaseGoesBackToThePreviousStatus()
     {
         var (customer, _, _) = CartWithTwoStores();
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
-        var holds = new OrderHolds(_world, _world, _world, _world, []);
+        var holds = new OrderHolds(_world, _world, _world, []);
         var actor = Guid.NewGuid();
 
         var held = await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", actor, CancellationToken.None);
@@ -288,6 +316,7 @@ public sealed class CheckoutTests
         Assert.Equal(0, (await _world.Expire().HandleAsync(new ExpireStaleOrdersCommand(), CancellationToken.None)).Value);
 
         var released = await holds.ReleaseAsync(HoldTarget.Customer(customer), actor, CancellationToken.None);
+        await _world.DeliverNoticesAsync();
 
         Assert.Equal(2, released);
         Assert.Contains(_world.Orders, o => o.Status == OrderStatus.Paid);
@@ -301,7 +330,7 @@ public sealed class CheckoutTests
         var (customer, _, _) = CartWithTwoStores();
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "shipped", null, Guid.NewGuid()), CancellationToken.None);
-        var holds = new OrderHolds(_world, _world, _world, _world, []);
+        var holds = new OrderHolds(_world, _world, _world, []);
 
         Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(customer), "Fraud reports", Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(2, await holds.CountOpenAsync(HoldTarget.Customer(customer), CancellationToken.None));
@@ -317,7 +346,7 @@ public sealed class CheckoutTests
         var other = _world.Orders.Single(o => o.Id != paid.Id);
         var stores = new FakeHoldBlocker(HoldSubject.Store);
         var customers = new FakeHoldBlocker(HoldSubject.Customer);
-        var holds = new OrderHolds(_world, _world, _world, _world, [stores, customers]);
+        var holds = new OrderHolds(_world, _world, _world, [stores, customers]);
         var actor = Guid.NewGuid();
 
         // The store is suspended first, then the buyer: the store's order is not held a second time.
@@ -345,12 +374,13 @@ public sealed class CheckoutTests
         await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         var order = _world.Orders[0];
         var customers = new FakeHoldBlocker(HoldSubject.Customer);
-        var holds = new OrderHolds(_world, _world, _world, _world, [customers]);
+        var holds = new OrderHolds(_world, _world, _world, [customers]);
 
         await holds.HoldAsync(HoldTarget.Store(order.StoreId), "store fraud", Guid.NewGuid(), CancellationToken.None);
         customers.Suspended.Add(customer);
 
         Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
+        await _world.DeliverNoticesAsync();
         Assert.Equal(OrderStatus.OnHold, order.Status);
         Assert.DoesNotContain(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderResumed);
     }
@@ -362,7 +392,7 @@ public sealed class CheckoutTests
         var placed = await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         await _world.ChangeStatus().HandleAsync(new ChangeOrderStatusCommand(placed.Value.Orders[0].Id, "paid", null, Guid.NewGuid()), CancellationToken.None);
         var paid = _world.Orders.Single(o => o.Id.Value == placed.Value.Orders[0].Id);
-        var holds = new OrderHolds(_world, _world, _world, _world, []);
+        var holds = new OrderHolds(_world, _world, _world, []);
 
         // A retried suspend-with-owner calls HoldAsync again for the same store.
         Assert.Equal(1, await holds.HoldAsync(HoldTarget.Store(paid.StoreId), "fraud", Guid.NewGuid(), CancellationToken.None));
@@ -379,13 +409,14 @@ public sealed class CheckoutTests
         var (customer, _, _) = CartWithTwoStores();
         await _world.Checkout().HandleAsync(new CheckoutCommand(customer, "key-1", null), CancellationToken.None);
         var order = _world.Orders[0];
-        var holds = new OrderHolds(_world, _world, _world, _world, [new FakeHoldBlocker(HoldSubject.Customer)]);
+        var holds = new OrderHolds(_world, _world, _world, [new FakeHoldBlocker(HoldSubject.Customer)]);
         await holds.HoldAsync(HoldTarget.Store(order.StoreId), "store fraud", Guid.NewGuid(), CancellationToken.None);
 
         // The plain store restore (D67) releases the same way as restore-with-owner; a second call finds nothing.
         _world.UtcNow = World.Start.AddHours(100);
         Assert.Equal(1, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
         Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Store(order.StoreId), Guid.NewGuid(), CancellationToken.None));
+        await _world.DeliverNoticesAsync();
 
         Assert.Equal((OrderStatus.Requested, World.Start.AddHours(100)), (order.Status, order.RequestedSinceUtc));
         Assert.Single(_world.Sent, n => n.TemplateKey == CommerceNotifications.OrderResumed && n.RecipientUserId == customer);

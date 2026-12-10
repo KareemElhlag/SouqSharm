@@ -65,17 +65,57 @@ internal sealed class World :
 
     public List<NotificationRequest> Sent { get; } = [];
 
-    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this, this);
+    public CheckoutHandler Checkout() => new(this, this, this, this, this, this, this, this, this, this);
 
-    public ChangeOrderStatusHandler ChangeStatus() => new(this, this, this, this, this);
+    public ChangeOrderStatusHandler ChangeStatus() => new(this, this, this, this);
 
-    public ExpireStaleOrdersHandler Expire() => new(this, this, this, this, this, this);
+    public ExpireStaleOrdersHandler Expire() => new(this, this, this, this, this);
+
+    private readonly HashSet<(string Consumer, Guid EventId)> _processed = [];
 
     // INotificationService
     public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
     {
         Sent.Add(request);
         return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Mirrors the real engine: the same (consumer, event) never sends twice.</summary>
+    public Task<Result> NotifyOnceAsync(
+        NotificationRequest request,
+        string consumer,
+        Guid eventId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_processed.Add((consumer, eventId)))
+        {
+            Sent.Add(request);
+        }
+
+        return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Delivers every order's raised events to the notification consumers, like the outbox dispatcher after commit (ADR-0014).</summary>
+    public async Task DeliverNoticesAsync()
+    {
+        foreach (var order in Orders)
+        {
+            foreach (var domainEvent in order.DomainEvents.ToList())
+            {
+                Task? delivery = domainEvent switch
+                {
+                    OrderRequested e => new OrderRequestedNotificationHandler(this, this).HandleAsync(e, CancellationToken.None),
+                    OrderStatusChanged e => new OrderStatusChangedNotificationHandler(this, this).HandleAsync(e, CancellationToken.None),
+                    _ => null,
+                };
+                if (delivery is not null)
+                {
+                    await delivery;
+                }
+            }
+
+            order.ClearDomainEvents();
+        }
     }
 
     public AddToCartHandler AddToCart() => new(this, this, this, this, this);

@@ -5,6 +5,7 @@ using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.Stores.Application.Abstractions;
+using SouqSharm.Stores.Application.Stores;
 using SouqSharm.Stores.Domain.Categories;
 using SouqSharm.Stores.Domain.Stores;
 
@@ -238,10 +239,63 @@ internal sealed class FakeNotifications : INotificationService
 {
     public List<NotificationRequest> Sent { get; } = [];
 
+    private readonly HashSet<(string Consumer, Guid EventId)> _processed = [];
+
     public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
     {
         Sent.Add(request);
         return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Mirrors the real engine: the same (consumer, event) never sends twice.</summary>
+    public Task<Result> NotifyOnceAsync(
+        NotificationRequest request,
+        string consumer,
+        Guid eventId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_processed.Add((consumer, eventId)))
+        {
+            Sent.Add(request);
+        }
+
+        return Task.FromResult(Result.Success());
+    }
+}
+
+/// <summary>
+/// Delivers a store's raised events to the notification consumers, like the outbox dispatcher does after
+/// commit (ADR-0014), then clears them. Arrange-time events should be cleared by the test first, as a real
+/// save would have stored and dispatched them already.
+/// </summary>
+internal static class NoticeDelivery
+{
+    public static async Task DeliverAsync(FakeNotifications notifications, FakeStores stores, params Store[] aggregates)
+    {
+        foreach (var aggregate in aggregates)
+        {
+            foreach (var domainEvent in aggregate.DomainEvents.ToList())
+            {
+                Task? delivery = domainEvent switch
+                {
+                    StoreOwnerLinked e => new StoreOwnerLinkedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreOwnerUnlinked e => new StoreOwnerUnlinkedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreSuspended e => new StoreSuspendedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreRestored e => new StoreRestoredNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreProfileEditApproved e => new StoreProfileEditApprovedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreProfileEditRejected e => new StoreProfileEditRejectedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreMediaApproved e => new StoreMediaApprovedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    StoreMediaRejected e => new StoreMediaRejectedNotificationHandler(notifications, stores).HandleAsync(e, CancellationToken.None),
+                    _ => null,
+                };
+                if (delivery is not null)
+                {
+                    await delivery;
+                }
+            }
+
+            aggregate.ClearDomainEvents();
+        }
     }
 }
 

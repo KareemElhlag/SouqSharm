@@ -179,8 +179,23 @@ public sealed partial class ConcurrencyApiTests(ConcurrencyApiFactory factory) :
             Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
         }
 
-        using var list = await SendAsync(HttpMethod.Get, "/api/notifications", token);
-        var id = (await list.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items")[0].GetProperty("id").GetGuid();
+        // The password-changed notice arrives through the domain-event outbox worker (ADR-0014): poll for it.
+        Guid id = default;
+        for (var i = 0; i < 100 && id == default; i++)
+        {
+            using var list = await SendAsync(HttpMethod.Get, "/api/notifications", token);
+            var items = (await list.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("items");
+            if (items.GetArrayLength() > 0)
+            {
+                id = items[0].GetProperty("id").GetGuid();
+            }
+            else
+            {
+                await Task.Delay(100, Ct);
+            }
+        }
+
+        Assert.NotEqual(default, id);
 
         var statuses = await AllAtOnceAsync(_ => StatusAsync(SendAsync(HttpMethod.Post, $"/api/notifications/{id}/read", token)));
 

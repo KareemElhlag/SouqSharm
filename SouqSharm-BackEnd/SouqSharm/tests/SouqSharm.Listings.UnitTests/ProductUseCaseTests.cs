@@ -100,7 +100,7 @@ public sealed class ProductUseCaseTests
     {
         var product = Data.Pending();
         _products.Add(product);
-        var handler = new ApproveProductHandler(_products, _unitOfWork, new FakeClock(), SupportedLanguages.Default, _stores, new FakeNotifications());
+        var handler = new ApproveProductHandler(_products, _unitOfWork, new FakeClock(), SupportedLanguages.Default);
         var names = new Dictionary<string, string> { ["ar"] = "تيشيرت", ["en"] = "T-shirt", ["ru"] = "Футболка" };
 
         var stale = await handler.HandleAsync(new ApproveProductCommand(product.Id.Value, product.Version + 1, names, null, null, Data.Staff), CancellationToken.None);
@@ -164,9 +164,11 @@ public sealed class ProductUseCaseTests
         var product = Data.Pending();
         _products.Add(product);
         var notifications = new FakeNotifications();
-        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock(), _stores, notifications);
+        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock());
+        product.ClearDomainEvents();
 
         var rejected = await handler.HandleAsync(new RejectProductCommand(product.Id.Value, product.Version, "Photo missing", Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(notifications, _stores, _products, new FakeOffers(), product);
 
         Assert.True(rejected.IsSuccess);
         var sent = Assert.Single(notifications.Sent);
@@ -181,9 +183,11 @@ public sealed class ProductUseCaseTests
         var product = Data.Pending();
         _products.Add(product);
         var notifications = new FakeNotifications();
-        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock(), _stores, notifications);
+        var handler = new RejectProductHandler(_products, _unitOfWork, new FakeClock());
+        product.ClearDomainEvents();
 
         var stale = await handler.HandleAsync(new RejectProductCommand(product.Id.Value, product.Version + 1, "Photo missing", Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(notifications, _stores, _products, new FakeOffers(), product);
 
         Assert.True(stale.IsFailure);
         Assert.Empty(notifications.Sent);

@@ -12,7 +12,6 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Bookables.Application.Bookings;
@@ -25,7 +24,6 @@ internal sealed class RequestBookingHandler(
     IBookingNumberSequence numbers,
     IBookablesSettings settings,
     IBookablesUnitOfWork unitOfWork,
-    INotificationService notifications,
     IPlatformTimeZone timeZone,
     IClock clock) : ICommandHandler<RequestBookingCommand, BookingPlaced>
 {
@@ -87,26 +85,13 @@ internal sealed class RequestBookingHandler(
             return placed.Error;
         }
 
-        // One transaction: the request and the notice to the store owner commit together.
+        // One transaction for the request; the store owner's notice is the BookingRequested consumer's job (ADR-0014).
         // Two calls with the same key at once: the unique (customer, key) index answers 409 to the second.
         var saved = await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
                 bookings.Add(placed.Value);
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-
-                if (store.OwnerUserId is { } owner)
-                {
-                    await BookingNotices.SendAsync(
-                        notifications,
-                        new NotificationRequest(owner, "BKB.Booking.Requested", new Dictionary<string, string>
-                        {
-                            ["number"] = number,
-                            ["name"] = bookable.Content.Name.Get(bookable.Content.SourceLanguage),
-                        }),
-                        ct).ConfigureAwait(false);
-                }
-
                 return Result.Success();
             },
             new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },
@@ -268,16 +253,6 @@ internal static class BookingWhatsAppLink
     }
 }
 
-/// <summary>
-/// Booking notices are sent inside the booking's transaction (the notification engine joins it): the request or the
-/// new status and its notice commit together. A failure result (recipient not found) is skipped.
-/// </summary>
-internal static class BookingNotices
-{
-    public static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken) =>
-        _ = await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
-}
-
 internal sealed class CancelMyBookingHandler(IBookingRequestRepository bookings, IBookablesUnitOfWork unitOfWork, IClock clock) : ICommandHandler<CancelMyBookingCommand>
 {
     public async Task<Result> HandleAsync(CancelMyBookingCommand command, CancellationToken cancellationToken)
@@ -301,14 +276,14 @@ internal sealed class CancelMyBookingHandler(IBookingRequestRepository bookings,
     }
 }
 
-internal sealed class ChangeBookingStatusHandler(IBookingRequestRepository bookings, IBookablesUnitOfWork unitOfWork, INotificationService notifications, IClock clock)
+internal sealed class ChangeBookingStatusHandler(IBookingRequestRepository bookings, IBookablesUnitOfWork unitOfWork, IClock clock)
     : ICommandHandler<ChangeBookingStatusCommand>
 {
     public async Task<Result> HandleAsync(ChangeBookingStatusCommand command, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        // One transaction: the new status and the notice to the customer commit together.
+        // One transaction for the new status; the customer's notice is the event consumer's job (ADR-0014).
         return await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
@@ -330,14 +305,6 @@ internal sealed class ChangeBookingStatusHandler(IBookingRequestRepository booki
                 }
 
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await BookingNotices.SendAsync(
-                    notifications,
-                    new NotificationRequest(booking.CustomerId, "BKB.Booking.StatusChanged", new Dictionary<string, string>
-                    {
-                        ["number"] = booking.Number,
-                        ["status"] = booking.Status.ToString(),
-                    }),
-                    ct).ConfigureAwait(false);
                 return Result.Success();
             },
             new TransactionOptions { RetryOnConflict = false },

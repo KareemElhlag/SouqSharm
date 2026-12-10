@@ -8,7 +8,10 @@ using SouqSharm.SharedServices.Notifications.Development;
 
 namespace SouqSharm.Api.IntegrationTests;
 
-/// <summary>The in-app notification center end to end: a real event (password changed) creates it; only its owner sees it.</summary>
+/// <summary>
+/// The in-app notification center end to end: a real event (password changed) creates it through the domain-event
+/// outbox consumer (ADR-0014), so it appears within a poll or two, exactly once; only its owner sees it.
+/// </summary>
 public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixture<AuthApiFactory>
 {
     private const string Password = "Sharm-Sun-2026!";
@@ -23,9 +26,7 @@ public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixtur
         var (email, token) = await RegisterAndLoginAsync();
         await ChangePasswordAsync(token);
 
-        using var list = await SendAsync(HttpMethod.Get, "/api/notifications", token);
-        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
-        var items = (await Json(list)).GetProperty("items");
+        var items = await WaitForItemsAsync(token, 1);
         Assert.Equal(1, items.GetArrayLength());
         Assert.Equal("ID.Password.Changed", items[0].GetProperty("type").GetString());
         Assert.Equal("تم تغيير كلمة مرور حسابك في سوق شرم", items[0].GetProperty("title").GetString());
@@ -47,8 +48,7 @@ public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixtur
         var (_, owner) = await RegisterAndLoginAsync();
         var (_, stranger) = await RegisterAndLoginAsync();
         await ChangePasswordAsync(owner);
-        using var list = await SendAsync(HttpMethod.Get, "/api/notifications", owner);
-        var id = (await Json(list)).GetProperty("items")[0].GetProperty("id").GetString();
+        var id = (await WaitForItemsAsync(owner, 1))[0].GetProperty("id").GetString();
 
         using (var other = await SendAsync(HttpMethod.Post, $"/api/notifications/{id}/read", stranger))
         {
@@ -75,6 +75,7 @@ public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixtur
     {
         var (_, token) = await RegisterAndLoginAsync();
         await ChangePasswordAsync(token);
+        await WaitForItemsAsync(token, 1);
 
         using (var readAll = await SendAsync(HttpMethod.Post, "/api/notifications/read-all", token))
         {
@@ -93,6 +94,25 @@ public sealed class NotificationsApiTests(AuthApiFactory factory) : IClassFixtur
     {
         using var response = await SendAsync(HttpMethod.Get, "/api/notifications", null);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    /// <summary>The notice is delivered by the outbox worker (2s poll): wait until it lands, then it must be exactly the expected count.</summary>
+    private async Task<JsonElement> WaitForItemsAsync(string token, int expected)
+    {
+        for (var i = 0; i < 100; i++)
+        {
+            using var list = await SendAsync(HttpMethod.Get, "/api/notifications", token);
+            Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+            var items = (await Json(list)).GetProperty("items");
+            if (items.GetArrayLength() >= expected)
+            {
+                return items.Clone();
+            }
+
+            await Task.Delay(100, Ct);
+        }
+
+        throw new InvalidOperationException($"Notification did not arrive within 10s (expected {expected}).");
     }
 
     private async Task<int> UnreadAsync(string token)

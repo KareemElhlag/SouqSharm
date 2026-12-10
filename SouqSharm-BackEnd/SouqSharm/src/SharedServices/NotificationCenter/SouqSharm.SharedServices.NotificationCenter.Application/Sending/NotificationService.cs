@@ -22,14 +22,45 @@ public sealed class NotificationService(
     IOutboxRepository outbox,
     INotificationCenterUnitOfWork unitOfWork,
     IOutboxSignal signal,
+    IDomainEventIdempotency idempotency,
     IClock clock) : INotificationService
 {
-    public async Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
+    public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default) =>
+        NotifyCoreAsync(request, consumer: null, eventId: null, cancellationToken);
+
+    /// <summary>
+    /// Idempotent form for domain-event consumers: the processed record is added to this unit of work and saved
+    /// with the notification/outbox rows in one SaveChanges. Inside the dispatcher's transaction this context
+    /// joins it (IJoinsAmbientTransaction), so notice, processed record and dispatch mark commit or roll back
+    /// together; outside it, the single SaveChanges is the atomic unit. A redelivery finds the processed record
+    /// and sends nothing.
+    /// </summary>
+    public Task<Result> NotifyOnceAsync(
+        NotificationRequest request,
+        string consumer,
+        Guid eventId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(consumer);
+        return NotifyCoreAsync(request, consumer, eventId, cancellationToken);
+    }
+
+    private async Task<Result> NotifyCoreAsync(
+        NotificationRequest request,
+        string? consumer,
+        Guid? eventId,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (!templates.TryGet(request.TemplateKey, out var template))
         {
             throw new InvalidOperationException($"Unknown notification template {request.TemplateKey}.");
+        }
+
+        if (consumer is not null
+            && await idempotency.HasProcessedAsync(unitOfWork, consumer, eventId!.Value, cancellationToken).ConfigureAwait(false))
+        {
+            return Result.Success();
         }
 
         var recipient = await recipients.FindAsync(request.RecipientUserId, cancellationToken).ConfigureAwait(false);
@@ -53,6 +84,11 @@ public sealed class NotificationService(
             var email = new EmailMessage(recipient.Email, message.Title, EmailLayout.Html(recipient.Language, message.Title, message.Body), message.Body);
             outbox.Add(OutboxMessage.Create(DeliveryChannel.Email, recipient.Email, JsonSerializer.Serialize(email), now, templateKey: template.Key));
             queued = true;
+        }
+
+        if (consumer is not null)
+        {
+            idempotency.MarkProcessed(unitOfWork, consumer, eventId!.Value);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

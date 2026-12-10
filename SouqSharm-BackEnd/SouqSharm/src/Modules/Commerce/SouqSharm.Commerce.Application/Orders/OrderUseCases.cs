@@ -8,7 +8,6 @@ using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.Application.Orders;
@@ -72,8 +71,7 @@ internal sealed class ChangeOrderStatusHandler(
     IOrderRequestRepository orders,
     IStockReservations reservations,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock,
-    INotificationService notifications) : ICommandHandler<ChangeOrderStatusCommand>
+    IClock clock) : ICommandHandler<ChangeOrderStatusCommand>
 {
     public async Task<Result> HandleAsync(ChangeOrderStatusCommand command, CancellationToken cancellationToken)
     {
@@ -86,7 +84,7 @@ internal sealed class ChangeOrderStatusHandler(
 
         OrderRequest? changed = null;
 
-        // One transaction: the new status and the notice to the customer commit together.
+        // One transaction for the new status; the customer's notice is the event consumer's job (ADR-0014).
         var result = await unitOfWork.ExecuteInTransactionAsync<Result>(
             async ct =>
             {
@@ -104,7 +102,6 @@ internal sealed class ChangeOrderStatusHandler(
 
                 // Two team members at once: the row version makes the second one 409.
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                await OrderNotices.StatusChangedAsync(notifications, order, ct).ConfigureAwait(false);
                 changed = order;
                 return Result.Success();
             },
@@ -126,8 +123,7 @@ internal sealed class ExpireStaleOrdersHandler(
     IStockReservations reservations,
     ICommerceSettings settings,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock,
-    INotificationService notifications) : ICommandHandler<ExpireStaleOrdersCommand, int>
+    IClock clock) : ICommandHandler<ExpireStaleOrdersCommand, int>
 {
     public const string ExpiredReason = "Expired: no payment arranged in time.";
 
@@ -146,7 +142,8 @@ internal sealed class ExpireStaleOrdersHandler(
                 continue;
             }
 
-            // The cancellation and the notice to the customer commit together; then the stock goes back.
+            // The cancellation commits here (the customer's notice is the event consumer's job, ADR-0014);
+            // then the stock goes back.
             var cancelled = await unitOfWork.ExecuteInTransactionAsync<Result>(
                 async ct =>
                 {
@@ -157,7 +154,6 @@ internal sealed class ExpireStaleOrdersHandler(
                     }
 
                     await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-                    await OrderNotices.StatusChangedAsync(notifications, order, ct).ConfigureAwait(false);
                     return Result.Success();
                 },
                 new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },

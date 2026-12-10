@@ -153,7 +153,8 @@ public sealed partial class OtpTests(AuthApiFactory factory) : IClassFixture<Aut
         // The code works once, and a "password changed" notice went out.
         using var replay = await SendAsync(HttpMethod.Post, "/api/identity/password/reset", null, new { identifier = account.Email, code, newPassword = "Another-Pass-99" });
         await AssertCodeAsync(replay, HttpStatusCode.BadRequest, "ID.Otp.Invalid");
-        Assert.Contains(MessageLog.For(account.Email), m => m.Subject?.Contains("تغيير كلمة مرور", StringComparison.Ordinal) == true);
+        // The notice now travels via the domain-event outbox (ADR-0014), so wait for it like the codes.
+        await WaitForMessageAsync(account.Email, m => m.Subject?.Contains("تغيير كلمة مرور", StringComparison.Ordinal) == true);
     }
 
     [Fact]
@@ -297,7 +298,7 @@ public sealed partial class OtpTests(AuthApiFactory factory) : IClassFixture<Aut
     /// <summary>Messages are sent in the background: wait until the newest matching one for the recipient arrives.</summary>
     private async Task<SentMessage> WaitForMessageAsync(string recipient, Func<SentMessage, bool> kind)
     {
-        for (var i = 0; i < 50; i++)
+        for (var i = 0; i < 100; i++)
         {
             var message = MessageLog.For(recipient).FirstOrDefault(kind);
             if (message is not null)

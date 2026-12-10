@@ -12,7 +12,7 @@ public sealed class StoreOwnerLinkTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeNotifications _notifications = new();
 
-    private LinkStoreOwnerHandler Handler() => new(_stores, _accounts, _unitOfWork, new FakeClock(), _notifications);
+    private LinkStoreOwnerHandler Handler() => new(_stores, _accounts, _unitOfWork, new FakeClock());
 
     [Fact]
     public async Task Link_AnActiveVerifiedMerchant_MakesItTheOwner()
@@ -80,7 +80,7 @@ public sealed class StoreOwnerLinkTests
         var owner = _accounts.AddMerchant();
         var store = Data.Active(owner);
         _stores.Add(store);
-        var handler = new TransferStoreOwnerHandler(_stores, _accounts, _unitOfWork, new FakeClock(), _notifications);
+        var handler = new TransferStoreOwnerHandler(_stores, _accounts, _unitOfWork, new FakeClock());
 
         var refused = await handler.HandleAsync(new TransferStoreOwnerCommand(store.Id.Value, _accounts.AddMerchant(verified: false), Data.Staff), CancellationToken.None);
         var next = _accounts.AddMerchant();
@@ -111,8 +111,10 @@ public sealed class StoreOwnerLinkTests
         _stores.Add(store);
         var merchant = _accounts.AddMerchant();
 
+        store.ClearDomainEvents();
         var refused = await Handler().HandleAsync(new LinkStoreOwnerCommand(store.Id.Value, Guid.CreateVersion7(), Data.Staff), CancellationToken.None);
         var linked = await Handler().HandleAsync(new LinkStoreOwnerCommand(store.Id.Value, merchant, Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, store);
 
         Assert.True(refused.IsFailure);
         Assert.True(linked.IsSuccess);

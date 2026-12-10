@@ -11,7 +11,6 @@ using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Commerce.Application.Checkout;
@@ -37,8 +36,7 @@ internal sealed class CheckoutHandler(
     IOrderNumberSequence numbers,
     ICommerceSettings settings,
     ICommerceUnitOfWork unitOfWork,
-    IClock clock,
-    INotificationService notifications) : ICommandHandler<CheckoutCommand, CheckoutResponse>
+    IClock clock) : ICommandHandler<CheckoutCommand, CheckoutResponse>
 {
     public const int MaxKeyLength = 100;
 
@@ -158,14 +156,9 @@ internal sealed class CheckoutHandler(
                     }
 
                     cart.RemoveLines(lines.Select(l => l.Id).ToList());
+                    // One OrderRequested event per request is stored with it; the store owner's notice is
+                    // the event consumer's job after commit (ADR-0014).
                     await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
-
-                    // One notice per request to the owner of its store, in the same transaction (a store without an owner gets none).
-                    foreach (var order in placed)
-                    {
-                        await OrderNotices.RequestedAsync(notifications, order, storeInfos[order.StoreId].OwnerUserId, ct).ConfigureAwait(false);
-                    }
-
                     return Result.Success();
                 },
                 new TransactionOptions { RetryOnConflict = false, MaxRetries = 0 },

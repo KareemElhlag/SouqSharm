@@ -14,7 +14,12 @@ public sealed record StoreClosed(StoreId StoreId, string Reason, Guid ActorId, D
 
 public sealed record StoreOwnerLinked(StoreId StoreId, Guid UserId, Guid ActorId, DateTimeOffset At) : DomainEvent(At);
 
-public sealed record StoreOwnerUnlinked(StoreId StoreId, Guid UserId, Guid ActorId, DateTimeOffset At) : DomainEvent(At);
+/// <param name="ReplacedByTransfer">
+/// True when a transfer to another merchant removed this owner (the previous owner is notified);
+/// false for a plain unlink (no notice, as before). Defaults false so stored payloads from before
+/// this field existed deserialize as a plain unlink.
+/// </param>
+public sealed record StoreOwnerUnlinked(StoreId StoreId, Guid UserId, Guid ActorId, DateTimeOffset At, bool ReplacedByTransfer = false) : DomainEvent(At);
 
 public sealed record StoreCapabilitiesChanged(StoreId StoreId, StoreCapabilities Capabilities, Guid ActorId, DateTimeOffset At) : DomainEvent(At);
 

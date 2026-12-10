@@ -258,9 +258,26 @@ internal sealed class FakeNotifications : INotificationService
 {
     public List<NotificationRequest> Sent { get; } = [];
 
+    private readonly HashSet<(string Consumer, Guid EventId)> _processed = [];
+
     public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
     {
         Sent.Add(request);
+        return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Mirrors the real engine: the same (consumer, event) never sends twice.</summary>
+    public Task<Result> NotifyOnceAsync(
+        NotificationRequest request,
+        string consumer,
+        Guid eventId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_processed.Add((consumer, eventId)))
+        {
+            Sent.Add(request);
+        }
+
         return Task.FromResult(Result.Success());
     }
 }
@@ -355,5 +372,37 @@ internal sealed class FakeSellingIndex(params Guid[] blocked) : IStoreSellingInd
     {
         Asked = capability;
         return Task.FromResult<IReadOnlyCollection<Guid>>(blocked);
+    }
+}
+
+/// <summary>Delivers raised events to the notification consumers, like the outbox dispatcher after commit (ADR-0014).</summary>
+internal static class NoticeDelivery
+{
+    public static async Task DeliverAsync(
+        FakeNotifications notifications,
+        FakeStores stores,
+        FakeBookables bookables,
+        FakeBookings bookings)
+    {
+        foreach (var booking in bookings.Items)
+        {
+            foreach (var domainEvent in booking.DomainEvents.ToList())
+            {
+                Task? delivery = domainEvent switch
+                {
+                    SouqSharm.Bookables.Domain.Bookings.BookingRequested e =>
+                        new SouqSharm.Bookables.Application.Bookings.BookingRequestedNotificationHandler(notifications, stores, bookables, bookings).HandleAsync(e, CancellationToken.None),
+                    SouqSharm.Bookables.Domain.Bookings.BookingStatusChanged e =>
+                        new SouqSharm.Bookables.Application.Bookings.BookingStatusChangedNotificationHandler(notifications).HandleAsync(e, CancellationToken.None),
+                    _ => null,
+                };
+                if (delivery is not null)
+                {
+                    await delivery;
+                }
+            }
+
+            booking.ClearDomainEvents();
+        }
     }
 }

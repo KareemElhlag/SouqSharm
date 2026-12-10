@@ -318,10 +318,15 @@ public sealed class BookingRequest : AggregateRoot<BookingRequestId>
         _statusLog.Add(new BookingStatusChange(Status, to, note, actorId, now));
         var from = Status;
         Status = to;
-        Raise(new BookingStatusChanged(Id, Number, CustomerId, from, to, now));
+        Raise(new BookingStatusChanged(Id, Number, CustomerId, from, to, now, actorId));
     }
 }
 
 public sealed record BookingRequested(BookingRequestId BookingId, string Number, Guid StoreId, Guid CustomerId, DateTimeOffset At) : DomainEvent(At);
 
-public sealed record BookingStatusChanged(BookingRequestId BookingId, string Number, Guid CustomerId, BookingStatus From, BookingStatus To, DateTimeOffset At) : DomainEvent(At);
+/// <param name="ActorId">
+/// Who moved it: a team member (the customer is notified), the customer themselves cancelling, or null for
+/// the system (expiry) — the last two send no notice, as before. Defaults null so stored payloads from
+/// before this field existed deserialize as a system move.
+/// </param>
+public sealed record BookingStatusChanged(BookingRequestId BookingId, string Number, Guid CustomerId, BookingStatus From, BookingStatus To, DateTimeOffset At, Guid? ActorId = null) : DomainEvent(At);

@@ -16,9 +16,9 @@ public sealed class SuspendAllTests
     private readonly FakeHolds _holds = new();
     private readonly FakeCompensationLog _log = new();
 
-    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds], _log);
+    private SuspendStoreAndOwnerHandler Suspend() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), [_holds], _log);
 
-    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), _notifications, [_holds], _log);
+    private RestoreStoreAndOwnerHandler Restore() => new(_stores, _accounts, _accounts, _unitOfWork, new FakeClock(), [_holds], _log);
 
     [Fact]
     public async Task SuspendAll_SuspendsTheStoreAndTheOwnerAccount()
@@ -110,9 +110,11 @@ public sealed class SuspendAllTests
         var owner = _accounts.AddMerchant();
         var store = Data.Active(owner);
         _stores.Add(store);
+        store.ClearDomainEvents();
 
         var suspended = await Suspend().HandleAsync(new SuspendStoreAndOwnerCommand(store.Id.Value, " fraud ", Data.Staff), CancellationToken.None);
         var restored = await Restore().HandleAsync(new RestoreStoreAndOwnerCommand(store.Id.Value, null, Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, store);
 
         Assert.True(suspended.IsSuccess);
         Assert.True(restored.IsSuccess);

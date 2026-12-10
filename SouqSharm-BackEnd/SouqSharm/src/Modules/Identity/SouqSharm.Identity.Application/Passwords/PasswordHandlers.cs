@@ -113,7 +113,7 @@ internal sealed class ResetPasswordHandler(
             AuditActions.PasswordReset, "User", user.Id.Value.ToString(),
             new Dictionary<string, string?> { ["sessionsEnded"] = ended.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             actorUserId: user.Id.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await otp.NotifyPasswordChangedAsync(user, cancellationToken).ConfigureAwait(false);
+        // The password-changed alert is the PasswordChanged event consumer's job (ADR-0014).
         return Result.Success();
     }
 }
@@ -128,7 +128,6 @@ internal sealed class ChangePasswordHandler(
     ISessionRepository sessions,
     ISessionValidator sessionValidator,
     IIdentityUnitOfWork unitOfWork,
-    OtpService otp,
     IAuditLog audit,
     IClock clock) : ICommandHandler<ChangePasswordCommand>
 {
@@ -228,7 +227,7 @@ internal sealed class ChangePasswordHandler(
             new Dictionary<string, string?> { ["otherSessionsEnded"] = ended.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) },
             actorUserId: user.Id.Value, cancellationToken: cancellationToken).ConfigureAwait(false);
 
-        await otp.NotifyPasswordChangedAsync(user, cancellationToken).ConfigureAwait(false);
+        // The password-changed alert is the PasswordChanged event consumer's job (ADR-0014).
         return Result.Success();
     }
 }

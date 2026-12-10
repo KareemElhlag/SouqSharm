@@ -2,7 +2,6 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
-using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.Stores.Application.Abstractions;
 using SouqSharm.Stores.Domain.Errors;
 using SouqSharm.Stores.Domain.Stores;
@@ -22,7 +21,6 @@ internal sealed class SuspendStoreAndOwnerHandler(
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
     IClock clock,
-    INotificationService notifications,
     IEnumerable<IOpenRequestHolds> holds,
     IStoresCompensationLog compensationLog) : ICommandHandler<SuspendStoreAndOwnerCommand>
 {
@@ -46,7 +44,8 @@ internal sealed class SuspendStoreAndOwnerHandler(
         var accountNeedsChange = account is { State: AccountState.Active };
 
         // In the store transaction: the store's open purchase and booking requests go on hold (Commerce and Bookables
-        // join it) and the owner's notice is saved; the owner cannot sign in while suspended, it waits for the restore.
+        // join it). The owner's notice is the StoreSuspended consumer's job (ADR-0014); the owner cannot sign in
+        // while suspended, it waits in the inbox for the restore.
         return await AcrossModules.RunAsync(
             unitOfWork,
             change: () => store.Suspend(command.Reason, command.ActorId, clock.UtcNow),
@@ -62,8 +61,6 @@ internal sealed class SuspendStoreAndOwnerHandler(
                 {
                     await requests.HoldAsync(HoldTarget.Store(command.StoreId), command.Reason, command.ActorId, ct).ConfigureAwait(false);
                 }
-
-                await StoreNotices.SuspendedAsync(notifications, store, command.Reason, ct).ConfigureAwait(false);
             }).ConfigureAwait(false);
     }
 
@@ -88,7 +85,6 @@ internal sealed class RestoreStoreAndOwnerHandler(
     IAccountSuspension suspension,
     IStoresUnitOfWork unitOfWork,
     IClock clock,
-    INotificationService notifications,
     IEnumerable<IOpenRequestHolds> holds,
     IStoresCompensationLog compensationLog) : ICommandHandler<RestoreStoreAndOwnerCommand>
 {
@@ -120,13 +116,10 @@ internal sealed class RestoreStoreAndOwnerHandler(
             undoOther: ct => UndoAsync(ownerId.Value, command.ActorId, ct),
             new Compensation(compensationLog, "restore-with-owner", command.StoreId, ownerId.Value),
             cancellationToken,
-            notice: async ct =>
-            {
+            notice: ct =>
                 // The store's requests on hold go back to the status they had, in the store transaction.
-                await StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, ct).ConfigureAwait(false);
-
-                await StoreNotices.RestoredAsync(notifications, store, ct).ConfigureAwait(false);
-            }).ConfigureAwait(false);
+                // The owner's notice is the StoreRestored consumer's job (ADR-0014).
+                StoreRequestHolds.ReleaseAsync(holds, command.StoreId, command.ActorId, ct)).ConfigureAwait(false);
     }
 
     /// <summary>Idempotent undo: suspends the owner again only while the account is still active.</summary>

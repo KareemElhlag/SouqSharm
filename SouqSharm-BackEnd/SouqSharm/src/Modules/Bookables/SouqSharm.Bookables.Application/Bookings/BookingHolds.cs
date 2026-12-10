@@ -1,21 +1,19 @@
 using SouqSharm.Bookables.Application.Abstractions;
 using SouqSharm.Bookables.Domain.Bookings;
-using SouqSharm.Bookables.Domain.Notifications;
 using SouqSharm.Identity.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
-using SouqSharm.SharedServices.Contracts.Notifications;
 
 namespace SouqSharm.Bookables.Application.Bookings;
 
 /// <summary>
 /// <see cref="IOpenRequestHolds"/> for booking requests. Saves with SaveChanges only (no own transaction): called
 /// inside the Identity or Stores transaction, Bookables joins it, so the account or store change and the holds commit
-/// together. The customer gets an in-app notice for the hold and for the release.
+/// together. The customer's hold/release notices are the BookingStatusChanged consumer's job (ADR-0014),
+/// from the events stored with this save.
 /// </summary>
 public sealed class BookingHolds(
     IBookingRequestRepository bookings,
     IBookablesUnitOfWork unitOfWork,
-    INotificationService notifications,
     IClock clock,
     IEnumerable<IHoldBlocker> blockers) : IOpenRequestHolds
 {
@@ -50,13 +48,6 @@ public sealed class BookingHolds(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var booking in held)
-        {
-            _ = await notifications.NotifyAsync(
-                new NotificationRequest(booking.CustomerId, BookablesNotifications.BookingHeld, new Dictionary<string, string> { ["number"] = booking.Number }),
-                cancellationToken).ConfigureAwait(false);
-        }
-
         return held.Count;
     }
 
@@ -94,17 +85,6 @@ public sealed class BookingHolds(
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-        foreach (var booking in released)
-        {
-            _ = await notifications.NotifyAsync(
-                new NotificationRequest(booking.CustomerId, BookablesNotifications.BookingResumed, new Dictionary<string, string>
-                {
-                    ["number"] = booking.Number,
-                    ["status"] = booking.Status.ToString(),
-                }),
-                cancellationToken).ConfigureAwait(false);
-        }
-
         return released.Count;
     }
 

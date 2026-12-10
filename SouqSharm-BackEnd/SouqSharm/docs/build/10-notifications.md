@@ -1,17 +1,18 @@
 # 10 — محرك الإشعارات (NotificationCenter)
 
-> القرار: [ADR-0010](adr/0010-notifications-engine.md). المرحلة الأولى: In-App + طابور دائم (Outbox) + قوالب ملفات. الطلب: `.kmg/requests/20261130-1630-notifications-engine`.
+> القرار: [ADR-0010](adr/0010-notifications-engine.md) للمحرك، و[ADR-0014](adr/0014-event-driven-notifications.md) لنقل إشعارات البيزنس لمستهلكي Domain Events. المرحلة الأولى: In-App + طابور دائم (Outbox) + قوالب ملفات.
 
 ## الفكرة
 أي موديول عايز يبلّغ مستخدم بيكلم عقد واحد مشترك، ومحدش بيكلم مزود الإيميل/SMS مباشرة:
 
 | العقد (`SharedServices.Contracts`) | امتى |
 |---|---|
-| `INotificationService.NotifyAsync(new NotificationRequest(userId, "ID.Password.Changed", params))` | أي إشعار ليه قالب: المحرك بيختار اللغة والقنوات ويحفظ |
+| `INotificationService.NotifyAsync(...)` | إشعار صريح ليه قالب: المحرك بيختار اللغة والقنوات ويحفظ |
+| `INotificationService.NotifyOnceAsync(request, consumer, eventId)` | صورة مستهلك الـ Domain Event: الإشعار وسجل `domain_event_processed` في حفظ واحد، فإعادة التسليم ما تكررش |
 | `IOutgoingMessageQueue.QueueEmailAsync(message, new OutgoingMessageOptions(expiresAt, ContainsSecret: true))` | رسالة جاهزة (أكواد OTP): بتدخل الـ Outbox على طول |
 | `INotificationRecipientDirectory` | الموديول اللي بيملك الحسابات (Identity) بيقول الإيميل والموبايل واللغة |
 
-**استدعي المحرك بعد ما بياناتك تتحفظ** (زي `ChangePasswordHandler` بعد `SaveChangesAsync`): المحرك ليه DbContext خاص بيه.
+**إشعارات البيزنس مش نداءات صريحة:** كل إيفنت بيبلّغ ليه مستهلك `IDomainEventHandler<T>` في Application بتاع موديوله (17 مستهلك، ADR-0014 فيه جدول الجرد الكامل)، بيوصله الـ Domain Event Outbox بعد الـ Commit وبينده `NotifyOnceAsync`. النداء الصريح فضل لأكواد OTP بس (أسرار قصيرة العمر عبر `IOutgoingMessageQueue` بعد الـ Commit).
 
 ## المشاريع (`src/SharedServices/NotificationCenter`)
 | المشروع | فيه |
@@ -70,8 +71,8 @@
 
 ## إضافة إشعار جديد
 1. مفتاح في كود الموديول (`XxxNotifications.Something`) + نص بالتلات لغات في `Xxx.notifications.json`.
-2. بعد حفظ البيانات: `await notifications.NotifyAsync(new NotificationRequest(userId, key, params), ct)`.
-3. اختبار يتأكد إن الإشعار وصل (زي `NotificationsApiTests`).
+2. إيفنت دومين بيترفع من الـ Aggregate (لو مش موجود)، ومستهلك `DomainEventNotificationHandler<TEvent>` في Application بتاع الموديول بينده `NotifyOnceAsync` — بيتسجل تلقائيًا، وممنوع نداء صريح من الـ Command Handler.
+3. اختبار مستهلك (إيفنت ← مستلم/قالب صح، إعادة تسليم ما تكررش) واختبار يتأكد إن الإشعار وصل (زي `NotificationsApiTests`).
 
 ## مؤجل
 Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، و SignalR، والأولويات والجدولة وتتبع التكلفة، واختبار لـ `NotificationCleanup`. الـ Migration مع C1.

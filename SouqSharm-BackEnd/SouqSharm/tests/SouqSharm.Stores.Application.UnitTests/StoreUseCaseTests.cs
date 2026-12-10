@@ -51,7 +51,7 @@ public sealed class StoreUseCaseTests
     {
         var store = Data.Draft();
         _stores.Add(store);
-        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default, new FakeNotifications());
+        var handler = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default);
         var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
 
         var missing = await handler.HandleAsync(new ApproveStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, new Dictionary<string, string> { ["ar"] = "مطعم" }, null, Data.Staff), CancellationToken.None);
@@ -69,7 +69,7 @@ public sealed class StoreUseCaseTests
         var category = Data.Restaurants();
         _categories.Add(category);
         var create = new CreateStoreHandler(_stores, _categories, new FakeSequence(), _unitOfWork, new FakeClock(), withGerman);
-        var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman, new FakeNotifications());
+        var approve = new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), withGerman);
         var store = Data.Draft();
         _stores.Add(store);
         var threeNames = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
@@ -115,10 +115,13 @@ public sealed class StoreUseCaseTests
         var notifications = new FakeNotifications();
         var names = new Dictionary<string, string> { ["ar"] = "مطعم", ["en"] = "Restaurant", ["ru"] = "Ресторан" };
 
-        var approved = await new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default, notifications)
+        approvedStore.ClearDomainEvents();
+        rejectedStore.ClearDomainEvents();
+        var approved = await new ApproveStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), SupportedLanguages.Default)
             .HandleAsync(new ApproveStoreProfileCommand(approvedStore.Id.Value, approvedStore.PendingProfileEdit!.Id, names, null, Data.Staff), CancellationToken.None);
-        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), notifications)
+        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock())
             .HandleAsync(new RejectStoreProfileCommand(rejectedStore.Id.Value, rejectedStore.PendingProfileEdit!.Id, " Blurry name ", Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(notifications, _stores, approvedStore, rejectedStore);
 
         Assert.True(approved.IsSuccess);
         Assert.True(rejected.IsSuccess);
@@ -135,8 +138,10 @@ public sealed class StoreUseCaseTests
         _stores.Add(store);
         var notifications = new FakeNotifications();
 
-        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock(), notifications)
+        store.ClearDomainEvents();
+        var rejected = await new RejectStoreProfileHandler(_stores, _unitOfWork, new FakeClock())
             .HandleAsync(new RejectStoreProfileCommand(store.Id.Value, store.PendingProfileEdit!.Id, "Blurry name", Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(notifications, _stores, store);
 
         Assert.True(rejected.IsSuccess);
         Assert.Empty(notifications.Sent);

@@ -12,7 +12,7 @@ public sealed class RestoreStoreTests
     private readonly FakeNotifications _notifications = new();
     private readonly FakeHolds _holds = new();
 
-    private RestoreStoreHandler Restore() => new(_stores, _unitOfWork, new FakeClock(), _notifications, [_holds]);
+    private RestoreStoreHandler Restore() => new(_stores, _unitOfWork, new FakeClock(), [_holds]);
 
     private Store Suspended()
     {
@@ -26,8 +26,10 @@ public sealed class RestoreStoreTests
     public async Task Restore_ReleasesTheStoreRequests_ThenNotifiesTheOwner()
     {
         var store = Suspended();
+        store.ClearDomainEvents();
 
         var result = await Restore().HandleAsync(new RestoreStoreCommand(store.Id.Value, "cleared", Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, store);
 
         Assert.True(result.IsSuccess);
         Assert.Equal(StoreStatus.Active, store.Status);

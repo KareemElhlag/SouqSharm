@@ -12,7 +12,7 @@ public sealed class StoreMediaUseCaseTests
 
     private AddStoreMediaHandler Add() => new(_stores, _unitOfWork, _files, new FakeClock());
 
-    private ApproveStoreMediaHandler Approve() => new(_stores, _unitOfWork, _files, new FakeClock(), _notifications);
+    private ApproveStoreMediaHandler Approve() => new(_stores, _unitOfWork, _files, new FakeClock());
 
     [Fact]
     public async Task MerchantPhoto_IsPending_UntilTheTeamApprovesIt()
@@ -24,7 +24,9 @@ public sealed class StoreMediaUseCaseTests
 
         var added = await Add().HandleAsync(new AddStoreMediaCommand(owner, key, "image", "logo", 0), CancellationToken.None);
         var pending = StoreViews.Details(store).Media;
+        store.ClearDomainEvents();
         var approved = await Approve().HandleAsync(new ApproveStoreMediaCommand(store.Id.Value, added.Value, Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, store);
 
         Assert.Equal(("Pending", "logo"), (Assert.Single(pending).State, pending[0].Role));
         Assert.Equal(key, Assert.Single(_files.Claimed));
@@ -95,7 +97,7 @@ public sealed class StoreMediaUseCaseTests
         var store = Data.Active(owner);
         _stores.Add(store);
         var key = _files.Upload(owner, "store-media/2026/12/0197c1d2e3f4a5b6c7d8e9f0a1b2c3d4.png");
-        var reject = new RejectStoreMediaHandler(_stores, _unitOfWork, new FakeClock(), new FakeNotifications());
+        var reject = new RejectStoreMediaHandler(_stores, _unitOfWork, new FakeClock());
         var remove = new RemoveStoreMediaHandler(_stores, _unitOfWork, _files);
         var id = (await Add().HandleAsync(new AddStoreMediaCommand(owner, key, "image", "gallery", 0), CancellationToken.None)).Value;
 

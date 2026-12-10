@@ -13,7 +13,7 @@ public sealed class V1StoreUseCaseTests
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeNotifications _notifications = new();
 
-    private TransferStoreOwnerHandler Transfer() => new(_stores, _accounts, _unitOfWork, new FakeClock(), _notifications);
+    private TransferStoreOwnerHandler Transfer() => new(_stores, _accounts, _unitOfWork, new FakeClock());
 
     [Fact]
     public async Task PublicStore_ShowsThePin_ButTheWrittenAddressOnlyOncePublished()
@@ -39,8 +39,10 @@ public sealed class V1StoreUseCaseTests
         var store = Data.Active(previous);
         _stores.Add(store);
         var next = _accounts.AddMerchant();
+        store.ClearDomainEvents();
 
         var result = await Transfer().HandleAsync(new TransferStoreOwnerCommand(store.Id.Value, next, Data.Staff), CancellationToken.None);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, store);
 
         Assert.True(result.IsSuccess);
         Assert.Contains(_notifications.Sent, n => n.RecipientUserId == next && n.TemplateKey == StoresNotifications.OwnerLinked);

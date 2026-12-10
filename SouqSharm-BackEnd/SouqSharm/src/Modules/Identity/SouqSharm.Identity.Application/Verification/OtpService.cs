@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using SouqSharm.Identity.Application.Abstractions;
-using SouqSharm.Identity.Domain.Notifications;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.Identity.Domain.Verification;
 using SouqSharm.SharedKernel.Abstractions;
@@ -20,7 +19,6 @@ public sealed class OtpService(
     IOtpHasher hasher,
     IIdentityUnitOfWork unitOfWork,
     IOutgoingMessageQueue messages,
-    INotificationService notifications,
     OtpSettings settings,
     IClock clock)
 {
@@ -130,15 +128,8 @@ public sealed class OtpService(
             cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>In-app + email (template <c>ID.Password.Changed</c>), through the shared notification engine.</summary>
-    public async Task NotifyPasswordChangedAsync(User user, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(user);
-        var time = clock.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
-        await notifications.NotifyAsync(
-            new NotificationRequest(user.Id.Value, IdentityNotifications.PasswordChanged, new Dictionary<string, string> { ["time"] = time }),
-            cancellationToken).ConfigureAwait(false);
-    }
+    // The password-changed alert is not sent from here: the PasswordChanged domain event carries it to
+    // PasswordChangedNotificationHandler through the outbox (ADR-0014). Only the codes above stay explicit.
 
     /// <summary>The code dies with its lifetime: an email that could not leave in time is not sent, and the code is wiped.</summary>
     private OutgoingMessageOptions Secret(DateTimeOffset now) => new(now + settings.Lifetime, ContainsSecret: true);

@@ -1,4 +1,6 @@
 using SouqSharm.Listings.Application.Abstractions;
+using SouqSharm.Listings.Application.Common;
+using SouqSharm.Listings.Domain.Offers;
 using SouqSharm.Listings.Domain.Categories;
 using SouqSharm.Listings.Domain.Products;
 using SouqSharm.SharedKernel.Abstractions;
@@ -197,9 +199,59 @@ internal sealed class FakeNotifications : INotificationService
 {
     public List<NotificationRequest> Sent { get; } = [];
 
+    private readonly HashSet<(string Consumer, Guid EventId)> _processed = [];
+
     public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default)
     {
         Sent.Add(request);
         return Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Mirrors the real engine: the same (consumer, event) never sends twice.</summary>
+    public Task<Result> NotifyOnceAsync(
+        NotificationRequest request,
+        string consumer,
+        Guid eventId,
+        CancellationToken cancellationToken = default)
+    {
+        if (_processed.Add((consumer, eventId)))
+        {
+            Sent.Add(request);
+        }
+
+        return Task.FromResult(Result.Success());
+    }
+}
+
+/// <summary>Delivers raised events to the notification consumers, like the outbox dispatcher after commit (ADR-0014).</summary>
+internal static class NoticeDelivery
+{
+    public static async Task DeliverAsync(
+        FakeNotifications notifications,
+        FakeStores stores,
+        FakeProducts products,
+        FakeOffers offers,
+        params SouqSharm.SharedKernel.Domain.IHasDomainEvents[] aggregates)
+    {
+        foreach (var aggregate in aggregates)
+        {
+            foreach (var domainEvent in aggregate.DomainEvents.ToList())
+            {
+                Task? delivery = domainEvent switch
+                {
+                    ProductApproved e => new ProductApprovedNotificationHandler(notifications, stores, products).HandleAsync(e, CancellationToken.None),
+                    ProductRejected e => new ProductRejectedNotificationHandler(notifications, stores, products).HandleAsync(e, CancellationToken.None),
+                    ProductOfferApproved e => new ProductOfferApprovedNotificationHandler(notifications, stores, offers, products).HandleAsync(e, CancellationToken.None),
+                    ProductOfferRejected e => new ProductOfferRejectedNotificationHandler(notifications, stores, offers, products).HandleAsync(e, CancellationToken.None),
+                    _ => null,
+                };
+                if (delivery is not null)
+                {
+                    await delivery;
+                }
+            }
+
+            aggregate.ClearDomainEvents();
+        }
     }
 }

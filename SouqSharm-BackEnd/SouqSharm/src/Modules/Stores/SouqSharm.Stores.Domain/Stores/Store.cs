@@ -267,7 +267,7 @@ public sealed partial class Store : AggregateRoot<StoreId>
 
         _members.Remove(owner);
         _members.Add(new StoreMembership(newUserId, StoreRole.Owner, actorId, now));
-        Raise(new StoreOwnerUnlinked(Id, owner.UserId, actorId, now));
+        Raise(new StoreOwnerUnlinked(Id, owner.UserId, actorId, now, ReplacedByTransfer: true));
         Raise(new StoreOwnerLinked(Id, newUserId, actorId, now));
         return Result.Success();
     }

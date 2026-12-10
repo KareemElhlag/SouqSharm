@@ -31,6 +31,7 @@ public sealed class BookingTests
         var activity = Listed(BookableKind.Activity);
 
         var result = await Book(activity, Wednesday, "09:00", people: 3, options: ["pickup"]);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, _bookables, _bookings);
 
         Assert.True(result.IsSuccess, result.IsFailure ? result.Error.Code + " " + result.Error.Field : null);
         Assert.Equal("BK-100001", result.Value.Number);
@@ -119,7 +120,7 @@ public sealed class BookingTests
     {
         var activity = Listed(BookableKind.Activity);
         var placed = await Book(activity, Wednesday, "09:00");
-        var change = new ChangeBookingStatusHandler(_bookings, _unitOfWork, _notifications, _clock);
+        var change = new ChangeBookingStatusHandler(_bookings, _unitOfWork, _clock);
         var cancel = new CancelMyBookingHandler(_bookings, _unitOfWork, _clock);
 
         Assert.True((await change.HandleAsync(new ChangeBookingStatusCommand(placed.Value.Id, "Confirmed", null, Data.Staff), CancellationToken.None)).IsSuccess);
@@ -130,6 +131,7 @@ public sealed class BookingTests
         Assert.Equal(BookablesErrorCodes.Booking.InvalidTransition, back.Error.Code);
         Assert.Equal(BookablesErrorCodes.Booking.InvalidTransition, late.Error.Code);
         Assert.Equal(BookablesErrorCodes.Booking.ReasonRequired, noReason.Error.Code);
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, _bookables, _bookings);
         Assert.Contains(_notifications.Sent, n => n.TemplateKey == "BKB.Booking.StatusChanged" && n.RecipientUserId == Data.Customer && n.Parameters["status"] == "Confirmed");
         Assert.Equal(BookingStatus.Confirmed, _bookings.Items.Single().Status);
     }
@@ -211,7 +213,7 @@ public sealed class BookingTests
         string key = "key",
         Guid? customer = null)
     {
-        var handler = new RequestBookingHandler(_accounts, _stores, _bookables, _bookings, _bookings, _settings, _unitOfWork, _notifications, PlatformTimeZone.Default, _clock);
+        var handler = new RequestBookingHandler(_accounts, _stores, _bookables, _bookings, _bookings, _settings, _unitOfWork, PlatformTimeZone.Default, _clock);
         return handler.HandleAsync(new RequestBookingCommand(customer ?? Data.Customer, key, bookable.Id.Value, date, time, people, options, null), CancellationToken.None);
     }
 
@@ -221,7 +223,7 @@ public sealed class BookingTests
         var activity = Listed(BookableKind.Activity);
         await Book(activity, Wednesday, "09:00");
         var booking = Assert.Single(_bookings.Items);
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, []);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _clock, []);
 
         var held = await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "Fraud reports", Data.Staff, CancellationToken.None);
         Assert.Equal((1, BookingStatus.OnHold), (held, booking.Status));
@@ -236,6 +238,7 @@ public sealed class BookingTests
         var released = await holds.ReleaseAsync(HoldTarget.Customer(Data.Customer), Data.Staff, CancellationToken.None);
 
         Assert.Equal((1, BookingStatus.Requested), (released, booking.Status));
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, _bookables, _bookings);
         Assert.False(booking.IsStale(Data.Now.AddDays(4), TimeSpan.FromHours(48)));
         Assert.True(booking.IsStale(Data.Now.AddDays(5), TimeSpan.FromHours(48)));
         Assert.Contains(_notifications.Sent, n => n.TemplateKey == BookablesNotifications.BookingHeld);
@@ -247,7 +250,7 @@ public sealed class BookingTests
     {
         var activity = Listed(BookableKind.Activity);
         await Book(activity, Wednesday, "09:00");
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, []);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _clock, []);
 
         Assert.Equal(0, await holds.HoldAsync(HoldTarget.Store(Guid.NewGuid()), "Fraud", Data.Staff, CancellationToken.None));
         Assert.Equal(BookingStatus.Requested, Assert.Single(_bookings.Items).Status);
@@ -261,7 +264,7 @@ public sealed class BookingTests
         var booking = Assert.Single(_bookings.Items);
         var stores = new FakeHoldBlocker(HoldSubject.Store);
         var customers = new FakeHoldBlocker(HoldSubject.Customer);
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, [stores, customers]);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _clock, [stores, customers]);
 
         customers.Suspended.Add(Data.Customer);
         Assert.Equal(1, await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "buyer", Data.Staff, CancellationToken.None));
@@ -285,12 +288,13 @@ public sealed class BookingTests
         await Book(activity, Wednesday, "09:00");
         var booking = Assert.Single(_bookings.Items);
         var stores = new FakeHoldBlocker(HoldSubject.Store);
-        var holds = new BookingHolds(_bookings, _unitOfWork, _notifications, _clock, [stores]);
+        var holds = new BookingHolds(_bookings, _unitOfWork, _clock, [stores]);
 
         await holds.HoldAsync(HoldTarget.Customer(Data.Customer), "buyer", Data.Staff, CancellationToken.None);
         stores.Suspended.Add(booking.StoreId);
 
         Assert.Equal(0, await holds.ReleaseAsync(HoldTarget.Customer(Data.Customer), Data.Staff, CancellationToken.None));
+        await NoticeDelivery.DeliverAsync(_notifications, _stores, _bookables, _bookings);
         Assert.Equal(BookingStatus.OnHold, booking.Status);
         Assert.DoesNotContain(_notifications.Sent, n => n.TemplateKey == BookablesNotifications.BookingResumed);
     }
