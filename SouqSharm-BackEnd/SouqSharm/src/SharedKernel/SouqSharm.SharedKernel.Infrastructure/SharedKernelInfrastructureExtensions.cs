@@ -12,7 +12,8 @@ namespace SouqSharm.SharedKernel.Infrastructure;
 
 public static class SharedKernelInfrastructureExtensions
 {
-    /// <summary>Registers the clock (IClock over TimeProvider), the interceptors and the domain event dispatcher.</summary>
+    /// <summary>Registers the clock (IClock over TimeProvider), the interceptors (including the domain-event outbox
+    /// writer) and the immediate in-process dispatcher (reliable delivery is the outbox dispatcher/worker).</summary>
     public static IServiceCollection AddSharedKernelInfrastructure(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

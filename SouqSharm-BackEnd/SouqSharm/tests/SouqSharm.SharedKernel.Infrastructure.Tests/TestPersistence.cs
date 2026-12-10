@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Infrastructure;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Primitives;
 
@@ -39,6 +40,9 @@ internal sealed class Product : AggregateRoot<Guid>, IAuditable, ISoftDeletable
     public void Rename(string name) => Name = name;
 
     public void Publish(DateTimeOffset at) => Raise(new ProductPublished(Id, at));
+
+    public void PublishWithId(Guid eventId, DateTimeOffset at) =>
+        Raise(new ProductPublished(Id, at) { EventId = eventId });
 }
 
 internal sealed record ProductPublished(Guid ProductId, DateTimeOffset At) : DomainEvent(At);
@@ -76,6 +80,8 @@ internal sealed class TestDbContext(DbContextOptions<TestDbContext> options) : D
             product.Property(p => p.DeletedAtUtc).HasConversion<string>();
         });
 
+        // The domain-event outbox, owned here (SQLite has no schemas, so no schema name).
+        modelBuilder.ApplyDomainEventOutbox(ownsTables: true, schema: null);
         modelBuilder.ApplySoftDeleteQueryFilters();
     }
 }

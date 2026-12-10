@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
 
@@ -55,9 +56,12 @@ internal sealed class LoggingQueryHandler<TQuery, TResponse>(
 
 internal sealed class LoggingDomainEventHandler<TEvent>(
     IDomainEventHandler<TEvent> inner,
-    ILogger<LoggingDomainEventHandler<TEvent>> logger) : IDomainEventHandler<TEvent>
+    ILogger<LoggingDomainEventHandler<TEvent>> logger) : IDomainEventHandler<TEvent>, IConsumerIdentity
     where TEvent : IDomainEvent
 {
+    /// <summary>The real consumer's identity for the outbox processed-events record (not this decorator).</summary>
+    public string ConsumerName => inner.GetType().FullName ?? inner.GetType().Name;
+
     public async Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken)
     {
         var start = Stopwatch.GetTimestamp();

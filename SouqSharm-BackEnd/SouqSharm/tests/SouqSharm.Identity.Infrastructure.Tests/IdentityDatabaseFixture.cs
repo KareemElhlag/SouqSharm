@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Identity.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Infrastructure.Auditing;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Infrastructure.Settings;
 using SouqSharm.SharedKernel.Primitives;
 using Testcontainers.PostgreSql;
 
@@ -36,6 +38,7 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
         services.AddLogging();
         services.AddScoped<ICurrentUser, SystemUser>();
         services.AddIdentityInfrastructure(_container.GetConnectionString());
+        services.AddModuleDbContext<PlatformSettingsDbContext>(_container.GetConnectionString(), PlatformSettingsDbContext.SchemaName);
         Services = services.BuildServiceProvider(validateScopes: true);
 
         await using var scope = Services.CreateAsyncScope();
@@ -43,6 +46,9 @@ public sealed class IdentityDatabaseFixture : IAsyncLifetime
 
         // Users are [Audited]: the audit table (schema "audit") must exist too.
         await scope.ServiceProvider.GetRequiredService<AuditDbContext>().Database.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
+
+        // Raised domain events are stored in the platform outbox in the same transaction: its tables must exist too.
+        await scope.ServiceProvider.GetRequiredService<PlatformSettingsDbContext>().Database.GetService<IRelationalDatabaseCreator>().CreateTablesAsync();
     }
 
     public async ValueTask DisposeAsync()

@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Integrations;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
@@ -50,8 +51,10 @@ public sealed class PlatformSetting
 }
 
 /// <summary>
-/// Owner of schema "platform": the runtime settings table (platform.settings) and the integration foundation
-/// (platform.integration_inbox, platform.integration_outbox).
+/// Owner of schema "platform": the runtime settings table (platform.settings), the integration foundation
+/// (platform.integration_inbox, platform.integration_outbox) and the domain-event outbox
+/// (platform.domain_event_outbox, platform.domain_event_processed), which every module context maps but only this
+/// context creates/migrates.
 /// </summary>
 public sealed class PlatformSettingsDbContext(DbContextOptions<PlatformSettingsDbContext> options) : ModuleDbContext(options)
 {
@@ -62,6 +65,10 @@ public sealed class PlatformSettingsDbContext(DbContextOptions<PlatformSettingsD
     public DbSet<IntegrationInboxEntry> IntegrationInbox => Set<IntegrationInboxEntry>();
 
     public DbSet<IntegrationOutboxEntry> IntegrationOutbox => Set<IntegrationOutboxEntry>();
+
+    public DbSet<DomainEventOutboxEntry> DomainEventOutbox => Set<DomainEventOutboxEntry>();
+
+    public DbSet<ProcessedDomainEvent> DomainEventProcessed => Set<ProcessedDomainEvent>();
 
     protected override string Schema => SchemaName;
 

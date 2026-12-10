@@ -2,58 +2,111 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 /// <summary>
-/// After a successful SaveChangesAsync, collects the domain events raised by tracked aggregates,
-/// clears them, and dispatches them through <see cref="IDomainEventDispatcher"/>.
-/// Events are dispatched after commit: immediately after a plain SaveChanges, or after the outer transaction commits
-/// when inside ExecuteInTransactionAsync (never on rollback). The Outbox will make delivery reliable later.
-/// Synchronous SaveChanges is rejected when events are pending, because handlers are async.
+/// Transactional outbox writer: before a save, every domain event raised by a tracked aggregate becomes a
+/// platform.domain_event_outbox row added to the same DbContext, so the row is inserted by the same SaveChanges and
+/// commits or rolls back with the work that raised it. That holds for a plain SaveChanges (EF wraps it in one
+/// transaction), inside ExecuteInTransactionAsync (same explicit transaction), and for a context that joined an
+/// ambient transaction (it already switched to the shared connection/transaction before saving). After commit,
+/// DomainEventOutboxDispatcher delivers the stored events to their consumers with retries; nothing is dispatched
+/// from memory anymore, so a crash after commit cannot lose an event. Events are cleared from the aggregate only
+/// after the save succeeds: a failed save keeps both the events and the tracked outbox rows for a retry.
+/// Synchronous SaveChanges is allowed for the same reason: storing the row needs no async handler.
 /// </summary>
-public sealed class DomainEventsInterceptor(IDomainEventDispatcher dispatcher) : SaveChangesInterceptor
+public sealed class DomainEventsInterceptor(IClock clock) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
     {
         ArgumentNullException.ThrowIfNull(eventData);
-
-        if (CollectAggregatesWithEvents(eventData.Context).Count > 0)
-        {
-            throw new InvalidOperationException("Aggregates raised domain events: use SaveChangesAsync so the events can be dispatched.");
-        }
-
+        StoreRaisedEvents(eventData.Context);
         return base.SavingChanges(eventData, result);
     }
 
-    public override async ValueTask<int> SavedChangesAsync(
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(eventData);
+        StoreRaisedEvents(eventData.Context);
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
+    {
+        ArgumentNullException.ThrowIfNull(eventData);
+        ClearRaisedEvents(eventData.Context);
+        return base.SavedChanges(eventData, result);
+    }
+
+    public override ValueTask<int> SavedChangesAsync(
         SaveChangesCompletedEventData eventData,
         int result,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(eventData);
+        ClearRaisedEvents(eventData.Context);
+        return base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
 
-        var aggregates = CollectAggregatesWithEvents(eventData.Context);
-        if (aggregates.Count > 0)
+    private void StoreRaisedEvents(DbContext? context)
+    {
+        var aggregates = CollectAggregatesWithEvents(context);
+        if (aggregates.Count == 0 || context is null)
         {
-            var events = aggregates.SelectMany(a => a.DomainEvents).ToList();
-            foreach (var aggregate in aggregates)
-            {
-                aggregate.ClearDomainEvents();
-            }
-
-            // Inside an explicit transaction the save is not committed yet: dispatch only after commit.
-            if (eventData.Context is ModuleDbContext { HasActiveTransaction: true } module)
-            {
-                module.EnqueuePostCommitAction(ct => dispatcher.DispatchAsync(events, ct));
-            }
-            else
-            {
-                await dispatcher.DispatchAsync(events, cancellationToken).ConfigureAwait(false);
-            }
+            return;
         }
 
-        return await base.SavedChangesAsync(eventData, result, cancellationToken).ConfigureAwait(false);
+        if (context.Model.FindEntityType(typeof(DomainEventOutboxEntry)) is null)
+        {
+            // Fail loudly: silently dispatching from memory (or dropping) is the bug the outbox exists to fix.
+            throw new InvalidOperationException(
+                $"{context.GetType().Name} does not map the domain event outbox, so raised events cannot be stored " +
+                "atomically. Derive from ModuleDbContext or call ApplyDomainEventOutbox in OnModelCreating.");
+        }
+
+        var now = clock.UtcNow;
+        var alreadyTracked = context.ChangeTracker.Entries<DomainEventOutboxEntry>()
+            .Select(entry => entry.Entity.Id)
+            .ToHashSet();
+        var storing = new Dictionary<Guid, DomainEventOutboxEntry>();
+        foreach (var domainEvent in aggregates.SelectMany(a => a.DomainEvents))
+        {
+            var entry = DomainEventOutboxEntry.From(domainEvent, now);
+            if (storing.TryGetValue(domainEvent.EventId, out var first))
+            {
+                // The same event raised twice is stored once; two different events sharing an id is a bug and
+                // must fail the save loudly instead of silently dropping one of them.
+                if (first.EventType != entry.EventType || first.Payload != entry.Payload)
+                {
+                    throw new InvalidOperationException(
+                        $"Two different domain events share EventId {domainEvent.EventId}; event ids must be unique.");
+                }
+
+                continue;
+            }
+
+            storing.Add(domainEvent.EventId, entry);
+
+            // A second save in the same transaction must not store the same event twice; the row from the first
+            // save is still tracked (and its primary key is the event id, so a duplicate would fail the save).
+            if (alreadyTracked.Add(domainEvent.EventId))
+            {
+                context.Add(entry);
+            }
+        }
+    }
+
+    private static void ClearRaisedEvents(DbContext? context)
+    {
+        foreach (var aggregate in CollectAggregatesWithEvents(context))
+        {
+            aggregate.ClearDomainEvents();
+        }
     }
 
     private static List<IHasDomainEvents> CollectAggregatesWithEvents(DbContext? context) =>

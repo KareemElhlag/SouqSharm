@@ -2,7 +2,9 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Errors;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Infrastructure.Settings;
 using SouqSharm.SharedKernel.Results;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Tests;
@@ -48,6 +50,14 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
         }
 
         Assert.Equal(["after-commit"], log);
+
+        // The event was stored in the transaction, not dispatched from memory; the dispatcher delivers it now.
+        Assert.Empty(handler.Received);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<DomainEventOutboxDispatcher>().DispatchOnceAsync(Ct);
+        }
+
         Assert.Single(handler.Received);
         Assert.Equal(2, await CountAsync(provider, "tx-commit-"));
     }
@@ -80,6 +90,15 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
         Assert.False(ran);
         Assert.Empty(handler.Received);
         Assert.Equal(0, await CountAsync(provider, "tx-fail-"));
+
+        // The rolled-back event left no pending outbox row behind.
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var claimed = await scope.ServiceProvider.GetRequiredService<DomainEventOutboxDispatcher>().DispatchOnceAsync(Ct);
+            Assert.Equal(0, claimed);
+        }
+
+        Assert.Empty(handler.Received);
     }
 
     [Fact]
@@ -195,10 +214,13 @@ public sealed class TransactionTests(PostgresFixture fixture) : IClassFixture<Po
         services.AddSingleton(handler);
         services.AddSingleton<IDomainEventHandler<ProductPublished>>(handler);
         services.AddModuleDbContext<CatalogDbContext>(fixture.ConnectionString!, CatalogDbContext.SchemaName);
+        services.AddModuleDbContext<PlatformSettingsDbContext>(fixture.ConnectionString!, PlatformSettingsDbContext.SchemaName);
+        services.AddDomainEventOutbox();
         var provider = services.BuildServiceProvider(validateScopes: true);
 
         await using var scope = provider.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<CatalogDbContext>().Database.EnsureCreatedAsync(Ct);
+        await PostgresTests.CreatePlatformTablesAsync(scope.ServiceProvider);
         return provider;
     }
 }

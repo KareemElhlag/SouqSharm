@@ -5,6 +5,8 @@ using Npgsql;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Infrastructure.Auditing;
+using SouqSharm.SharedKernel.Infrastructure.Events;
+using SouqSharm.SharedKernel.Infrastructure.Settings;
 using SouqSharm.SharedKernel.Infrastructure.Persistence.Converters;
 using SouqSharm.SharedKernel.Primitives;
 
@@ -94,6 +96,10 @@ public abstract partial class ModuleDbContext
 
         // The shared audit trail: mapped everywhere (same-transaction auditing), created only by AuditDbContext.
         modelBuilder.ApplyConfiguration(new AuditEntryConfiguration(ownsTable: this is AuditDbContext));
+
+        // The domain-event outbox: mapped everywhere (the producing context stores the event row in its own
+        // transaction), created only by PlatformSettingsDbContext. See DomainEventOutboxModelBuilderExtensions.
+        modelBuilder.ApplyDomainEventOutbox(ownsTables: this is PlatformSettingsDbContext);
         ConfigureModel(modelBuilder);
         modelBuilder.ApplyRowVersions();
         modelBuilder.ApplySoftDeleteQueryFilters();
@@ -116,7 +122,7 @@ public abstract partial class ModuleDbContext
         configurationBuilder.Properties<LanguageCode>().HaveConversion<LanguageCodeConverter>().HaveMaxLength(10);
         configurationBuilder.Properties<LocalizedText>().HaveConversion<LocalizedTextConverter>().HaveColumnType("jsonb");
 
-        // Domain events live in memory only.
+        // Domain events are stored as outbox rows, never as entity columns.
         configurationBuilder.IgnoreAny<IDomainEvent>();
     }
 }

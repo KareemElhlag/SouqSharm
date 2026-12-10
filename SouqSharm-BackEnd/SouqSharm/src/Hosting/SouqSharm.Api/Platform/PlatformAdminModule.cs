@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Integrations;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Settings;
@@ -28,6 +29,13 @@ internal sealed class PlatformAdminModule : IModule
         // Integration foundation (inbox/outbox on schema "platform"); no live integration registers a handler or sender.
         services.AddIntegrationFoundation();
         services.AddHostedService<IntegrationOutboxWorker>();
+
+        // Transactional domain-event outbox (schema "platform"): events are stored with the work that raised them
+        // and delivered to IDomainEventHandler consumers after commit by this worker.
+        var domainEventOutbox = new DomainEventOutboxSettings();
+        configuration.GetSection(DomainEventOutboxSettings.SectionName).Bind(domainEventOutbox);
+        services.AddDomainEventOutbox(domainEventOutbox);
+        services.AddHostedService<DomainEventOutboxWorker>();
 
         // Enabled languages: the runtime setting first, then Platform:Languages from appsettings.
         var configured = PlatformSettingsService.ConfiguredLanguagesFrom(configuration);

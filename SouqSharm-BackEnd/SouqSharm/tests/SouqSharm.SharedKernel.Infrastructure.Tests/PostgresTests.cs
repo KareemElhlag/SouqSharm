@@ -2,7 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using SouqSharm.SharedKernel.Abstractions;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Infrastructure.Settings;
 using SouqSharm.SharedKernel.Paging;
 using Testcontainers.PostgreSql;
 
@@ -82,6 +87,7 @@ public sealed class PostgresTests(PostgresFixture fixture) : IClassFixture<Postg
         {
             var db = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
             await db.Database.EnsureCreatedAsync(Ct);
+            await CreatePlatformTablesAsync(scope.ServiceProvider);
 
             var tables = await db.Database
                 .SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM information_schema.tables WHERE table_schema = {CatalogDbContext.SchemaName}")
@@ -96,6 +102,14 @@ public sealed class PostgresTests(PostgresFixture fixture) : IClassFixture<Postg
             }
 
             await db.SaveChangesAsync(Ct);
+        }
+
+        // Stored, not dispatched from memory; the dispatcher delivers after commit.
+        Assert.Empty(handler.Received);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var claimed = await scope.ServiceProvider.GetRequiredService<DomainEventOutboxDispatcher>().DispatchOnceAsync(Ct);
+            Assert.Equal(3, claimed);
         }
 
         Assert.Equal(3, handler.Received.Count);
@@ -125,6 +139,20 @@ public sealed class PostgresTests(PostgresFixture fixture) : IClassFixture<Postg
         Assert.Contains($"db-{CatalogDbContext.SchemaName}", health.Entries.Keys);
     }
 
+    internal static async Task CreatePlatformTablesAsync(IServiceProvider services)
+    {
+        try
+        {
+            await services.GetRequiredService<PlatformSettingsDbContext>()
+                .GetService<IRelationalDatabaseCreator>()
+                .CreateTablesAsync(TestContext.Current.CancellationToken);
+        }
+        catch (PostgresException exception) when (exception.SqlState is PostgresErrorCodes.DuplicateTable or PostgresErrorCodes.DuplicateSchema)
+        {
+            // Another test of this class created them already.
+        }
+    }
+
     private ServiceProvider BuildProvider(out FixedTimeProvider clock, out RecordingHandler handler)
     {
         if (fixture.SkipReason is not null)
@@ -141,6 +169,8 @@ public sealed class PostgresTests(PostgresFixture fixture) : IClassFixture<Postg
         services.AddScoped<ICurrentUser, TestCurrentUser>();
         services.AddSingleton<IDomainEventHandler<ProductPublished>>(handler);
         services.AddModuleDbContext<CatalogDbContext>(fixture.ConnectionString!, CatalogDbContext.SchemaName);
+        services.AddModuleDbContext<PlatformSettingsDbContext>(fixture.ConnectionString!, PlatformSettingsDbContext.SchemaName);
+        services.AddDomainEventOutbox();
         return services.BuildServiceProvider(validateScopes: true);
     }
 }

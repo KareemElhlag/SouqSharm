@@ -16,7 +16,7 @@ partial class PlatformSettingsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210190848_InitialCreate";
+    public override string LastMigrationId => "20261210223655_AddDomainEventOutbox";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -99,6 +99,88 @@ partial class PlatformSettingsDbContextModelSnapshot : ModelSnapshot
                     {
                         t.ExcludeFromMigrations();
                     });
+            });
+
+        modelBuilder.Entity("SouqSharm.SharedKernel.Infrastructure.Events.DomainEventOutboxEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<DateTimeOffset?>("DispatchedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("dispatched_at_utc");
+
+                b.Property<string>("EventType")
+                    .IsRequired()
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("event_type");
+
+                b.Property<string>("LastError")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)")
+                    .HasColumnName("last_error");
+
+                b.Property<DateTimeOffset>("NextAttemptAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at_utc");
+
+                b.Property<DateTimeOffset>("OccurredOnUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("occurred_on_utc");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("payload");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("status");
+
+                b.HasKey("Id")
+                    .HasName("pk_domain_event_outbox");
+
+                b.HasIndex("NextAttemptAtUtc", "CreatedAtUtc")
+                    .HasDatabaseName("ix_domain_event_outbox_next_attempt_at_utc_created_at_utc")
+                    .HasFilter("status = 'Pending'");
+
+                b.ToTable("domain_event_outbox", "platform");
+            });
+
+        modelBuilder.Entity("SouqSharm.SharedKernel.Infrastructure.Events.ProcessedDomainEvent", b =>
+            {
+                b.Property<string>("Consumer")
+                    .HasMaxLength(512)
+                    .HasColumnType("character varying(512)")
+                    .HasColumnName("consumer");
+
+                b.Property<Guid>("EventId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("event_id");
+
+                b.Property<DateTimeOffset>("ProcessedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("processed_at_utc");
+
+                b.HasKey("Consumer", "EventId")
+                    .HasName("pk_domain_event_processed");
+
+                b.HasIndex("ProcessedAtUtc")
+                    .HasDatabaseName("ix_domain_event_processed_processed_at_utc");
+
+                b.ToTable("domain_event_processed", "platform");
             });
 
         modelBuilder.Entity("SouqSharm.SharedKernel.Infrastructure.Integrations.IntegrationInboxEntry", b =>

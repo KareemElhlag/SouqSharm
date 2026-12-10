@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Paging;
 
@@ -69,7 +70,7 @@ public sealed class InterceptorTests
     }
 
     [Fact]
-    public async Task DomainEvents_AreDispatchedAfterSave_AndCleared()
+    public async Task DomainEvents_AreStoredInTheOutboxOnSave_AndCleared_NotDispatchedFromMemory()
     {
         await using var host = new TestHost();
         var product = new Product(Guid.NewGuid(), "Deal");
@@ -81,22 +82,50 @@ public sealed class InterceptorTests
             await db.SaveChangesAsync(Ct);
         }
 
-        var received = Assert.Single(host.Handler.Received);
-        Assert.Equal(product.Id, received.ProductId);
+        // Nothing is delivered from memory: the event is a stored Pending row for the dispatcher.
+        Assert.Empty(host.Handler.Received);
         Assert.Empty(product.DomainEvents);
+        await using (var scope = host.NewScope(out var db))
+        {
+            var row = await db.Set<DomainEventOutboxEntry>().SingleAsync(Ct);
+            Assert.Equal(DomainEventOutboxStatus.Pending, row.Status);
+            Assert.Contains(product.Id.ToString(), row.Payload, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
-    public async Task SyncSaveChanges_WithPendingEvents_IsRejected()
+    public async Task SyncSaveChanges_WithPendingEvents_StoresThemInTheOutbox()
     {
         await using var host = new TestHost();
         var product = new Product(Guid.NewGuid(), "Sync");
         product.Publish(host.Clock.Now);
 
-        await using var scope = host.NewScope(out var db);
-        db.Products.Add(product);
+        await using (var scope = host.NewScope(out var db))
+        {
+            db.Products.Add(product);
+            db.SaveChanges();
+        }
 
-        Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
+        Assert.Empty(host.Handler.Received);
+        await using (var scope = host.NewScope(out var db))
+        {
+            Assert.Equal(1, await db.Set<DomainEventOutboxEntry>().CountAsync(Ct));
+        }
+    }
+
+    [Fact]
+    public async Task TwoDifferentEventsSharingAnEventId_FailTheSaveLoudly()
+    {
+        await using var host = new TestHost();
+        var eventId = Guid.NewGuid();
+        var first = new Product(Guid.NewGuid(), "First");
+        first.PublishWithId(eventId, host.Clock.Now);
+        var second = new Product(Guid.NewGuid(), "Second");
+        second.PublishWithId(eventId, host.Clock.Now);
+
+        await using var scope = host.NewScope(out var db);
+        db.Products.AddRange(first, second);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
     }
 
     [Fact]

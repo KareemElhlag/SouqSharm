@@ -59,19 +59,19 @@ sequenceDiagram
     App->>Ctx: SaveChangesAsync()
     Ctx->>SD: Deleted ISoftDeletable → Modified + IsDeleted
     Ctx->>AU: Created*/Modified* + user
-    Ctx->>DB: COMMIT
-    Ctx->>DE: SavedChanges
-    DE->>H: dispatch events, then clear
+    Ctx->>DE: SavingChanges: raised events become outbox rows on the same context
+    Ctx->>DB: COMMIT (work + outbox rows together)
+    Note over DB,H: later, DomainEventOutboxWorker claims rows (SKIP LOCKED) and delivers to handlers
 ```
 
 | Interceptor | بيعمل إيه | شرطه على الـ Entity |
 |---|---|---|
 | `SoftDeleteInterceptor` | الـ Delete بيتحول لـ Update: `IsDeleted = true` و `DeletedAtUtc = now` | `ISoftDeletable` بـ properties ليها setter (ممكن يكون private) |
 | `AuditableInterceptor` | في الإضافة بيملا `CreatedAtUtc` و `CreatedBy`، وفي التعديل `ModifiedAtUtc` و `ModifiedBy`، وبيمنع تغيير الـ Created* | `IAuditable` بنفس الشرط |
-| `DomainEventsInterceptor` | بعد الـ Commit: يجمع الأحداث، ويمسحها، وينشرها | `AggregateRoot<TId>` |
+| `DomainEventsInterceptor` | قبل الحفظ: كل حدث مترفع بيبقى صف `platform.domain_event_outbox` على نفس السياق (ذري مع الشغل)، والأحداث بتتمسح من الـ Aggregate بعد نجاح الحفظ؛ التسليم بعد الـ Commit من الـ Worker | `AggregateRoot<TId>` |
 
 - الوقت جاي من `IClock` (فوق `TimeProvider`، ومسجل مرة واحدة)، والمستخدم من `ICurrentUser` لو متسجل.
-- **`SaveChanges` العادية (sync) مرفوضة** لو فيه أحداث مستنية، لأن الـ handlers async.
+- **`SaveChanges` العادية (sync) مسموحة** مع الأحداث: حفظ صف الـ Outbox مش محتاج handler async، والتسليم بيحصل بعدين من الـ Worker.
 - **DbContext pooling مش مدعوم**، لأن الـ interceptors بتعيش جوه الـ scope.
 
 ## الحذف المنطقي
@@ -86,7 +86,9 @@ sequenceDiagram
 |---|---|
 | `IDomainEvent` / `DomainEvent` / `AggregateRoot.Raise` | SharedKernel/Domain |
 | `IDomainEventDispatcher` / `IDomainEventHandler<T>` | SharedKernel/Abstractions |
-| `DomainEventDispatcher` (in-process، بيحل الـ handlers من DI، والـ reflection بيتحفظ cache) | SharedKernel.Infrastructure/Events |
+| `DomainEventDispatcher` (in-process فوري، مش مسار التسليم الموثوق) | SharedKernel.Infrastructure/Events |
+| `DomainEventOutboxDispatcher` + `DomainEventOutboxWorker` (تسليم موثوق بعد الـ Commit) | SharedKernel.Infrastructure/Events + Hosting/Platform |
+| `IDomainEventIdempotency` (helper المستهلك الآمن عند التكرار) | SharedKernel/Abstractions |
 | تسجيل الـ handlers تلقائياً بمسح Assembly الموديول | SharedKernel.Infrastructure/Messaging (`AddHandlersFromAssembly`) |
 
 أي `IDomainEventHandler<TEvent>` يتحط في Application assembly بتاع موديول بيتسجل تلقائياً (Scoped، مع Logging decorator) من نفس سطر `AddHandlersFromAssembly` اللي بيسجل الـ Command/Query handlers؛ مفيش تسجيل يدوي. الحدث الواحد ممكن يكون ليه أكتر من handler، وبيتنفذوا بالترتيب حسب اسم الـ implementation عشان الترتيب يبقى ثابت. الـ handler بيتلقط لنوع الحدث المطابق بالظبط، مش لأنواع وارثة منه.
@@ -99,12 +101,11 @@ sequenceDiagram
 | التواصل بين الموديولز | ✅ شغال | نداءات مباشرة متزامنة عن طريق Contracts interfaces، مش عن طريق إيفنتس |
 | تسجيل `IDomainEventHandler<T>` | ✅ شغال | اكتشاف تلقائي من Application assembly لكل موديول، ويسمح بأكتر من handler للحدث |
 | مستهلكو الـ Domain Events في البيزنس | ⏳ لسه صفر | الأحداث موجودة وبتترفع، لكن مفيش handler بيزنس بيستهلكها لحد دلوقتي؛ الإشعارات الحالية نداءات صريحة ومتغيرتش |
-| تسليم الـ Domain Events | ⚠️ غير موثوق | بيتنشر من الذاكرة بعد الـ Commit؛ لو الـ process وقع أو الـ handler فشل، الحدث بيضيع. لا يصلح لآثار جانبية حرجة (فلوس، مخزون، إشعارات لازم توصل) |
+| تسليم الـ Domain Events | ✅ موثوق (Transactional Outbox، ADR-0013) | الحدث بيتحفظ في نفس ترانزاكشن الشغل وبيتسلم بعد الـ Commit بـ Worker مع Retry/Backoff وDead وSKIP LOCKED؛ التسليم At-Least-Once والمستهلك لازم يكون Idempotent |
 | Notification Outbox (إيميل/In-App) | ✅ شغال | محفوظ في الداتابيز، إعادة محاولة، وحالات نهائية؛ ده مسار التسليم الموثوق الحالي للإشعارات |
 | Integration Inbox/Outbox للأنظمة الخارجية | ⏳ أساس غير مستخدم | مفيش Sender/Handler مسجل في v1 |
 
-**الضمان الحالي:** الأحداث بتتنشر **بعد** الـ Commit. لو الـ handler فشل، البيانات بتكون اتحفظت والحدث بيضيع، والاستثناء بيطلع للـ request رغم إن الحفظ نجح.
-**الخطوة الجاية الصح قبل الاعتماد على الإيفنتس:** Outbox محفوظ في نفس الـ Transaction (S10)، والحدث يتنشر من Background Worker مع إعادة محاولة وIdempotency عند المستهلك. لحد ما ده يتعمل، أي أثر جانبي لازم يوصّل يفضل نداء صريح أو يعدي على Notification Outbox، مش Domain Event.
+**الضمان الحالي (ADR-0013):** الحدث بيتحفظ ذريًا مع الشغل اللي أنتجه في `platform.domain_event_outbox` (مربوط في كل `ModuleDbContext` ومملوك لـ `PlatformSettingsDbContext`، نفس نمط جدول الـ Audit، فمفيش dual-write حتى مع Ambient Transaction)، والـ Worker بيسلّمه بعد الـ Commit للمستهلكين المسجلين. كراش بعد الـ Commit ما بيضيّعش الحدث، وفشل مستهلك ما بيوقّعش الـ request الأصلي: بيتسجل ويتعاد بتراجع أسي (5 ثواني تتضاعف لحد 5 دقائق) ويبقى `Dead` بعد 10 محاولات. التسليم **At-Least-Once** مش Exactly-Once: الـ Dispatcher بيتخطى مستهلك سجّل نجاحه في `platform.domain_event_processed`، والمستهلك اللي بيكتب في الداتابيز يستخدم `IDomainEventIdempotency` عشان يسجّل نفسه في نفس حفظ شغله. الترتيب FIFO حسب وقت الحفظ بقدر الإمكان، والـ Retries/التوازي ممكن يعيدوا الترتيب. حدث من غير مستهلك مسجل بيبقى `Dispatched` لصفر مستهلكين (تسجيل مستهلك بعدين ما يعيدش اللي فات)، ونوع حدث غير معروف/تالف بيعيد المحاولة ويبقى `Dead` من غير ما يوقّع الـ Worker. الإشعارات الشغالة فضلت نداءات صريحة ومتغيرتش؛ نقلها للإيفنتس قرار بيزنس لاحق مش جزء من البنية دي.
 
 ## الـ Paging
 
@@ -152,7 +153,7 @@ sequenceDiagram
     S->>H: op(ct) — Saves، و Events بتتأجل
     alt Result ناجح
         S->>DB: COMMIT
-        U->>U: Post-commit actions + Domain events
+        U->>U: Post-commit actions; domain events already stored in the outbox
     else Result فاشل أو Exception
         S->>DB: ROLLBACK
         U->>U: ChangeTracker.Clear، ومفيش أي Side effects

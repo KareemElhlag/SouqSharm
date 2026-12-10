@@ -3,8 +3,10 @@ using SouqSharm.SharedKernel.Domain;
 namespace SouqSharm.SharedKernel.Abstractions;
 
 /// <summary>
-/// Publishes domain events to their in-process handlers.
-/// Called by infrastructure after a successful save; domain code only calls <c>Raise(...)</c>.
+/// Publishes domain events to their in-process handlers immediately, in memory. This is NOT the reliable delivery
+/// path: events raised on aggregates are stored in the transactional outbox on save and delivered after commit by
+/// the outbox dispatcher. Use this only for an explicit immediate dispatch that may be lost on failure; domain code
+/// only calls <c>Raise(...)</c>.
 /// </summary>
 public interface IDomainEventDispatcher
 {
