@@ -25,7 +25,7 @@ internal static class OrderNotices
             ["status"] = order.Status.ToString(),
         }), cancellationToken);
 
+    // A failure result (recipient not found) is skipped; exceptions roll the transaction back.
     private static async Task SendAsync(INotificationService notifications, NotificationRequest request, CancellationToken cancellationToken) =>
-        // A failure result (recipient not found) is skipped; exceptions roll the transaction back.
         _ = await notifications.NotifyAsync(request, cancellationToken).ConfigureAwait(false);
 }
