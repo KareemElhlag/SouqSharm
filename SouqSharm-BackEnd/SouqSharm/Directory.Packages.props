@@ -2,21 +2,28 @@
   <!-- Central Package Management: every NuGet version lives here, not in .csproj files. -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- A version listed here also applies when the package arrives transitively (security pins below). -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="Platform (Microsoft)">
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <PackageVersion Include="Microsoft.IdentityModel.JsonWebTokens" Version="8.23.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="Security pins (transitive)">
+    <!-- 2026-12-10: GHSA-jhxf-6qff-p2jg (high) covers 10.0.0-10.0.15; it arrives through Microsoft.IdentityModel.Tokens. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup Label="Third party">
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="FluentValidation" Version="12.0.0" />
     <PackageVersion Include="libphonenumber-csharp" Version="9.0.43" />
-    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="11.0.0" />
+    <!-- 11.0.1: GHSA-47j5-f64q-w7xc (2026-12-10) covers 11.0.0; the ASP.NET Core packages move with it. -->
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="11.0.1" />
     <!-- Observability (docs/build/11-observability-and-audit.md): versions checked on nuget.org 2026-12-01 for .NET 11. -->
     <PackageVersion Include="Serilog.AspNetCore" Version="11.0.0" />
     <PackageVersion Include="Serilog.Sinks.Seq" Version="9.2.0" />
@@ -26,7 +33,7 @@
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
   </ItemGroup>
   <ItemGroup Label="Testing">
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
