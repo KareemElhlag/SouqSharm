@@ -17,7 +17,7 @@ partial class StoresDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206230905_InitialCreate";
+    public override string LastMigrationId => "20261210190901_AddStoreAddressPublished";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -216,6 +216,10 @@ partial class StoresDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
+
+                b.Property<bool>("AddressPublished")
+                    .HasColumnType("boolean")
+                    .HasColumnName("address_published");
 
                 b.Property<bool>("Allows360Media")
                     .HasColumnType("boolean")
