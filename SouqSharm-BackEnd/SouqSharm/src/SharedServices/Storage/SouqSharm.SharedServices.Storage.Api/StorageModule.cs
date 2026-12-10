@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.Api.Shared.Modules;
+using SouqSharm.Api.Shared.Validation;
+using SouqSharm.SharedServices.Storage.Application.Uploads;
+using SouqSharm.SharedServices.Storage.Application.Validation;
 using SouqSharm.SharedKernel.Infrastructure.Messaging;
 using SouqSharm.SharedServices.Contracts.Storage;
 using SouqSharm.SharedServices.Storage.Application;
@@ -25,5 +28,6 @@ public sealed class StorageModule : IModule
         configuration.GetSection(StorageSettings.SectionName).Bind(settings);
         services.AddStorageInfrastructure(configuration, settings);
         services.AddHandlersFromAssembly(typeof(StorageSettings).Assembly);
+        services.AddMessageValidator<UploadFileCommand, UploadFileCommandValidator>();
     }
 }

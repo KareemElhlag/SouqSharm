@@ -10,6 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\SouqSharm.SharedServices.Contracts\SouqSharm.SharedServices.Contracts.csproj" />
   </ItemGroup>
 

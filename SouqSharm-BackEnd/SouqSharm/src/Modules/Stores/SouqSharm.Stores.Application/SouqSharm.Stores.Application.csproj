@@ -13,6 +13,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SouqSharm.Stores.Domain\SouqSharm.Stores.Domain.csproj" />
     <ProjectReference Include="..\SouqSharm.Stores.Contracts\SouqSharm.Stores.Contracts.csproj" />
     <ProjectReference Include="..\..\Identity\SouqSharm.Identity.Contracts\SouqSharm.Identity.Contracts.csproj" />

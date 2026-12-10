@@ -8,6 +8,9 @@ using SouqSharm.Identity.Api.Security;
 using SouqSharm.Identity.Application.Accounts;
 using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Application.Auth.Login;
+using SouqSharm.Identity.Application.Me;
+using SouqSharm.Identity.Application.Staff;
+using SouqSharm.Identity.Application.Validation;
 using SouqSharm.Identity.Application.Passwords;
 using SouqSharm.Identity.Application.Registration.Common;
 using SouqSharm.Identity.Application.Registration.RegisterIndividual;
@@ -84,6 +87,13 @@ public sealed class IdentityModule : IModule
         services.AddMessageValidator<ForgotPasswordCommand, ForgotPasswordValidator>();
         services.AddMessageValidator<ResetPasswordCommand, ResetPasswordValidator>();
         services.AddMessageValidator<ChangePasswordCommand, ChangePasswordValidator>();
+        services.AddMessageValidator<ListUsersQuery, ListUsersQueryValidator>();
+        services.AddMessageValidator<SuspendUserCommand, SuspendUserCommandValidator>();
+        services.AddMessageValidator<CloseUserCommand, CloseUserCommandValidator>();
+        services.AddMessageValidator<TerminateStaffCommand, TerminateStaffCommandValidator>();
+        services.AddMessageValidator<UpdateMyProfileCommand, UpdateMyProfileCommandValidator>();
+        services.AddMessageValidator<CreateStaffCommand, CreateStaffCommandValidator>();
+        services.AddMessageValidator<SetStaffPermissionsCommand, SetStaffPermissionsCommandValidator>();
 
         services.AddSouqJwtAuthentication();
         services.Configure<MvcOptions>(options => options.Filters.Add<CsrfFilter>());
