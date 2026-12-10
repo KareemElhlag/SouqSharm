@@ -95,7 +95,7 @@ sequenceDiagram
 
 | القطعة | الحالة | ملحوظة |
 |---|---|---|
-| Command/Query handlers اليدوية (من غير MediatR، ADR-0005) | ✅ شغالة | حقن مباشر في الـ endpoints، وLogging decorator |
+| Command/Query handlers اليدوية (من غير MediatR، ADR-0005) | ✅ شغالة | حقن مباشر في الـ endpoints، وLogging وValidation decorators، وTransaction behavior اختياري بـ `ITransactionalCommand` |
 | التواصل بين الموديولز | ✅ شغال | نداءات مباشرة متزامنة عن طريق Contracts interfaces، مش عن طريق إيفنتس |
 | تسجيل `IDomainEventHandler<T>` | ✅ شغال | اكتشاف تلقائي من Application assembly لكل موديول، ويسمح بأكتر من handler للحدث |
 | مستهلكو الـ Domain Events في البيزنس | ⏳ لسه صفر | الأحداث موجودة وبتترفع، لكن مفيش handler بيزنس بيستهلكها لحد دلوقتي؛ الإشعارات الحالية نداءات صريحة ومتغيرتش |
@@ -127,7 +127,7 @@ var page = await sorted.Value.ToPagedListAsync(request.Page, ct);
 
 ## `IUnitOfWork` والـ Transactions
 
-الـ `DbContext` بتاع الموديول بيطبق `IUnitOfWork` مباشرة (مفيش كلاس إضافي). كل موديول بيعمل Interface خاص بيه (`IIdentityUnitOfWork : IUnitOfWork`) عشان الـ Handler ميستلمش UoW موديول تاني. الأفكار مأخوذة من `IUnitOfWork` و `TransactionBehavior` في NexusCore، بس من غير Behavior (مفيش MediatR):
+الـ `DbContext` بتاع الموديول بيطبق `IUnitOfWork` مباشرة (مفيش كلاس إضافي). كل موديول بيعمل Interface خاص بيه (`IIdentityUnitOfWork : IUnitOfWork`) عشان الـ Handler ميستلمش UoW موديول تاني. الأفكار مأخوذة من `IUnitOfWork` و `TransactionBehavior` في NexusCore، والـ Behavior نفسه موجود عندنا كـ Decorator يدوي (مفيش MediatR، ADR-0005) — تفاصيله تحت الجدول:
 
 | العضو | الاستخدام |
 |---|---|
@@ -163,6 +163,44 @@ sequenceDiagram
 - **Nested:** نداء جوه نداء بيدخل في نفس الـ Transaction، وممنوع يرفع الـ Isolation (Exception).
 - **الـ Retry:** الـ Transaction كلها بتتنفذ جوه الـ Execution strategy، فلو حصل خطأ مؤقت أو 40001/40P01 العملية كلها بتتعاد من الأول، والتعارض في الـ Row version بيتعاد من الـ Loop بتاع `ExecuteInTransactionAsync` (محدود بـ `Persistence:MaxRetries`). لذلك الـ op لازم يقرا اللي هيعدله جواه.
 - **الأحداث:** `DomainEventsInterceptor` بيبعت الأحداث فوراً بعد Save عادي، أما جوه Transaction فبيحطها Post-commit (عمرها ما بتتبعت لو حصل Rollback).
+
+### الـ Transaction behavior (Pipeline)
+
+ترتيب الـ Pipeline للـ Command handlers: **`Logging(Validation(Transaction(handler)))`** للكوماند المعلّم، و`Logging(Validation(handler))` لغير المعلّم. الـ Query handlers عليها `Logging(Validation(handler))` وعمرها ما بتفتح Transaction، والـ Domain Event handlers عليها Logging بس.
+
+الاستخدام اختياري وصريح: الكوماند بيطبّق `ITransactionalCommand` (في `SharedKernel/Messaging`)، و`AddHandlersFromAssembly` بيكتشف واجهة الـ UoW الوحيدة المعلنة في Application assembly بتاع الموديول (مثلًا `IStoresUnitOfWork`) وبيشغّل الـ Handler كله جوه `ExecuteInTransactionAsync` عليها. لو الـ Assembly مفيهوش واجهة UoW واحدة بالظبط، المشروع بيقع عند بدء التشغيل بدل ما يشتغل من غير Transaction في صمت.
+
+- **النجاح بس بيـ Commit**: `Result` ناجح ← Commit، و`Result` فاشل أو Exception ← Rollback لكل اللي اتحفظ في الـ Handler، بما فيه سياقات بتنضم للـ Ambient Transaction زي الإشعارات. كتابة موديول تاني مش بينضم للـ Ambient بتفضل مستقلة، فالذرية حدودها الموديول صاحب الكوماند + المنضمين بس.
+- **مفيش Replay**: الـ Behavior بيستخدم `MaxRetries = 0`، لأن إعادة تشغيل Handler كامل مش آمنة إلا لو اتكتب لكده. التعارض بيرجع `Result` فاشل (`GEN.Conflict`) بدل ما الـ Handler يتعاد.
+- **Nested**: نداء `ExecuteInTransactionAsync` صريح جوه Handler معلّم بيدخل في نفس الـ Transaction وخياراته بتتجاهل. لذلك الكوماندات اللي محتاجة Retry أو Locks أو Isolation أعلى أو Commit رغم الفشل (`RollbackOnFailure = false`، زي عدّ محاولات OTP الغلط) **مبتتعلّمش**، وبتفضل تدير ترانزاكشنها صراحة.
+- **علّم بس اللي آمن**: Handler قصير، بيقرا اللي هيعدله، ومفيهوش شغل بطيء جوه الترانزاكشن (Hashing، HTTP، تخزين ملفات) ولا أثر جانبي لازم يعيش رغم الفشل. Save واحد أصلًا Atomic، فالـ Behavior قيمته الحقيقية في أكتر من Save أو حفظ + إشعار لازم ينجحوا أو يتراجعوا مع بعض.
+
+**التطبيق الحالي (9 من 100 كوماند):** كوماندات الكارت في Commerce (`AddToCart`، `ChangeCartLine`، `RemoveCartLine`) وإعدادات المتجر في Stores (`ChangeStoreCategory`، `ChangeStoreCurrency`، `SetStoreDirectContact`، `SetStoreLocation`، `SetMyStoreLocation`، `SetStoreAddressVisibility`).
+
+**تصنيف الـ91 الباقيين (مراجعة كاملة 2026-12-10، صفر مرشح إضافي آمن للتعليم):**
+
+| التصنيف | العدد | ليه مش معلّم |
+|---|---:|---|
+| ترانزاكشن صريحة خاصة | 36 | الـHandler بيدير `ExecuteInTransactionAsync` بخيارات مقصودة (Retry عند التعارض، قفل، عزل، تعويض عبر موديولز)؛ التعليم يجعلها متداخلة فتُتجاهل الخيارات ويضيع الـRetry |
+| حفظ واحد ذري | 36 | `SaveChanges` واحد (أو `ExecuteUpdate` واحد) ذري بذاته؛ التعليم لا يضيف شيئًا، وقد يقدّم خطوات ما بعد الحفظ (مسح كاش، Audit، Release ملف) إلى ما قبل الـCommit |
+| شغل بطيء/خارجي | 13 | Hashing (PBKDF2) أو Captcha أو رفع/Claim/Release ملفات أو قراءة مصدر خارجي؛ التعليم يحبس الترانزاكشن أثناءه أو ينقل خطوة ما بعد الـCommit لداخله |
+| Commit رغم الفشل | 6 | كتابة لازم تعيش بعد فشل الـResult: عدّ محاولات OTP (`ConfirmEmail`، `ResetPassword`)، عدّ Lockout (`Login`، `ChangePassword`)، إلغاء جلسة عند إعادة استخدام Refresh Token (`RefreshTokens`)، وإعادة تسعير السلة (`Checkout`)؛ التعليم يعمل لها Rollback |
+
+القاعدة للمستقبل: الكوماند الجديد يُعلَّم فقط لو كتاباته متعددة وكلها في موديوله (أو موديولز بتنضم Ambient) ومفيش شغل بطيء/خارجي ولا كتابة لازم تعيش بعد الفشل ولا ترانزاكشن صريحة بخيارات مقصودة؛ غير كده يتصنف في الجدول ده. التعميم بعد كده بيتم كوماند كوماند بمراجعة: هل فيه أكتر من كتابة؟ هل فيه أثر جانبي أو شغل بطيء؟ هل الفشل لازم يتراجع ولا يتسجل؟ وبعدين تعليم الكوماند وتيست على مستوى الموديول.
+
+
+### الـ Behaviors كلها (Pipeline الـ Handlers)
+
+| Behavior | الحالة | مكانه وليه |
+|---|---|---|
+| Logging | ✅ كل الـ Handlers | بره خالص عشان يسجل نتيجة الـ Validation والـ Transaction كمان؛ الاسم والنتيجة والمدة بس، من غير Payload |
+| Validation | ✅ Commands وQueries اللي ليها Validator مسجل | قبل الـ Transaction عشان الطلب غير الصالح ما يفتحش Transaction ولا يوصل للـ Handler، سواء جاي من MVC أو Job أو موديول تاني |
+| Transaction | ✅ اختياري بـ `ITransactionalCommand` | جوه الـ Validation؛ التفاصيل والتصنيف تحت |
+| Authorization | ✅ بره الـ Pipeline عمدًا | Policies و`[RequirePermission]` على الـ Endpoint وStaff permission بتتقرأ Live؛ الـ Handler بيستلم Actor IDs وبيتحقق من ملكية/حالة البيزنس بنفسه، فـ Behavior عام كان هيكرر قرار الـ Endpoint من غير سياق HTTP |
+| Caching | ✅ بره الـ Pipeline عمدًا | مفيش HybridCache عام؛ الكاش الحالي متخصص (`CachedSessionValidator` و`CachedStaffPermissionReader` بـ `IMemoryCache`). كاش Query عام محتاج مفاتيح وإبطال لكل Query، فبيتعمل جوه الـ Query handler عند الحاجة مش Decorator أعمى |
+| Performance | ✅ قياس موجود، مش Behavior منفصل | الـ Logging decorator بيقيس مدة كل Handler، وOpenTelemetry traces/metrics وRate limiting على مستوى الـ Host؛ Behavior أداء تاني كان هيبقى قياس مكرر |
+
+**Validation بالتفصيل:** الـ SharedKernel بيعرّف `IMessageValidator<TMessage>` بس، من غير مرجع FluentValidation (ممنوع معماريًا هناك). الـ Adapter في `Api.Shared` (`FluentMessageValidator<T>` + `AddMessageValidator<TMessage, TValidator>()`) بيحوّل أخطاء FluentValidation لنفس `ValidationError` وأكواد الكتالوج. المسجل حاليًا 6 Validators في Identity: التسجيل فردي/تاجر، Login، Forgot/Reset/Change Password. فلتر MVC بيعدّي الـ Command/Query messages عمدًا عشان القواعد ما تتنفذش مرتين، وبيفضل يتحقق من DTOs غير الرسائل. أي Validator جديد لرسالة بيتسجل بسطر `AddMessageValidator` واحد في Module بتاعه، وبيشتغل في الـ Pipeline على طول.
 
 ## الـ Repositories
 

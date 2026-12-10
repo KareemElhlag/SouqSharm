@@ -11,13 +11,13 @@ using SouqSharm.SharedKernel.Results;
 namespace SouqSharm.Commerce.Application.Carts;
 
 /// <summary>POST /api/cart/lines. Physical products only; the item must be buyable now (Q14).</summary>
-public sealed record AddToCartCommand(Guid CustomerId, Guid ProductId, Guid? VariantId, IReadOnlyList<Guid>? ExtraIds, int Quantity) : ICommand<Guid>;
+public sealed record AddToCartCommand(Guid CustomerId, Guid ProductId, Guid? VariantId, IReadOnlyList<Guid>? ExtraIds, int Quantity) : ICommand<Guid>, ITransactionalCommand;
 
 /// <summary>PUT /api/cart/lines/{lineId}.</summary>
-public sealed record ChangeCartLineCommand(Guid CustomerId, Guid LineId, int Quantity) : ICommand;
+public sealed record ChangeCartLineCommand(Guid CustomerId, Guid LineId, int Quantity) : ICommand, ITransactionalCommand;
 
 /// <summary>DELETE /api/cart/lines/{lineId}.</summary>
-public sealed record RemoveCartLineCommand(Guid CustomerId, Guid LineId) : ICommand;
+public sealed record RemoveCartLineCommand(Guid CustomerId, Guid LineId) : ICommand, ITransactionalCommand;
 
 /// <summary>GET /api/cart: lines with today's prices and flags, totals per store.</summary>
 public sealed record GetCartQuery(Guid CustomerId) : IQuery<CartView>;

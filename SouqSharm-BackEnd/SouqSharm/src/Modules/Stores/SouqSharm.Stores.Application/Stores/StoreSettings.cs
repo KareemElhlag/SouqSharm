@@ -11,22 +11,22 @@ using SouqSharm.Stores.Domain.Stores;
 namespace SouqSharm.Stores.Application.Stores;
 
 /// <summary>PUT api/admin/stores/{id}/category.</summary>
-public sealed record ChangeStoreCategoryCommand(Guid StoreId, Guid CategoryId, Guid ActorId) : ICommand;
+public sealed record ChangeStoreCategoryCommand(Guid StoreId, Guid CategoryId, Guid ActorId) : ICommand, ITransactionalCommand;
 
 /// <summary>PUT api/admin/stores/{id}/currency. Refused once the store has products.</summary>
-public sealed record ChangeStoreCurrencyCommand(Guid StoreId, string CurrencyCode, Guid ActorId) : ICommand;
+public sealed record ChangeStoreCurrencyCommand(Guid StoreId, string CurrencyCode, Guid ActorId) : ICommand, ITransactionalCommand;
 
 /// <summary>PUT api/admin/stores/{id}/direct-contact. Both empty clears it; only categories that allow it may have one.</summary>
-public sealed record SetStoreDirectContactCommand(Guid StoreId, string? Phone, string? Address, Guid ActorId) : ICommand;
+public sealed record SetStoreDirectContactCommand(Guid StoreId, string? Phone, string? Address, Guid ActorId) : ICommand, ITransactionalCommand;
 
 /// <summary>PUT api/admin/stores/{id}/location (team). No coordinates clears it.</summary>
-public sealed record SetStoreLocationCommand(Guid StoreId, double? Latitude, double? Longitude, string? Address, Guid ActorId) : ICommand;
+public sealed record SetStoreLocationCommand(Guid StoreId, double? Latitude, double? Longitude, string? Address, Guid ActorId) : ICommand, ITransactionalCommand;
 
 /// <summary>PUT api/merchant/store/location: the merchant sets the location directly (no approval, decision of 2026-12-05).</summary>
-public sealed record SetMyStoreLocationCommand(Guid MerchantId, double? Latitude, double? Longitude, string? Address) : ICommand;
+public sealed record SetMyStoreLocationCommand(Guid MerchantId, double? Latitude, double? Longitude, string? Address) : ICommand, ITransactionalCommand;
 
 /// <summary>PUT /api/admin/stores/{id}/address-visibility: staff publish or hide the written address.</summary>
-public sealed record SetStoreAddressVisibilityCommand(Guid StoreId, bool Published, Guid ActorId) : ICommand;
+public sealed record SetStoreAddressVisibilityCommand(Guid StoreId, bool Published, Guid ActorId) : ICommand, ITransactionalCommand;
 
 internal static class StoreLocations
 {

@@ -3,7 +3,7 @@
 - Style: **Modular monolith**
 - Stack: dotnet · Solution: `SouqSharm-BackEnd/SouqSharm/SouqSharm.slnx`
 - Data isolation: Per user id and store id (normal accounts, no tenants) · Money surface: Planned
-- Modules: Identity
+- Modules: Identity, Stores, Listings, Bookables, Commerce, Reviews (+ SharedServices: NotificationCenter, Storage)
 
 ## Layers and allowed dependencies (enforced by `kmg.py verify`)
 
@@ -24,22 +24,63 @@ Cross-module rule: a module may reference another module only through its `contr
 
 | Project | Layer | Module | Test? |
 |---|---|---|---|
-| SouqSharm.Api.Shared | api | - |  |
 | SouqSharm.Api | host | - |  |
+| SouqSharm.Api.IntegrationTests | tests | - | yes |
+| SouqSharm.Api.Shared | api | - |  |
+| SouqSharm.ArchitectureTests | tests | - | yes |
+| SouqSharm.Bookables.Api | api | Bookables |  |
+| SouqSharm.Bookables.Application | application | Bookables |  |
+| SouqSharm.Bookables.Contracts | contracts | Bookables |  |
+| SouqSharm.Bookables.Domain | domain | Bookables |  |
+| SouqSharm.Bookables.Infrastructure | infrastructure | Bookables |  |
+| SouqSharm.Bookables.UnitTests | tests | Bookables | yes |
+| SouqSharm.Commerce.Api | api | Commerce |  |
+| SouqSharm.Commerce.Application | application | Commerce |  |
+| SouqSharm.Commerce.Contracts | contracts | Commerce |  |
+| SouqSharm.Commerce.Domain | domain | Commerce |  |
+| SouqSharm.Commerce.Infrastructure | infrastructure | Commerce |  |
+| SouqSharm.Commerce.UnitTests | tests | Commerce | yes |
 | SouqSharm.Identity.Api | api | Identity |  |
 | SouqSharm.Identity.Application | application | Identity |  |
+| SouqSharm.Identity.Contracts | contracts | Identity |  |
 | SouqSharm.Identity.Domain | domain | Identity |  |
+| SouqSharm.Identity.Domain.UnitTests | tests | Identity | yes |
 | SouqSharm.Identity.Infrastructure | infrastructure | Identity |  |
-| SouqSharm.SharedKernel.Infrastructure | kernel | - |  |
+| SouqSharm.Identity.Infrastructure.Tests | tests | Identity | yes |
+| SouqSharm.Listings.Api | api | Listings |  |
+| SouqSharm.Listings.Application | application | Listings |  |
+| SouqSharm.Listings.Contracts | contracts | Listings |  |
+| SouqSharm.Listings.Domain | domain | Listings |  |
+| SouqSharm.Listings.Infrastructure | infrastructure | Listings |  |
+| SouqSharm.Listings.UnitTests | tests | Listings | yes |
+| SouqSharm.Reviews.Api | api | Reviews |  |
+| SouqSharm.Reviews.Application | application | Reviews |  |
+| SouqSharm.Reviews.Contracts | contracts | Reviews |  |
+| SouqSharm.Reviews.Domain | domain | Reviews |  |
+| SouqSharm.Reviews.Infrastructure | infrastructure | Reviews |  |
+| SouqSharm.Reviews.UnitTests | tests | Reviews | yes |
 | SouqSharm.SharedKernel | kernel | - |  |
-| SouqSharm.SharedServices.Contracts | contracts | - |  |
-| SouqSharm.SharedServices.Notifications | other | - |  |
-| SouqSharm.Api.IntegrationTests | tests | - | yes |
-| SouqSharm.ArchitectureTests | tests | - | yes |
-| SouqSharm.Identity.Domain.UnitTests | tests | - | yes |
-| SouqSharm.Identity.Infrastructure.Tests | tests | - | yes |
+| SouqSharm.SharedKernel.Infrastructure | kernel | - |  |
 | SouqSharm.SharedKernel.Infrastructure.Tests | tests | - | yes |
 | SouqSharm.SharedKernel.UnitTests | tests | - | yes |
+| SouqSharm.SharedServices.Contracts | contracts | - |  |
+| SouqSharm.SharedServices.NotificationCenter.Api | api | - |  |
+| SouqSharm.SharedServices.NotificationCenter.Application | application | - |  |
+| SouqSharm.SharedServices.NotificationCenter.Domain | domain | - |  |
+| SouqSharm.SharedServices.NotificationCenter.Infrastructure | infrastructure | - |  |
+| SouqSharm.SharedServices.NotificationCenter.Tests | tests | - | yes |
+| SouqSharm.SharedServices.Notifications | other | - |  |
+| SouqSharm.SharedServices.Storage.Api | api | - |  |
+| SouqSharm.SharedServices.Storage.Application | application | - |  |
+| SouqSharm.SharedServices.Storage.Infrastructure | infrastructure | - |  |
+| SouqSharm.SharedServices.Storage.Tests | tests | - | yes |
+| SouqSharm.Stores.Api | api | Stores |  |
+| SouqSharm.Stores.Application | application | Stores |  |
+| SouqSharm.Stores.Application.UnitTests | tests | Stores | yes |
+| SouqSharm.Stores.Contracts | contracts | Stores |  |
+| SouqSharm.Stores.Domain | domain | Stores |  |
+| SouqSharm.Stores.Domain.UnitTests | tests | Stores | yes |
+| SouqSharm.Stores.Infrastructure | infrastructure | Stores |  |
 
 ## Existing documents (source of truth, not copied)
 
@@ -81,9 +122,9 @@ Cross-module rule: a module may reference another module only through its `contr
 
 ## DbContexts
 
-- `SouqSharm-BackEnd/SouqSharm/src/Modules/Identity/SouqSharm.Identity.Infrastructure/Persistence/AccountsDbContext.cs`
-- `SouqSharm-BackEnd/SouqSharm/src/SharedKernel/SouqSharm.SharedKernel.Infrastructure/Persistence/ModuleDbContext.cs`
-- `SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.SharedKernel.Infrastructure.Tests/PostgresTests.cs`
-- `SouqSharm-BackEnd/SouqSharm/tests/SouqSharm.SharedKernel.Infrastructure.Tests/TestPersistence.cs`
+One PostgreSQL database, one schema and one DbContext per module/service (10 total), each with its own migrations history in its schema:
 
-Migrations present: NO
+- `AccountsDbContext` (identity), `StoresDbContext` (stores), `ListingsDbContext` (listings), `BookablesDbContext` (bookables), `CommerceDbContext` (commerce), `ReviewsDbContext` (reviews)
+- `NotificationCenterDbContext` (notifications), `StorageDbContext` (storage), `AuditDbContext` (audit), `PlatformSettingsDbContext` (platform)
+
+Migrations present: YES

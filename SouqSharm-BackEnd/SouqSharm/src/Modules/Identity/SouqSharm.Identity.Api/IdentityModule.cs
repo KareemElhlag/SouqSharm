@@ -1,9 +1,9 @@
-using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Api.Shared.Modules;
+using SouqSharm.Api.Shared.Validation;
 using SouqSharm.Identity.Api.Security;
 using SouqSharm.Identity.Application.Accounts;
 using SouqSharm.Identity.Application.Auth.Common;
@@ -74,16 +74,16 @@ public sealed class IdentityModule : IModule
         services.AddScoped<AccountRegistrar>();
         services.AddScoped<SessionIssuer>();
 
-        services.AddScoped<IValidator<RegisterIndividualCommand>, RegisterIndividualValidator>();
-        services.AddScoped<IValidator<RegisterMerchantCommand>, RegisterMerchantValidator>();
+        services.AddMessageValidator<RegisterIndividualCommand, RegisterIndividualValidator>();
+        services.AddMessageValidator<RegisterMerchantCommand, RegisterMerchantValidator>();
         services.AddScoped<IAccountDirectory, AccountDirectory>();
         services.AddScoped<IAccountSuspension, AccountSuspension>();
         services.AddScoped<IHoldBlocker, CustomerHoldBlocker>();
         services.AddScoped<IMerchantSearch, MerchantSearch>();
-        services.AddScoped<IValidator<LoginCommand>, LoginValidator>();
-        services.AddScoped<IValidator<ForgotPasswordCommand>, ForgotPasswordValidator>();
-        services.AddScoped<IValidator<ResetPasswordCommand>, ResetPasswordValidator>();
-        services.AddScoped<IValidator<ChangePasswordCommand>, ChangePasswordValidator>();
+        services.AddMessageValidator<LoginCommand, LoginValidator>();
+        services.AddMessageValidator<ForgotPasswordCommand, ForgotPasswordValidator>();
+        services.AddMessageValidator<ResetPasswordCommand, ResetPasswordValidator>();
+        services.AddMessageValidator<ChangePasswordCommand, ChangePasswordValidator>();
 
         services.AddSouqJwtAuthentication();
         services.Configure<MvcOptions>(options => options.Filters.Add<CsrfFilter>());
