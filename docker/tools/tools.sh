@@ -7,6 +7,11 @@
 #   souq-tools test         full test suite (Testcontainers through the mounted Docker socket)
 #   souq-tools verify       dotnet format --verify-no-changes + vulnerable packages
 #   souq-tools update-db    apply every DbContext's migrations to the main compose database ($POSTGRES_DB)
+#   souq-tools migrations-add <Name>
+#                           add migration <Name> to every DbContext whose model has pending changes, copy it back
+#   souq-tools upgrade-check  on SOUQ_TEMP_DB: the previous release (each InitialCreate; platform absent) -> latest
+#                           -> second update is a no-op (upgrade path of an existing database)
+#   souq-tools seed         on SOUQ_TEMP_DB: latest migrations, then the first-admin seed twice (second creates nobody)
 #   souq-tools shell        interactive shell in the working copy
 #
 # Sources are copied from /src to /work without bin/obj (no clash with Visual Studio's Windows builds, and fast Linux
@@ -143,6 +148,89 @@ update_is_noop() {
   echo "$output" | grep -qiE 'No migrations were applied|already up to date' || { echo "Second update applied something."; return 1; }
 }
 
+temp_db_conn() {
+  case "${SOUQ_TEMP_DB:-}" in
+    souqsharm_migcheck_*) ;;
+    *) echo "Refusing to touch database '${SOUQ_TEMP_DB:-}' (only souqsharm_migcheck_* temporary databases)."; FAILED=1; finish ;;
+  esac
+  echo "Host=${POSTGRES_HOST};Port=5432;Database=${SOUQ_TEMP_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+}
+
+# A named migration for every context whose model changed (the names are reviewed before commit: protected path).
+cmd_migrations_add() {
+  local name=${1:-}
+  [[ "$name" =~ ^[A-Z][A-Za-z0-9]{2,80}$ ]] || { echo "usage: souq-tools migrations-add <PascalCaseName>"; exit 2; }
+  prepare
+  local entry ctx proj dir added=0
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    if ! ls "$WORK/$proj/$dir"/*_InitialCreate.cs >/dev/null 2>&1; then
+      step "migrations add InitialCreate $ctx" ef migrations add InitialCreate --context "$ctx" --project "$proj" --startup-project "$proj" --output-dir "$dir"
+      added=1
+    elif ! ef migrations has-pending-model-changes --context "$ctx" --project "$proj" --startup-project "$proj" >/dev/null 2>&1; then
+      step "migrations add $name $ctx" ef migrations add "$name" --context "$ctx" --project "$proj" --startup-project "$proj" --output-dir "$dir"
+      added=1
+    else
+      echo "=== $ctx: no pending model changes"
+    fi
+  done
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "no pending model changes $ctx" ef migrations has-pending-model-changes --context "$ctx" --project "$proj" --startup-project "$proj"
+    if [ -d "$WORK/$proj/$dir" ]; then
+      mkdir -p "$SRC/$proj/$dir" && cp -a "$WORK/$proj/$dir/." "$SRC/$proj/$dir/"
+    fi
+  done
+  [ $added -eq 1 ] || echo "=== nothing added"
+  finish
+}
+
+# Upgrade path: a database at the previous release (every context at InitialCreate; the platform schema did not exist)
+# is brought to the latest migrations, then a second update must change nothing.
+cmd_upgrade_check() {
+  local conn; conn=$(temp_db_conn) || exit 2
+  prepare
+  local entry ctx proj dir
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    if [ "$ctx" = "PlatformSettingsDbContext" ]; then
+      echo "=== $ctx: not in the previous release (created by the upgrade)"
+      continue
+    fi
+    step "previous release: $ctx at InitialCreate" ef database update InitialCreate --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+  done
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "upgrade $ctx to latest" ef database update --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+  done
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "second update is a no-op $ctx" update_is_noop "$ctx" "$proj" "$conn"
+  done
+  finish
+}
+
+# First system admin after the migrations: run twice, the second run must create nobody. The password comes from the
+# environment (SOUQ_SEED_PASSWORD, set by scripts/docker-seed.ps1) and is never printed.
+cmd_seed() {
+  local conn; conn=$(temp_db_conn) || exit 2
+  [ -n "${SOUQ_SEED_PASSWORD:-}" ] || { echo "SOUQ_SEED_PASSWORD is not set"; exit 2; }
+  prepare
+  local entry ctx proj dir
+  for entry in "${CONTEXTS[@]}"; do
+    IFS='|' read -r ctx proj dir <<<"$entry"
+    step "database update $ctx" ef database update --context "$ctx" --project "$proj" --startup-project "$proj" --connection "$conn" --no-build
+  done
+  local run=(env ASPNETCORE_ENVIRONMENT=Development "ConnectionStrings__SouqSharm=$conn"
+    "Identity__Staff__Bootstrap__Email=${SOUQ_SEED_EMAIL:-admin@souqsharm.test}"
+    "Identity__Staff__Bootstrap__Phone=${SOUQ_SEED_PHONE:-+201000000001}"
+    "Identity__Staff__Bootstrap__Password=$SOUQ_SEED_PASSWORD"
+    dotnet run --project src/Hosting/SouqSharm.Api --no-build --no-launch-profile -- --seed)
+  step "seed #1 (creates the first admin)" bash -c 'cd "$0" && "${@}"' "$WORK" "${run[@]}"
+  step "seed #2 (creates nobody)" bash -c 'cd "$0" && "${@}"' "$WORK" "${run[@]}"
+  finish
+}
+
 # The real (non-temporary) compose database: every context, in order, then the applied list.
 cmd_update_db() {
   prepare
@@ -193,6 +281,9 @@ case "${1:-help}" in
   test) cmd_test ;;
   verify) cmd_verify ;;
   update-db) cmd_update_db ;;
+  migrations-add) shift; cmd_migrations_add "$@" ;;
+  upgrade-check) cmd_upgrade_check ;;
+  seed) cmd_seed ;;
   shell) prepare; cd "$WORK" && exec bash ;;
-  *) sed -n '2,14p' "$0"; exit 0 ;;
+  *) sed -n '2,19p' "$0"; exit 0 ;;
 esac
