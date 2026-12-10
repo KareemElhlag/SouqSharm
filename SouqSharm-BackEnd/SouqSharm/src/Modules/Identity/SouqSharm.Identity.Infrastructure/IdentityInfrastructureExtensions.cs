@@ -99,6 +99,7 @@ public static class IdentityInfrastructureExtensions
         ArgumentNullException.ThrowIfNull(settings);
 
         services.AddSingleton(settings);
+        services.AddSingleton<StaffSeeder>();
         services.AddHostedService<StaffBootstrap>();
         return services;
     }

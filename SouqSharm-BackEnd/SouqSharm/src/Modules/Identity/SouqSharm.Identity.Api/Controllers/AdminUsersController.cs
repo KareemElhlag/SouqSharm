@@ -35,7 +35,7 @@ public sealed class AdminUsersController : IdentityControllerBase
     }
 
     [EndpointSummary("Get one customer or merchant account.")]
-    [EndpointDescription("Who: staff with users.manage. Account type and status, email and phone with their confirmation flags, preferred language, creation and last sign-in times, and when suspended the reason, who did it and when. For a merchant, the linked store (id, number, status) when there is one. Staff accounts and unknown ids answer 404.")]
+    [EndpointDescription("Who: staff with users.manage. Account type and status, email and phone with their confirmation flags, preferred language, creation and last sign-in times, and when suspended the reason, who did it and when. For a merchant, the linked store (id, number, status) when there is one. Staff accounts and unknown ids answer 404. For a customer, the saved addresses (staff only: they never appear in merchant, order, booking or WhatsApp output and are never required).")]
     [HttpGet("{id:guid}")]
     [ProducesResponseType<UserAccountResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

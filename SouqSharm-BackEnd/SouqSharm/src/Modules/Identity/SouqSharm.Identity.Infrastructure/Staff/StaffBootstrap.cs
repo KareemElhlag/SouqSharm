@@ -28,21 +28,37 @@ public sealed class StaffBootstrapSettings
     public string Language { get; set; } = "ar";
 }
 
-/// <summary>
-/// At startup, when no staff account exists yet and a bootstrap email is configured: creates the first admin with every
-/// permission. Does nothing once any staff exists, so changing the configuration later cannot create a second admin.
-/// A bad configuration stops startup (better than an API nobody can administer).
-/// </summary>
-internal sealed partial class StaffBootstrap(
-    IServiceScopeFactory scopes,
-    StaffBootstrapSettings settings,
-    ILogger<StaffBootstrap> logger) : IHostedService
+public enum StaffSeedOutcome
 {
-    public async Task StartAsync(CancellationToken cancellationToken)
+    /// <summary>No bootstrap email configured: nothing to do.</summary>
+    NotConfigured = 0,
+
+    /// <summary>A staff account exists already: a second run never creates another admin.</summary>
+    AlreadySeeded = 1,
+
+    Created = 2,
+
+    /// <summary>The identity schema is not there yet: apply the migrations first.</summary>
+    DatabaseNotReady = 3,
+}
+
+/// <summary>
+/// Creates the first system admin (every permission) when no staff account exists and a bootstrap email is configured.
+/// Idempotent: once any staff exists it does nothing, so a later configuration change cannot add a second admin. Run it
+/// after the migrations and before the API takes admin traffic (<c>SouqSharm.Api --seed</c>, <c>souq-tools seed</c>); the
+/// hosted <see cref="StaffBootstrap"/> runs the same code at startup. The password comes only from the environment, must
+/// be at least <see cref="MinPasswordLength"/> characters and is never logged; a bad configuration throws.
+/// </summary>
+public sealed partial class StaffSeeder(IServiceScopeFactory scopes, StaffBootstrapSettings settings, ILogger<StaffSeeder> logger)
+{
+    public const int MinPasswordLength = 12;
+
+    public async Task<StaffSeedOutcome> RunAsync(CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(settings.Email))
         {
-            return;
+            LogOutcome(logger, StaffSeedOutcome.NotConfigured);
+            return StaffSeedOutcome.NotConfigured;
         }
 
         await using var scope = scopes.CreateAsyncScope();
@@ -51,25 +67,26 @@ internal sealed partial class StaffBootstrap(
         {
             if (await staff.AnyAsync(cancellationToken).ConfigureAwait(false))
             {
-                return;
+                LogOutcome(logger, StaffSeedOutcome.AlreadySeeded);
+                return StaffSeedOutcome.AlreadySeeded;
             }
         }
         catch (DbException exception)
         {
-            // Schema not created yet (migrations run after the app started): try again on the next start.
             LogDatabaseNotReady(logger, exception);
-            return;
+            return StaffSeedOutcome.DatabaseNotReady;
         }
 
         var email = Email.Create(settings.Email);
         var phone = scope.ServiceProvider.GetRequiredService<IPhoneNumberParser>().Parse(settings.Phone);
         var name = PersonName.Create(settings.FirstName, settings.LastName);
-        if (email.IsFailure || phone.IsFailure || name.IsFailure || string.IsNullOrWhiteSpace(settings.Password)
+        if (email.IsFailure || phone.IsFailure || name.IsFailure
+            || string.IsNullOrWhiteSpace(settings.Password) || settings.Password.Length < MinPasswordLength
             || !LanguageCode.TryParse(settings.Language, out var language)
             || !(scope.ServiceProvider.GetService<ISupportedLanguages>() ?? SupportedLanguages.Default).IsSupported(language))
         {
             throw new InvalidOperationException(
-                $"{StaffBootstrapSettings.SectionName}: Email, Phone (international), Password, FirstName/LastName and Language must be valid.");
+                $"{StaffBootstrapSettings.SectionName}: Email, Phone (international), Password (at least {MinPasswordLength} characters), FirstName/LastName and Language must be valid.");
         }
 
         var hash = scope.ServiceProvider.GetRequiredService<IPasswordHasher>().Hash(settings.Password);
@@ -77,13 +94,23 @@ internal sealed partial class StaffBootstrap(
         staff.Add(admin);
         await scope.ServiceProvider.GetRequiredService<IIdentityUnitOfWork>().SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         LogCreated(logger, admin.Id.Value);
+        return StaffSeedOutcome.Created;
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    [LoggerMessage(Level = LogLevel.Information, Message = "Staff seed: {Outcome} (nothing created).")]
+    private static partial void LogOutcome(ILogger logger, StaffSeedOutcome outcome);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Staff bootstrap skipped: the database is not ready.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Staff seed skipped: the identity schema is not ready (apply the migrations first).")]
     private static partial void LogDatabaseNotReady(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "First staff admin {UserId} created from configuration. Remove the bootstrap password from the environment.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "First staff admin {UserId} created. Remove the bootstrap password from the environment.")]
     private static partial void LogCreated(ILogger logger, Guid userId);
+}
+
+/// <summary>Runs <see cref="StaffSeeder"/> at startup (a database without the schema yet is skipped until the next start).</summary>
+internal sealed class StaffBootstrap(StaffSeeder seeder) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken) => seeder.RunAsync(cancellationToken);
+
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

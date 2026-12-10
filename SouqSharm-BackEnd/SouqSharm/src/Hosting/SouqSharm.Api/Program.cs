@@ -13,7 +13,9 @@ using SouqSharm.SharedServices.Storage.Api;
 using SouqSharm.Stores.Api;
 using SouqSharm.SharedServices.Notifications;
 
-var builder = WebApplication.CreateBuilder(args);
+// "--seed": apply nothing else, create the first system admin (after the migrations) and exit.
+var seedOnly = args.Contains("--seed", StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(a => a != "--seed").ToArray());
 
 // Shared platform: errors, logging, localization, security headers, CORS, rate limiting, health, OpenAPI.
 builder.AddPlatform();
@@ -37,6 +39,12 @@ if (builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
+if (seedOnly)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    return await IdentityModule.SeedFirstAdminAsync(scope.ServiceProvider);
+}
+
 app.UsePlatform();
 app.MapPlatformEndpoints();
 
@@ -46,4 +54,5 @@ app.MapGet("/", () => TypedResults.Ok(new { name = "SouqSharm API", status = "ru
    .WithDescription("Who: anyone (anonymous). Name and running state of the API; no dependency is checked (see /health/ready).")
    .AllowAnonymous();
 
-app.Run();
+await app.RunAsync();
+return 0;

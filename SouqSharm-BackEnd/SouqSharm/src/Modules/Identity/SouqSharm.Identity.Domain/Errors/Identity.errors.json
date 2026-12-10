@@ -1,6 +1,6 @@
 {
   "module": "Identity",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "prefixes": [
     "ID"
   ],
@@ -527,6 +527,24 @@
         "en": "This account has no email or phone for this code.",
         "ar": "الحساب ده مالوش إيميل أو تليفون للكود ده.",
         "ru": "У этого аккаунта нет email или телефона для этого кода."
+      }
+    },
+    "ID.Staff.CannotTerminateSelf": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "You cannot terminate your own staff account.",
+        "ar": "لا يمكنك إنهاء حساب الموظف الخاص بك.",
+        "ru": "Нельзя прекратить доступ собственной учётной записи сотрудника."
+      }
+    },
+    "ID.Staff.LastAdmin": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "This is the last active staff member who can manage staff. Give staff.manage to someone else first.",
+        "ar": "هذا آخر موظف نشط يملك صلاحية إدارة الموظفين. امنح صلاحية staff.manage لشخص آخر أولاً.",
+        "ru": "Это последний активный сотрудник с правом управлять сотрудниками. Сначала выдайте staff.manage другому."
       }
     }
   }

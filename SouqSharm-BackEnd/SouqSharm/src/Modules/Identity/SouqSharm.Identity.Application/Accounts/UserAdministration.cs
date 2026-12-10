@@ -1,6 +1,7 @@
 using SouqSharm.Identity.Application.Abstractions;
 using SouqSharm.Identity.Application.Auth.Common;
 using SouqSharm.Identity.Contracts;
+using SouqSharm.Identity.Domain.Individuals;
 using SouqSharm.Identity.Domain.Sessions;
 using SouqSharm.Identity.Domain.Users;
 using SouqSharm.SharedKernel.Abstractions;
@@ -50,7 +51,14 @@ public sealed record UserAccountResponse(
     string? SuspensionReason,
     Guid? SuspendedBy,
     DateTimeOffset? SuspendedAtUtc,
-    OwnedStore? Store);
+    OwnedStore? Store,
+    IReadOnlyList<CustomerAddressView>? Addresses = null);
+
+/// <summary>
+/// A customer's saved address as the team sees it (staff only: never in merchant, order, booking or WhatsApp output,
+/// never required to order or book). Null list for merchants.
+/// </summary>
+public sealed record CustomerAddressView(Guid Id, string Label, string City, string Area, string Street, string? Building, double? Latitude, double? Longitude, bool IsDefault);
 
 /// <summary>POST /api/admin/users/{id}/suspend. The actor is the signed-in staff member.</summary>
 public sealed record SuspendUserCommand(Guid UserId, string Reason, Guid ActorId) : ICommand;
@@ -169,7 +177,13 @@ internal sealed class GetUserAccountHandler(IUserRepository users, IOwnedStoreAc
             user.SuspensionReason,
             user.SuspendedBy,
             user.SuspendedAtUtc,
-            store);
+            store,
+            user is Individual individual
+                ? individual.Addresses
+                    .OrderByDescending(a => a.IsDefault)
+                    .Select(a => new CustomerAddressView(a.Id, a.Label, a.City, a.Area, a.Street, a.Building, a.Latitude, a.Longitude, a.IsDefault))
+                    .ToList()
+                : null);
     }
 }
 

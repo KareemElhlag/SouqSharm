@@ -42,7 +42,7 @@ public sealed class StaffAccessTests(StaffApiFactory factory) : IClassFixture<St
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
         var body = await Json(me);
         Assert.Equal(StaffApiFactory.AdminEmail, body.GetProperty("email").GetString());
-        Assert.Equal(8, body.GetProperty("permissions").GetArrayLength());
+        Assert.Equal(SouqSharm.SharedKernel.Abstractions.StaffPermissions.All.Count, body.GetProperty("permissions").GetArrayLength());
 
         // Running the bootstrap again (next start) creates nobody.
         await RunBootstrapAsync();

@@ -29,6 +29,18 @@ namespace SouqSharm.Identity.Api;
 /// </summary>
 public sealed class IdentityModule : IModule
 {
+    /// <summary>
+    /// <c>SouqSharm.Api --seed</c>: creates the first system admin after the migrations, then the process exits.
+    /// Exit code 0 when the admin exists afterwards (created now or before) or no bootstrap email is configured;
+    /// 1 when the identity schema is missing (apply the migrations first).
+    /// </summary>
+    public static async Task<int> SeedFirstAdminAsync(IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        var outcome = await services.GetRequiredService<StaffSeeder>().RunAsync(cancellationToken).ConfigureAwait(false);
+        return outcome == StaffSeedOutcome.DatabaseNotReady ? 1 : 0;
+    }
+
     public string Name => "Identity";
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
