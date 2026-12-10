@@ -25,6 +25,9 @@ public sealed record SetStoreLocationCommand(Guid StoreId, double? Latitude, dou
 /// <summary>PUT api/merchant/store/location: the merchant sets the location directly (no approval, decision of 2026-12-05).</summary>
 public sealed record SetMyStoreLocationCommand(Guid MerchantId, double? Latitude, double? Longitude, string? Address) : ICommand;
 
+/// <summary>PUT /api/admin/stores/{id}/address-visibility: staff publish or hide the written address.</summary>
+public sealed record SetStoreAddressVisibilityCommand(Guid StoreId, bool Published, Guid ActorId) : ICommand;
+
 internal static class StoreLocations
 {
     public static Result<StoreLocation?> From(double? latitude, double? longitude, string? address)
@@ -159,6 +162,15 @@ internal sealed class SetStoreLocationHandler(IStoreRepository stores, IStoresUn
         var location = StoreLocations.From(command.Latitude, command.Longitude, command.Address);
         return location.IsFailure ? location : store.SetLocation(location.Value);
     }
+}
+
+internal sealed class SetStoreAddressVisibilityHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock)
+    : StoreChangeHandler<SetStoreAddressVisibilityCommand>(stores, unitOfWork)
+{
+    protected override Guid StoreIdOf(SetStoreAddressVisibilityCommand command) => command.StoreId;
+
+    protected override Result Change(Store store, SetStoreAddressVisibilityCommand command) =>
+        store.SetAddressPublished(command.Published, command.ActorId, clock.UtcNow);
 }
 
 internal sealed class SetMyStoreLocationHandler(IStoreRepository stores, IStoresUnitOfWork unitOfWork) : ICommandHandler<SetMyStoreLocationCommand>

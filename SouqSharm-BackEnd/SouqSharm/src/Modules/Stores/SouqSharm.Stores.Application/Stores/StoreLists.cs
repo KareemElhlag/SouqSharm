@@ -10,8 +10,8 @@ using SouqSharm.Stores.Domain.Stores;
 
 namespace SouqSharm.Stores.Application.Stores;
 
-/// <summary>GET api/admin/stores?status&amp;categoryId&amp;search&amp;page&amp;pageSize.</summary>
-public sealed record ListStoresQuery(string? Status, Guid? CategoryId, string? Search, int Page = 1, int PageSize = 20) : IQuery<PagedList<StoreListItem>>;
+/// <summary>GET api/admin/stores?status&amp;categoryId&amp;number&amp;search&amp;page&amp;pageSize. <c>number</c> is exact (SS-…): the lookup used to link a merchant to a store.</summary>
+public sealed record ListStoresQuery(string? Status, Guid? CategoryId, string? Search, int Page = 1, int PageSize = 20, string? Number = null) : IQuery<PagedList<StoreListItem>>;
 
 /// <summary>GET api/admin/stores/review-queue: waiting profile edits and photos, oldest first.</summary>
 public sealed record StoreReviewQueueQuery(int Take = 100) : IQuery<IReadOnlyList<StoreReviewItem>>;
@@ -54,11 +54,8 @@ public sealed record PublicStoreResponse(
 
 internal static class StoreFilters
 {
-    public static string? Search(string? search)
-    {
-        var text = search?.Trim().ToLowerInvariant();
-        return string.IsNullOrEmpty(text) ? null : text.Length > 100 ? text[..100] : text;
-    }
+    /// <summary>The stored search text is lower case.</summary>
+    public static string? Search(string? search) => SearchText.Normalize(search)?.ToLowerInvariant();
 }
 
 internal sealed class ListStoresHandler(IStoreQueries queries) : IQueryHandler<ListStoresQuery, PagedList<StoreListItem>>
@@ -77,9 +74,22 @@ internal sealed class ListStoresHandler(IStoreQueries queries) : IQueryHandler<L
             status = parsed;
         }
 
+        StoreNumber? number = null;
+        if (!string.IsNullOrWhiteSpace(query.Number))
+        {
+            var parsedNumber = StoreNumber.Create(query.Number.Trim().ToUpperInvariant());
+            if (parsedNumber.IsFailure)
+            {
+                return parsedNumber.Error.ForField("number");
+            }
+
+            number = parsedNumber.Value;
+        }
+
         var rows = await queries.ListAsync(
             status,
             query.CategoryId is { } id ? new StoreCategoryId(id) : null,
+            number,
             StoreFilters.Search(query.Search),
             new PageRequest(query.Page, query.PageSize),
             cancellationToken).ConfigureAwait(false);
@@ -142,7 +152,8 @@ internal sealed class GetPublicStoreHandler(IStoreRepository stores, IStoredObje
                 m.Item.Kind == SouqSharm.SharedKernel.Domain.MediaKind.Panorama360 ? "panorama360" : "image",
                 m.Item.SortOrder,
                 urls.GetValueOrDefault(m.Item.FileKey))).ToList(),
-            store.Location is { } l ? new PublicStoreLocation(l.Latitude, l.Longitude, l.Address) : null,
+            // The written address is public only after staff publish it; the map pin stays visible.
+            store.Location is { } l ? new PublicStoreLocation(l.Latitude, l.Longitude, store.AddressPublished ? l.Address : null) : null,
             store.DirectContact is { } c ? new PublicStoreContact(c.Phone, c.Address) : null);
     }
 }

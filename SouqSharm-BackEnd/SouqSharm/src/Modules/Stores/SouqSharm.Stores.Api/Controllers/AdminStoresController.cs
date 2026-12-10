@@ -33,7 +33,7 @@ public sealed class AdminStoresController : ApiControllerBase
     }
 
     [EndpointSummary("List stores for the team.")]
-    [EndpointDescription("Who: staff with stores.manage. Every store, filtered by status (Draft, Active, Suspended, Closed), category and text search, newest first, paged.")]
+    [EndpointDescription("Who: staff with stores.manage. Every store, filtered by status (Draft, Active, Suspended, Closed), category, exact store number (number=SS-100001, the lookup before linking a merchant) and text search (max 100 chars), newest first with a stable order, paged (pageSize max 100). Example: GET /api/admin/stores?number=SS-100001.")]
     [HttpGet]
     [ProducesResponseType<PagedList<StoreListItem>>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -44,11 +44,12 @@ public sealed class AdminStoresController : ApiControllerBase
         [FromQuery] string? search,
         [FromQuery] int page,
         [FromQuery] int pageSize,
+        [FromQuery] string? number,
         [FromServices] IQueryHandler<ListStoresQuery, PagedList<StoreListItem>> handler,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(handler);
-        var query = new ListStoresQuery(status, categoryId, search, Math.Max(page, 1), pageSize <= 0 ? PageRequest.DefaultPageSize : pageSize);
+        var query = new ListStoresQuery(status, categoryId, search, Math.Max(page, 1), pageSize <= 0 ? PageRequest.DefaultPageSize : pageSize, number);
         return FromResult(await handler.HandleAsync(query, cancellationToken), list => Ok(list));
     }
 
@@ -81,7 +82,7 @@ public sealed class AdminStoresController : ApiControllerBase
     // ---- Owner --------------------------------------------------------------------------------------------------
 
     [EndpointSummary("Link a merchant account to the store as its owner.")]
-    [EndpointDescription("Who: staff with stores.manage. The account must exist, be a merchant, be active, have its email confirmed (when it has one) and own no other store (one merchant, one store). Refused when the store is Closed or already has an owner (409). Body example: {\"userId\":\"…\"}. Notifies the merchant in the app (STR.Store.OwnerLinked).")]
+    [EndpointDescription("Who: staff with stores.manage. The account must exist, be a merchant, be active, have its email confirmed (when it has one) and own no other store (one merchant, one store). Refused when the store is Closed or already has an owner (409). Body example: {\"userId\":\"…\"}. Notifies the merchant in the app (STR.Store.OwnerLinked). Find the store by number with GET /api/admin/stores?number=SS-… and eligible merchants with GET /api/admin/merchants?unlinked=true.")]
     [HttpPost("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -93,7 +94,7 @@ public sealed class AdminStoresController : ApiControllerBase
         Run(handler, new LinkStoreOwnerCommand(id, Required(body).UserId, Actor), cancellationToken);
 
     [EndpointSummary("Hand the store to another merchant account.")]
-    [EndpointDescription("Who: staff with stores.manage. Replaces the owner in one step (works while Active); the new account must pass the same checks as linking. Notifies the new owner in the app (STR.Store.OwnerLinked).")]
+    [EndpointDescription("Who: staff with stores.manage. Replaces the owner in one step (works while Active); the new account must pass the same checks as linking. Notifies the new owner in the app (STR.Store.OwnerLinked) and, once the transfer has committed, the previous owner (STR.Store.OwnerRemoved). A conflict (the new merchant already owns a store, the store is Closed) answers 409 and changes nothing; the store id and its history stay.")]
     [HttpPut("{id:guid}/owner")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -256,6 +257,30 @@ public sealed class AdminStoresController : ApiControllerBase
     public Task<IActionResult> Location(Guid id, LocationBody body, [FromServices] ICommandHandler<SetStoreLocationCommand> handler, CancellationToken cancellationToken) =>
         Run(handler, new SetStoreLocationCommand(id, Required(body).Latitude, body.Longitude, body.Address, Actor), cancellationToken);
 
+    [EndpointSummary("Publish or hide the store's written address.")]
+    [EndpointDescription("Who: staff with stores.manage. The address is optional and hidden by default: approving the profile does not publish it, and a new or removed address (by staff or the owner) hides it again. Public store pages show the written address only while it is published; the map pin is not affected. Body example: {\"published\":true}. Publishing a store with no written address answers 409 STR.Location.AddressMissing.")]
+    [HttpPut("{id:guid}/address-visibility")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> AddressVisibility(Guid id, AddressVisibilityBody body, [FromServices] ICommandHandler<SetStoreAddressVisibilityCommand> handler, CancellationToken cancellationToken) =>
+        Run(handler, new SetStoreAddressVisibilityCommand(id, Required(body).Published, Actor), cancellationToken);
+
+    [EndpointSummary("Set the profile of a store that has no owner.")]
+    [EndpointDescription("Who: staff with stores.manage. For a store with no owner yet: the name/description in every language the platform offers (iso code to text) and the source language. Applied at once and kept in the revision history (a waiting revision is approved with these texts). A store with an owner answers 409 STR.Profile.StoreHasOwner: its profile changes come from the owner. Body example: {\"sourceLanguage\":\"ar\",\"names\":{\"ar\":\"…\",\"en\":\"…\",\"ru\":\"…\"},\"descriptions\":null}.")]
+    [HttpPut("{id:guid}/profile")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Profile(Guid id, StaffProfileBody body, [FromServices] ICommandHandler<SetStoreProfileCommand> handler, CancellationToken cancellationToken) =>
+        Run(handler, new SetStoreProfileCommand(id, Required(body).SourceLanguage, body.Names, body.Descriptions, Actor), cancellationToken);
+
     // ---- Review -------------------------------------------------------------------------------------------------
 
     /// <summary>Approves a profile edit with the texts in every offered language (iso code → text).</summary>
@@ -340,3 +365,7 @@ public sealed record CurrencyBody(string Currency);
 public sealed record ContactBody(string? Phone, string? Address);
 
 public sealed record TranslationsBody(IReadOnlyDictionary<string, string> Names, IReadOnlyDictionary<string, string>? Descriptions);
+
+public sealed record AddressVisibilityBody(bool Published);
+
+public sealed record StaffProfileBody(string SourceLanguage, IReadOnlyDictionary<string, string> Names, IReadOnlyDictionary<string, string>? Descriptions);

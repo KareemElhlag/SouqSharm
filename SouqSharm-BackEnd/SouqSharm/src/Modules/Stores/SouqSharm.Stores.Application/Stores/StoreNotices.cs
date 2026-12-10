@@ -30,6 +30,14 @@ internal static class StoreNotices
     public static Task OwnerLinkedAsync(INotificationService notifications, Store store, CancellationToken cancellationToken) =>
         SendAsync(notifications, store, StoresNotifications.OwnerLinked, new Dictionary<string, string> { ["number"] = store.Number.Value }, cancellationToken);
 
+    /// <summary>To the merchant who owned the store before a transfer (the store no longer names them).</summary>
+    public static async Task OwnerRemovedAsync(INotificationService notifications, Guid previousOwner, Store store, CancellationToken cancellationToken)
+    {
+        _ = await notifications.NotifyAsync(
+            new NotificationRequest(previousOwner, StoresNotifications.OwnerRemoved, new Dictionary<string, string> { ["number"] = store.Number.Value }),
+            cancellationToken).ConfigureAwait(false);
+    }
+
     public static Task SuspendedAsync(INotificationService notifications, Store store, string? reason, CancellationToken cancellationToken) =>
         SendAsync(
             notifications,

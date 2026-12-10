@@ -1,6 +1,6 @@
 {
   "module": "Stores",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "templates": {
     "STR.Profile.Approved": {
       "channels": [
@@ -75,6 +75,21 @@
         "en": "The SouqSharm team linked store {number} to your account. You can now manage its profile, photos and listings.",
         "ar": "فريق سوق شرم ربط المتجر {number} بحسابك. تقدر دلوقتي تدير ملفه وصوره ومنتجاته.",
         "ru": "Команда SouqSharm привязала магазин {number} к вашему аккаунту. Теперь вы можете управлять его профилем, фото и товарами."
+      }
+    },
+    "STR.Store.OwnerRemoved": {
+      "channels": [
+        "InApp"
+      ],
+      "title": {
+        "en": "Store {number} moved to another account",
+        "ar": "المتجر {number} اتنقل لحساب تاني",
+        "ru": "Магазин {number} передан другому аккаунту"
+      },
+      "body": {
+        "en": "The SouqSharm team moved store {number} to another merchant account. It no longer appears in your account; contact the team if this is unexpected.",
+        "ar": "فريق سوق شرم نقل المتجر {number} لحساب تاجر تاني. مبقاش ظاهر في حسابك؛ لو ده مش متوقع كلّم الفريق.",
+        "ru": "Команда SouqSharm передала магазин {number} другому аккаунту продавца. Он больше не отображается в вашем аккаунте; если это неожиданно, свяжитесь с командой."
       }
     },
     "STR.Store.Suspended": {

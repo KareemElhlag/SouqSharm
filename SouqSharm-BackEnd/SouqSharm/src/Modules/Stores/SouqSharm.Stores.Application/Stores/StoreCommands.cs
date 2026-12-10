@@ -44,6 +44,17 @@ public sealed record SetStore360MediaCommand(Guid StoreId, bool Allowed) : IComm
 public sealed record SubmitStoreProfileCommand(Guid MerchantId, string SourceLanguage, string Name, string? Description) : ICommand<Guid>;
 
 /// <summary>Team approval: the texts in every language (iso code → text), the revision the team looked at.</summary>
+/// <summary>
+/// PUT /api/admin/stores/{id}/profile: staff set the profile of a store with no owner, in every offered language
+/// (iso code → text). Applied at once as an approved revision; refused when the store has an owner.
+/// </summary>
+public sealed record SetStoreProfileCommand(
+    Guid StoreId,
+    string? SourceLanguage,
+    IReadOnlyDictionary<string, string> Names,
+    IReadOnlyDictionary<string, string>? Descriptions,
+    Guid ActorId) : ICommand;
+
 public sealed record ApproveStoreProfileCommand(
     Guid StoreId,
     Guid RevisionId,
@@ -71,7 +82,15 @@ public sealed record StoreDetailsResponse(
     IReadOnlyDictionary<string, string>? Description,
     Guid? PendingRevisionId,
     IReadOnlyList<StoreStatusEntry> StatusHistory,
-    IReadOnlyList<StoreMediaEntry> Media);
+    IReadOnlyList<StoreMediaEntry> Media,
+    StoreLocationView? Location = null,
+    bool AddressPublished = false,
+    StoreContactView? DirectContact = null);
+
+/// <summary>Where the store is, as the team and the owner see it (the written address even while it is not published).</summary>
+public sealed record StoreLocationView(double Latitude, double Longitude, string? Address);
+
+public sealed record StoreContactView(string Phone, string Address);
 
 /// <summary>A store photo with its review state (Pending, Approved, Rejected) for the merchant and the team.</summary>
 /// <param name="Url">Signed read link (expires; ask again for a fresh one).</param>

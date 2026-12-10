@@ -22,6 +22,8 @@ public sealed record StoreCategoryChanged(StoreId StoreId, Guid CategoryId, Guid
 
 public sealed record StoreCurrencyChanged(StoreId StoreId, string Currency, Guid ActorId, DateTimeOffset At) : DomainEvent(At);
 
+public sealed record StoreAddressVisibilityChanged(StoreId StoreId, bool Published, Guid ActorId, DateTimeOffset At) : DomainEvent(At);
+
 public sealed record StoreProfileEditSubmitted(StoreId StoreId, Guid RevisionId, Guid SubmittedBy, DateTimeOffset At) : DomainEvent(At);
 
 public sealed record StoreProfileEditApproved(StoreId StoreId, Guid RevisionId, Guid ReviewerId, DateTimeOffset At) : DomainEvent(At);

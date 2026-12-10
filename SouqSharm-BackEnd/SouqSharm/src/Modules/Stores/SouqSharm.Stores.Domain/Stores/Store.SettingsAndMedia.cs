@@ -86,7 +86,35 @@ public sealed partial class Store
             return StoreErrors.StoreClosed;
         }
 
+        // A new or removed written address must be checked again before it is public.
+        if (!string.Equals(location?.Address, Location?.Address, StringComparison.Ordinal))
+        {
+            AddressPublished = false;
+        }
+
         Location = location;
+        return Result.Success();
+    }
+
+    /// <summary>Staff decision: show the written address on the public store page, or hide it.</summary>
+    public Result SetAddressPublished(bool published, Guid actorId, DateTimeOffset now)
+    {
+        if (Status == StoreStatus.Closed)
+        {
+            return StoreErrors.StoreClosed;
+        }
+
+        if (published && Location?.Address is null)
+        {
+            return StoreErrors.AddressMissing;
+        }
+
+        if (AddressPublished != published)
+        {
+            AddressPublished = published;
+            Raise(new StoreAddressVisibilityChanged(Id, published, actorId, now));
+        }
+
         return Result.Success();
     }
 

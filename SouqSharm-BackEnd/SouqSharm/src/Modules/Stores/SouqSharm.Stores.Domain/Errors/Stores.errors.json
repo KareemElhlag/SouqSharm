@@ -1,6 +1,6 @@
 {
   "module": "Stores",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "prefixes": [
     "STR"
   ],
@@ -340,6 +340,24 @@
         "en": "Another category already uses this code.",
         "ar": "فيه فئة تانية بنفس الكود.",
         "ru": "Этот код уже используется другой категорией."
+      }
+    },
+    "STR.Location.AddressMissing": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store has no written address to publish. Set the address first.",
+        "ar": "المتجر ليس له عنوان مكتوب لنشره. أضف العنوان أولاً.",
+        "ru": "У магазина нет адреса для публикации. Сначала укажите адрес."
+      }
+    },
+    "STR.Profile.StoreHasOwner": {
+      "type": "Conflict",
+      "httpStatus": 409,
+      "messages": {
+        "en": "The store has an owner: profile changes come from the owner and are approved by the team.",
+        "ar": "المتجر له مالك: تعديل الملف يأتي من المالك ويوافق عليه الفريق.",
+        "ru": "У магазина есть владелец: изменения профиля предлагает владелец, а команда их одобряет."
       }
     }
   }

@@ -61,6 +61,7 @@ public static class StoresErrorCodes
         public const string NoPendingEdit = "STR.Profile.NoPendingEdit";
         public const string StaleRevision = "STR.Profile.StaleRevision";
         public const string LanguageUnsupported = "STR.Profile.LanguageUnsupported";
+        public const string StoreHasOwner = "STR.Profile.StoreHasOwner";
     }
 
     public static class Contact
@@ -72,6 +73,7 @@ public static class StoresErrorCodes
     public static class Location
     {
         public const string Invalid = "STR.Location.Invalid";
+        public const string AddressMissing = "STR.Location.AddressMissing";
     }
 
     public static class Currency

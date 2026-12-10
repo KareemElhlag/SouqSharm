@@ -37,6 +37,8 @@ public static class StoreErrors
     public static readonly Error StaleRevision = new(StoresErrorCodes.Profile.StaleRevision);
     public static readonly Error ContactNotAllowed = new(StoresErrorCodes.Contact.NotAllowed);
     public static readonly Error LocationInvalid = new(StoresErrorCodes.Location.Invalid);
+    public static readonly Error AddressMissing = new(StoresErrorCodes.Location.AddressMissing);
+    public static readonly Error ProfileStoreHasOwner = new(StoresErrorCodes.Profile.StoreHasOwner);
     public static readonly Error CurrencyLockedByListings = new(StoresErrorCodes.Currency.LockedByListings);
 
     public static Error InvalidTransition(StoreStatus from, StoreStatus to) =>

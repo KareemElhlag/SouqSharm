@@ -116,7 +116,10 @@ internal static class StoreViews
                 m.Approval.State.ToString(),
                 m.Approval.State == ApprovalState.Rejected ? m.Approval.LastReview?.Reason : null,
                 urls?.GetValueOrDefault(m.Item.FileKey)))
-            .ToList());
+            .ToList(),
+        store.Location is { } l ? new StoreLocationView(l.Latitude, l.Longitude, l.Address) : null,
+        store.AddressPublished,
+        store.DirectContact is { } c ? new StoreContactView(c.Phone, c.Address) : null);
 
     public static StoreInfo Info(Store store) => new(
         store.Id.Value,

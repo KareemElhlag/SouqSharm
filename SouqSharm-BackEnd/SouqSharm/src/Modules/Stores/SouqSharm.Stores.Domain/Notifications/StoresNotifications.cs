@@ -21,6 +21,9 @@ public static class StoresNotifications
     /// <summary>Parameters: {number}. To the merchant just linked as owner (link or transfer).</summary>
     public const string OwnerLinked = "STR.Store.OwnerLinked";
 
+    /// <summary>Parameters: {number}. To the previous owner after a transfer to another merchant has committed.</summary>
+    public const string OwnerRemoved = "STR.Store.OwnerRemoved";
+
     /// <summary>Parameters: {number}, {reason}. Also when the owner's account is suspended with the store.</summary>
     public const string StoreSuspended = "STR.Store.Suspended";
 

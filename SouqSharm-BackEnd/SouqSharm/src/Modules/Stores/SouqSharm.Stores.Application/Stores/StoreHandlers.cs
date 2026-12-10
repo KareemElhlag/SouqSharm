@@ -128,6 +128,7 @@ internal sealed class TransferStoreOwnerHandler(
                     return eligible;
                 }
 
+                var previousOwner = store.Owner?.UserId;
                 var moved = store.TransferOwner(command.NewUserId, command.ActorId, clock.UtcNow);
                 if (moved.IsFailure)
                 {
@@ -135,7 +136,15 @@ internal sealed class TransferStoreOwnerHandler(
                 }
 
                 await unitOfWork.SaveChangesAsync(ct).ConfigureAwait(false);
+
+                // Both notices are saved in this transaction (the notification engine joins it), so the old owner hears
+                // about the transfer only if it committed.
                 await StoreNotices.OwnerLinkedAsync(notifications, store, ct).ConfigureAwait(false);
+                if (previousOwner is { } previous && previous != command.NewUserId)
+                {
+                    await StoreNotices.OwnerRemovedAsync(notifications, previous, store, ct).ConfigureAwait(false);
+                }
+
                 return Result.Success();
             },
             cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -342,6 +351,26 @@ internal sealed class ApproveStoreProfileHandler(
         return final.IsFailure
             ? final.Error
             : store.ApproveProfileEdit(command.RevisionId, final.Value, languages.All, command.ActorId, clock.UtcNow);
+    }
+}
+
+internal sealed class SetStoreProfileHandler(
+    IStoreRepository stores, IStoresUnitOfWork unitOfWork, IClock clock, ISupportedLanguages languages)
+    : StoreChangeHandler<SetStoreProfileCommand>(stores, unitOfWork)
+{
+    protected override Guid StoreIdOf(SetStoreProfileCommand command) => command.StoreId;
+
+    protected override Result Change(Store store, SetStoreProfileCommand command)
+    {
+        if (!LanguageCode.TryParse(command.SourceLanguage, out var source) || !languages.IsSupported(source))
+        {
+            return StoreErrors.LanguageUnsupported.ForField("sourceLanguage");
+        }
+
+        var final = StoreTexts.Translations(source, command.Names, command.Descriptions, languages);
+        return final.IsFailure
+            ? final.Error
+            : store.SetProfileWithoutOwner(final.Value, languages.All, command.ActorId, clock.UtcNow);
     }
 }
 

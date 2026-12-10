@@ -58,7 +58,7 @@ internal sealed class StoreSellingIndex(StoresDbContext context) : IStoreSelling
 /// <summary>Team and public store lists, and the review queue (projections, no tracking).</summary>
 internal sealed class StoreQueries(StoresDbContext context) : IStoreQueries
 {
-    public Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    public Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, StoreNumber? number, string? search, PageRequest page, CancellationToken cancellationToken = default)
     {
         var stores = Filter(context.Stores.AsNoTracking(), categoryId, search);
         if (status is { } wanted)
@@ -66,14 +66,19 @@ internal sealed class StoreQueries(StoresDbContext context) : IStoreQueries
             stores = stores.Where(s => s.Status == wanted);
         }
 
-        return PageAsync(stores.OrderByDescending(s => s.CreatedAtUtc), page, cancellationToken);
+        if (number is not null)
+        {
+            stores = stores.Where(s => s.Number == number);
+        }
+
+        return PageAsync(stores.StableOrder(s => s.CreatedAtUtc, s => s.Id), page, cancellationToken);
     }
 
     public Task<PagedList<StoreRow>> ListActiveAsync(StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default)
     {
         var stores = Filter(context.Stores.AsNoTracking(), categoryId, search)
             .Where(s => s.Status == StoreStatus.Active && s.Profile != null);
-        return PageAsync(stores.OrderBy(s => s.Number), page, cancellationToken);
+        return PageAsync(stores.StableOrder(s => s.Number, s => s.Id, descending: false), page, cancellationToken);
     }
 
     public async Task<IReadOnlyList<OwnerLink>> OwnerLinksAsync(CancellationToken cancellationToken = default)
@@ -125,7 +130,7 @@ internal sealed class StoreQueries(StoresDbContext context) : IStoreQueries
 
         if (!string.IsNullOrEmpty(search))
         {
-            var pattern = "%" + search.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            var pattern = SearchText.ContainsPattern(search);
             stores = stores.Where(s => EF.Functions.Like(s.SearchText, pattern));
         }
 

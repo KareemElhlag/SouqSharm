@@ -60,6 +60,12 @@ public sealed partial class Store : AggregateRoot<StoreId>
 
     public StoreLocation? Location { get; private set; }
 
+    /// <summary>
+    /// True only after staff publish the written address (<see cref="SetAddressPublished"/>). Approving the profile never
+    /// sets it; a changed or removed address clears it. Public responses show the address only while it is true.
+    /// </summary>
+    public bool AddressPublished { get; private set; }
+
     /// <summary>Whether the store may upload 360° photos/videos (team decision per store).</summary>
     public bool Allows360Media { get; private set; }
 
@@ -322,6 +328,34 @@ public sealed partial class Store : AggregateRoot<StoreId>
         SearchText = BuildSearchText();
         Raise(new StoreProfileEditApproved(Id, revisionId, reviewerId, now));
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Staff set the profile of a store with no owner (nobody else can propose one): the text goes through the same
+    /// revision history, submitted and approved in one step. A store with an owner keeps the owner's proposal flow.
+    /// A waiting revision is approved with <paramref name="final"/> instead of adding a second one.
+    /// </summary>
+    public Result SetProfileWithoutOwner(StoreProfile final, IReadOnlyCollection<LanguageCode> requiredLanguages, Guid actorId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(final);
+        if (Owner is not null)
+        {
+            return StoreErrors.ProfileStoreHasOwner;
+        }
+
+        var revisionId = PendingProfileEdit?.Id;
+        if (revisionId is null)
+        {
+            var submitted = SubmitProfileEdit(final, actorId, now);
+            if (submitted.IsFailure)
+            {
+                return submitted.Error;
+            }
+
+            revisionId = submitted.Value;
+        }
+
+        return ApproveProfileEdit(revisionId.Value, final, requiredLanguages, actorId, now);
     }
 
     public Result RejectProfileEdit(Guid revisionId, string? reason, Guid reviewerId, DateTimeOffset now)

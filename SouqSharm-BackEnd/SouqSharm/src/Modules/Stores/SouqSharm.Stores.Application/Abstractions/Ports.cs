@@ -42,8 +42,11 @@ public interface IStoreCategoryRepository : IRepository<StoreCategory, StoreCate
 /// <summary>Read-only lists for the team and the public (projections, no aggregates).</summary>
 public interface IStoreQueries
 {
-    /// <summary>Team list: any status, filtered by status, category and a search over the number and the names.</summary>
-    Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Team list: any status, filtered by status, category, an exact store number and a search over the number and the
+    /// names; newest first with the id as tie-breaker (stable pages).
+    /// </summary>
+    Task<PagedList<StoreRow>> ListAsync(StoreStatus? status, StoreCategoryId? categoryId, StoreNumber? number, string? search, PageRequest page, CancellationToken cancellationToken = default);
 
     /// <summary>Public list: active stores only, with their approved logo.</summary>
     Task<PagedList<StoreRow>> ListActiveAsync(StoreCategoryId? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default);
