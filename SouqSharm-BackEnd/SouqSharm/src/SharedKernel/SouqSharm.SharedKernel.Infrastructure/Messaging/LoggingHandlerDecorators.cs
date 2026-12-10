@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
+using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Results;
 
@@ -51,6 +53,27 @@ internal sealed class LoggingQueryHandler<TQuery, TResponse>(
     }
 }
 
+internal sealed class LoggingDomainEventHandler<TEvent>(
+    IDomainEventHandler<TEvent> inner,
+    ILogger<LoggingDomainEventHandler<TEvent>> logger) : IDomainEventHandler<TEvent>
+    where TEvent : IDomainEvent
+{
+    public async Task HandleAsync(TEvent domainEvent, CancellationToken cancellationToken)
+    {
+        var start = Stopwatch.GetTimestamp();
+        try
+        {
+            await inner.HandleAsync(domainEvent, cancellationToken).ConfigureAwait(false);
+            HandlerLog.Completed(logger, typeof(TEvent).Name, Stopwatch.GetElapsedTime(start));
+        }
+        catch (Exception exception)
+        {
+            HandlerLog.FailedWithException(logger, typeof(TEvent).Name, exception, Stopwatch.GetElapsedTime(start));
+            throw;
+        }
+    }
+}
+
 internal static class HandlerLog
 {
     private static readonly Action<ILogger, string, double, Exception?> Succeeded =
@@ -76,4 +99,10 @@ internal static class HandlerLog
             Failed(logger, request, result.Error.Code, elapsed.TotalMilliseconds, null);
         }
     }
+
+    public static void Completed(ILogger logger, string request, TimeSpan elapsed) =>
+        Succeeded(logger, request, elapsed.TotalMilliseconds, null);
+
+    public static void FailedWithException(ILogger logger, string request, Exception exception, TimeSpan elapsed) =>
+        Failed(logger, request, exception.GetType().Name, elapsed.TotalMilliseconds, exception);
 }

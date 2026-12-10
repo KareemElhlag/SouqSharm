@@ -87,9 +87,24 @@ sequenceDiagram
 | `IDomainEvent` / `DomainEvent` / `AggregateRoot.Raise` | SharedKernel/Domain |
 | `IDomainEventDispatcher` / `IDomainEventHandler<T>` | SharedKernel/Abstractions |
 | `DomainEventDispatcher` (in-process، بيحل الـ handlers من DI، والـ reflection بيتحفظ cache) | SharedKernel.Infrastructure/Events |
+| تسجيل الـ handlers تلقائياً بمسح Assembly الموديول | SharedKernel.Infrastructure/Messaging (`AddHandlersFromAssembly`) |
 
-**الضمان الحالي:** الأحداث بتتنشر **بعد** الـ Commit. لو الـ handler فشل، البيانات بتكون اتحفظت والحدث بيضيع. ده مقبول للإشعارات وما شابهها في الـ MVP.
-**القادم:** Outbox (S10)، والحدث يتحفظ في نفس الـ Transaction ويتنشر من Background Worker. الـ Interceptor اتصمم عشان يتبدل بده من غير ما الموديولز تتغير.
+أي `IDomainEventHandler<TEvent>` يتحط في Application assembly بتاع موديول بيتسجل تلقائياً (Scoped، مع Logging decorator) من نفس سطر `AddHandlersFromAssembly` اللي بيسجل الـ Command/Query handlers؛ مفيش تسجيل يدوي. الحدث الواحد ممكن يكون ليه أكتر من handler، وبيتنفذوا بالترتيب حسب اسم الـ implementation عشان الترتيب يبقى ثابت. الـ handler بيتلقط لنوع الحدث المطابق بالظبط، مش لأنواع وارثة منه.
+
+### حالة التواصل والإيفنتس (مصفوفة صريحة)
+
+| القطعة | الحالة | ملحوظة |
+|---|---|---|
+| Command/Query handlers اليدوية (من غير MediatR، ADR-0005) | ✅ شغالة | حقن مباشر في الـ endpoints، وLogging decorator |
+| التواصل بين الموديولز | ✅ شغال | نداءات مباشرة متزامنة عن طريق Contracts interfaces، مش عن طريق إيفنتس |
+| تسجيل `IDomainEventHandler<T>` | ✅ شغال | اكتشاف تلقائي من Application assembly لكل موديول، ويسمح بأكتر من handler للحدث |
+| مستهلكو الـ Domain Events في البيزنس | ⏳ لسه صفر | الأحداث موجودة وبتترفع، لكن مفيش handler بيزنس بيستهلكها لحد دلوقتي؛ الإشعارات الحالية نداءات صريحة ومتغيرتش |
+| تسليم الـ Domain Events | ⚠️ غير موثوق | بيتنشر من الذاكرة بعد الـ Commit؛ لو الـ process وقع أو الـ handler فشل، الحدث بيضيع. لا يصلح لآثار جانبية حرجة (فلوس، مخزون، إشعارات لازم توصل) |
+| Notification Outbox (إيميل/In-App) | ✅ شغال | محفوظ في الداتابيز، إعادة محاولة، وحالات نهائية؛ ده مسار التسليم الموثوق الحالي للإشعارات |
+| Integration Inbox/Outbox للأنظمة الخارجية | ⏳ أساس غير مستخدم | مفيش Sender/Handler مسجل في v1 |
+
+**الضمان الحالي:** الأحداث بتتنشر **بعد** الـ Commit. لو الـ handler فشل، البيانات بتكون اتحفظت والحدث بيضيع، والاستثناء بيطلع للـ request رغم إن الحفظ نجح.
+**الخطوة الجاية الصح قبل الاعتماد على الإيفنتس:** Outbox محفوظ في نفس الـ Transaction (S10)، والحدث يتنشر من Background Worker مع إعادة محاولة وIdempotency عند المستهلك. لحد ما ده يتعمل، أي أثر جانبي لازم يوصّل يفضل نداء صريح أو يعدي على Notification Outbox، مش Domain Event.
 
 ## الـ Paging
 

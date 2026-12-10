@@ -11,7 +11,10 @@ public interface IDomainEventDispatcher
     Task DispatchAsync(IReadOnlyCollection<IDomainEvent> domainEvents, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Handles one domain event type. Register in DI; several handlers per event are allowed.</summary>
+/// <summary>
+/// Handles one domain event type. Implementations in a module's Application assembly are registered
+/// automatically by AddHandlersFromAssembly; several handlers per event are allowed.
+/// </summary>
 public interface IDomainEventHandler<in TEvent>
     where TEvent : IDomainEvent
 {
