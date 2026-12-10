@@ -6,19 +6,19 @@
 
 ## ملخص سريع
 
-- عدد الـ endpoints: **166** (160 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
+- عدد الـ endpoints: **176** (170 action في الـ Controllers + 6 مسارات منصة: `/`، 3 health، OpenAPI، Swagger). منهم 5 تشخيص (`/_diag`) شغالين في Development بس ومخفيين من Swagger.
 - كل action بقى ليه `EndpointSummary` + `EndpointDescription` + `ProducesResponseType` لكل الأكواد الممكنة، واختبار معماري جديد `EndpointDocumentationTests` بيفشل لو endpoint جديد من غير Summary/Description (مكتوب ومش متشغّل حسب الطلب).
 - الأدوار: `Anonymous` (ضيف)، `Signed in` (أي حساب)، `Individual` (عميل)، `Verified` (عميل مأكد الإيميل)، `Merchant` (تاجر)، `Staff: <permission>` (الفريق بصلاحية).
 - 401 = مش مسجّل دخول، 403 = الدور/الصلاحية غلط، 409 = تعارض حالة أو نسخة، 429 = Rate limit.
 
 ## 1) الـ Endpoints لكل موديول
 
-### الهوية والحسابات (Identity) — 26
+### الهوية والحسابات (Identity) — 28
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
 | GET | `/api/admin/users` | Staff: users.manage | List customer and merchant accounts. | 200, 400, 401, 403 |
-| GET | `/api/admin/users/{id}` | Staff: users.manage | Get one customer or merchant account. | 200, 401, 403, 404 |
+| GET | `/api/admin/users/{id}` | Staff: users.manage | Get one customer or merchant account (a customer's saved addresses, staff only). | 200, 401, 403, 404 |
 | POST | `/api/admin/users/{id}/suspend` | Staff: users.manage | Suspend an account with a reason. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/users/{id}/restore` | Staff: users.manage | Restore a suspended account; its held requests go back unless their store is still suspended. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/users/{id}/close` | Staff: users.manage | Close an account for good. | 204, 400, 401, 403, 404, 409 |
@@ -38,19 +38,21 @@
 | GET | `/api/admin/staff` | Staff: staff.manage | List staff accounts. | 200, 401, 403 |
 | POST | `/api/admin/staff` | Staff: staff.manage | Create a staff account. | 201, 400, 401, 403, 409 |
 | PUT | `/api/admin/staff/{id}/permissions` | Staff: staff.manage | Replace a staff member's permissions. | 204, 400, 401, 403, 404 |
+| POST | `/api/admin/staff/{id}/terminate` | Staff: staff.manage | Terminate a staff member (sessions end, sign-in refused, history kept). | 204, 400, 401, 403, 404, 409 |
+| POST | `/api/admin/staff/{id}/reactivate` | Staff: staff.manage | Reactivate a terminated staff member (a fresh sign-in is needed). | 204, 401, 403, 404, 409 |
 | GET | `/api/admin/me` | Staff | Get the signed-in staff member. | 200, 401, 403 |
 | POST | `/api/identity/verification/email/send` | Signed in | Send an email verification code. | 204, 401, 409, 429 |
 | POST | `/api/identity/verification/email/confirm` | Signed in | Confirm the email with the received code. | 204, 400, 401, 429 |
 | GET | `/.well-known/jwks.json` | Anonymous | Get the public signing keys (JWKS). | 200 |
 | GET | `/.well-known/openid-configuration` | Anonymous | Get the token issuer metadata. | 200 |
 
-### المتاجر (Stores) — 36
+### المتاجر (Stores) — 38
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
 | GET | `/api/admin/merchants` | Staff: stores.manage | Search merchant accounts, e.g. those not linked to a store yet. | 200, 401, 403 |
 | POST | `/api/admin/stores` | Staff: stores.manage | Create a store (Draft). | 201, 400, 401, 403 |
-| GET | `/api/admin/stores` | Staff: stores.manage | List stores for the team. | 200, 401, 403 |
+| GET | `/api/admin/stores` | Staff: stores.manage | List stores for the team (exact `number=SS-…` for linking). | 200, 400, 401, 403 |
 | GET | `/api/admin/stores/review-queue` | Staff: stores.manage | List store items waiting for review. | 200, 401, 403 |
 | GET | `/api/admin/stores/{id}` | Staff: stores.manage | Get one store with everything the team sees. | 200, 401, 403, 404 |
 | POST | `/api/admin/stores/{id}/owner` | Staff: stores.manage | Link a merchant account to the store as its owner. | 204, 400, 401, 403, 404, 409 |
@@ -68,6 +70,8 @@
 | PUT | `/api/admin/stores/{id}/currency` | Staff: stores.manage | Change the store currency. | 204, 400, 401, 403, 404, 409 |
 | PUT | `/api/admin/stores/{id}/direct-contact` | Staff: stores.manage | Set or clear the store's direct contact. | 204, 400, 401, 403, 404 |
 | PUT | `/api/admin/stores/{id}/location` | Staff: stores.manage | Set or clear the store location. | 204, 400, 401, 403, 404 |
+| PUT | `/api/admin/stores/{id}/address-visibility` | Staff: stores.manage | Publish or hide the store's written address. | 204, 400, 401, 403, 404, 409 |
+| PUT | `/api/admin/stores/{id}/profile` | Staff: stores.manage | Set the profile of a store that has no owner. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/profile-revisions/{revisionId}/approve` | Staff: stores.manage | Approve a waiting profile edit with all translations. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/profile-revisions/{revisionId}/reject` | Staff: stores.manage | Reject a waiting profile edit. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/stores/{id}/media/{mediaId}/approve` | Staff: stores.manage | Approve a waiting store photo. | 204, 401, 403, 404, 409 |
@@ -85,15 +89,17 @@
 | GET | `/api/stores` | Anonymous | Browse active stores. | 200 |
 | GET | `/api/stores/{id}` | Anonymous | Get a public store page. | 200, 404 |
 
-### المنتجات والمخزون والعروض (Listings) — 36
+### المنتجات والمخزون والعروض (Listings) — 38
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
 | GET | `/api/admin/products/pending` | Staff: catalog.manage | List products waiting for review. | 200, 401, 403 |
+| GET | `/api/admin/products` | Staff: catalog.manage | List every product for the team (any state). | 200, 400, 401, 403 |
 | GET | `/api/admin/products/{id}` | Staff: catalog.manage | Get one product for review. | 200, 401, 403, 404 |
 | POST | `/api/admin/products/{id}/approve` | Staff: catalog.manage | Approve a product with all translations. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/products/{id}/reject` | Staff: catalog.manage | Reject a waiting product. | 204, 400, 401, 403, 404, 409 |
 | GET | `/api/admin/offers/pending` | Staff: catalog.manage | List offers waiting for review. | 200, 401, 403 |
+| GET | `/api/admin/offers` | Staff: catalog.manage | List every offer for the team (any state). | 200, 400, 401, 403 |
 | POST | `/api/admin/offers/{id}/approve` | Staff: catalog.manage | Approve a discount offer. | 204, 401, 403, 404, 409 |
 | POST | `/api/admin/offers/{id}/reject` | Staff: catalog.manage | Reject a discount offer. | 204, 400, 401, 403, 404, 409 |
 | GET | `/api/admin/product-categories` | Staff: catalog.manage | Get the product category tree (team). | 200, 401, 403 |
@@ -126,11 +132,12 @@
 | PUT | `/api/merchant/offers/{id}` | Merchant | Change my offer's terms. | 204, 400, 401, 403, 404, 409 |
 | DELETE | `/api/merchant/offers/{id}` | Merchant | Cancel my offer. | 204, 401, 403, 404, 409 |
 
-### الأنشطة والكورسات والخدمات والحجوزات (Bookables) — 28
+### الأنشطة والكورسات والخدمات والحجوزات (Bookables) — 29
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
 | GET | `/api/admin/bookables/pending` | Staff: catalog.manage | List activities, courses and services waiting for review. | 200, 400, 401, 403 |
+| GET | `/api/admin/bookables` | Staff: catalog.manage | List every activity, course and service for the team. | 200, 400, 401, 403 |
 | GET | `/api/admin/bookables/{id}` | Staff: catalog.manage | Get one bookable for review. | 200, 401, 403, 404 |
 | POST | `/api/admin/bookables/{id}/approve` | Staff: catalog.manage | Approve a bookable with all translations. | 204, 400, 401, 403, 404, 409 |
 | POST | `/api/admin/bookables/{id}/reject` | Staff: catalog.manage | Reject a waiting bookable. | 204, 400, 401, 403, 404, 409 |
@@ -176,7 +183,7 @@
 | GET | `/api/admin/order-requests/{id}` | Staff: orders.manage | Get one purchase request (team). | 200, 401, 403, 404 |
 | POST | `/api/admin/order-requests/{id}/status` | Staff: orders.manage | Move a purchase request to its next status. | 204, 400, 401, 403, 404, 409 |
 
-### التقييمات (Reviews) — 5
+### التقييمات (Reviews) — 6
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
@@ -185,6 +192,7 @@
 | DELETE | `/api/{target}/{targetId}/reviews/mine` | Individual | Withdraw my review. | 204, 401, 403, 404, 409 |
 | GET | `/api/merchant/store/reviews` | Merchant | List reviews on my store and its listings. | 200, 401, 403, 404 |
 | DELETE | `/api/admin/reviews/{id}` | Staff: moderation | Remove a review (moderation). | 204, 400, 401, 403, 404, 409 |
+| GET | `/api/admin/reviews` | Staff: moderation | List reviews for moderation (by store, target, removed, comment). | 200, 400, 401, 403 |
 
 ### الإشعارات (NotificationCenter) — 4
 
@@ -204,13 +212,15 @@
 | DELETE | `/api/files/{id}` | Merchant | Delete one of my uploads. | 204, 401, 403, 404, 409 |
 | GET | `/api/files/content/{**key}` | Anonymous | Read a stored file through a signed link. | 200, 404 |
 
-### إعدادات المنصة ولوحات الملخص (Platform admin) — 4
+### إعدادات المنصة ولوحات الملخص (Platform admin) — 6
 
 | Method | Path | Role / Permission | Description | Statuses |
 | --- | --- | --- | --- | --- |
 | GET | `/api/admin/settings` | Staff: settings.manage | Get the runtime platform settings. | 200, 401, 403 |
 | PUT | `/api/admin/settings` | Staff: settings.manage | Change runtime platform settings. | 200, 400, 401, 403 |
 | GET | `/api/admin/dashboard/summary` | Staff | Team dashboard summary, by the caller's permissions. | 200, 401, 403 |
+| GET | `/api/admin/dashboard/products-by-store` | Staff: catalog.manage | Product counts by store and state. | 200, 401, 403 |
+| GET | `/api/admin/audit` | Staff: audit.read | Read the audit trail (safe fields, secrets masked). | 200, 400, 401, 403 |
 | GET | `/api/merchant/dashboard/summary` | Merchant | Merchant dashboard summary for my store. | 200, 401, 403 |
 
 ### المنصة: الصحة وSwagger والتشخيص (Platform) — 11
@@ -423,6 +433,23 @@
 | D66 | الطلبات المتعلّقة مابتترجعش بـ undo منفصل: هي في transaction المتجر وبترجع معاه؛ ولو اتحفظت برّه، الإعادة مابتعلّقهاش تاني | release منفصل كان هيبعت إشعار "رجع" غلط للعميل |
 | D67 | `POST /api/admin/stores/{id}/restore` العادي بيرجّع طلبات وحجوزات المتجر المعلّقة بنفس قاعدة `restore-with-owner` (مش بتاعة عميل لسه موقوف، الحالة السابقة، الـ 48 ساعة من وقت الرجوع، إشعار للعميل)، جوه transaction المتجر وقبل إشعار المالك؛ الكود مشترك (`StoreRequestHolds.ReleaseAsync`) | قرار Karim؛ D61 و D64 بيتطبقوا (الإعادة بتلاقي اللي لسه OnHold بس) |
 | D68 | `restore` العادي بقى بيشتغل مرة واحدة من غير retry على الـ conflict (زي باقي العمليات اللي بتعدّي موديولات)؛ الـ conflict بيرجع 409 والإعادة آمنة | قبل كده كان بيعمل retry تلقائي، والـ retry مع تعديلات Commerce/Bookables في الذاكرة مش مضمون |
+
+## 4.6) قرارات قفل v1 (feature/user-hold، `docs/build/22-v1-closeout.md`)
+
+| # | القرار | ليه |
+| --- | --- | --- |
+| D69 | عنوان المتجر المكتوب (`StoreLocation.Address`) اختياري ومخفي افتراضياً؛ الفريق بينشره أو يخفيه بـ `PUT /api/admin/stores/{id}/address-visibility`؛ الموافقة على الملف مابتنشروش؛ أي عنوان جديد أو متشال بيخفيه تاني (من الفريق أو التاجر)؛ الـ pin على الخريطة فاضل ظاهر | قرار Karim: العناوين القديمة بعد الترقية مخفية لحد ما الفريق ينشرها |
+| D70 | عنوان العميل: مكانه الحالي (`IndividualAddress`)، قراءة للفريق بس في `GET /api/admin/users/{id}`، ومفيش API للكتابة في v1 | قرار Karim؛ أي contract للكتابة طلب لوحده |
+| D71 | `PUT /api/admin/stores/{id}/profile` للمتجر اللي مالوش مالك بس، وبيمر بسجل المراجعات (submit + approve في خطوة)، ومراجعة واقفة بتتوافق بالنصوص الجديدة | المتجر اللي ليه مالك تعديلاته من المالك |
+| D72 | الربط برقم المتجر عن طريق `GET /api/admin/stores?number=` + الـ endpoint الموجود للربط، من غير route جديد | استخدام الموجود |
+| D73 | إشعار المالك القديم `STR.Store.OwnerRemoved` بيتحفظ في نفس transaction النقل (outbox)، فمبيوصلش غير لو النقل اتعمل commit | "بعد نقل اتعمل commit" |
+| D74 | إنهاء الموظف = إيقاف الحساب الموجود (Suspended بالسبب) + مسح كاش الصلاحيات؛ والرجوع بيحتاج دخول جديد؛ ومينفعش تنهي نفسك. شرط "آخر أدمن" اتشال لأنه مستحيل يحصل (اللي بينفّذ عنده staff.manage) | من غير حالة جديدة ولا schema |
+| D75 | `StaffSeeder` idempotent (مبيعملش حاجة لو فيه أي موظف)، الباسورد من البيئة بس، 12 حرف على الأقل، ومبيتسجلش في اللوج؛ بيشتغل بـ `SouqSharm.Api --seed` بعد الـ migrations وكمان عند التشغيل | ترتيب: migrations ثم seed ثم الترافيك |
+| D76 | صلاحية جديدة `audit.read` لقراءة الـ audit، منفصلة عن كل صلاحيات الإدارة؛ الـ admin الأول بياخدها (كل الصلاحيات) | "صلاحية منفصلة" |
+| D77 | قراءة الـ audit: الحقول الآمنة بس، والتفاصيل بتتخبّى تاني (أسرار `***`، والتواصل متخبي جزئياً)، ومن غير IP ولا user agent ولا trace id | "حقول آمنة" |
+| D78 | بحث وصفحات مشتركة: `SearchText` و `ListFilters` (قيمة فلتر مش معروفة = 400 `VAL.Invalid`) و `StableOrder` (الترتيب ثم الـ id)؛ اتطبقت على القوايم الجديدة وقايمة المتاجر بس | من غير إعادة كتابة للريبو |
+| D79 | أساس التكاملات في schema الـ platform: inbox (مرة واحدة لكل source + message id، والـ payload بيتخزن hash بس)، و outbox، و dispatcher مبيبعتش غير لـ target ليه sender (مفيش)، ومن غير route | قرار Karim |
+| D80 | رفع Microsoft.Extensions.Identity.Core وباكدجات ASP.NET Core لـ 11.0.1، وتثبيت Microsoft.Bcl.Cryptography على 10.0.16 (transitive pinning)؛ EF Core فاضل 11.0.0 | تحذيرات 10 ديسمبر وقّفت الـ restore؛ بموافقة Karim |
 
 ## 4.4) اقتراحات للقرارات المعلّقة (القرار لـ Karim)
 
