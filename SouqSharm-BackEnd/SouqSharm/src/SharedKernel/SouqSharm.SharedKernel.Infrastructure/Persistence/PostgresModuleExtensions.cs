@@ -85,6 +85,7 @@ public static class PostgresModuleExtensions
         {
             services.AddModuleDbContext<AuditDbContext>(connectionString, AuditDbContext.SchemaName);
             services.TryAddScoped<IAuditLog, AuditLog>();
+            services.TryAddScoped<AuditReader>();
         }
 
         return services;

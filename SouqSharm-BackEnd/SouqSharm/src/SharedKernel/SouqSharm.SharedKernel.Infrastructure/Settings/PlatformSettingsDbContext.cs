@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Integrations;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 
 namespace SouqSharm.SharedKernel.Infrastructure.Settings;
@@ -48,16 +49,24 @@ public sealed class PlatformSetting
     }
 }
 
-/// <summary>Owner of schema "platform": the runtime settings table (platform.settings).</summary>
+/// <summary>
+/// Owner of schema "platform": the runtime settings table (platform.settings) and the integration foundation
+/// (platform.integration_inbox, platform.integration_outbox).
+/// </summary>
 public sealed class PlatformSettingsDbContext(DbContextOptions<PlatformSettingsDbContext> options) : ModuleDbContext(options)
 {
     public const string SchemaName = "platform";
 
     public DbSet<PlatformSetting> Settings => Set<PlatformSetting>();
 
+    public DbSet<IntegrationInboxEntry> IntegrationInbox => Set<IntegrationInboxEntry>();
+
+    public DbSet<IntegrationOutboxEntry> IntegrationOutbox => Set<IntegrationOutboxEntry>();
+
     protected override string Schema => SchemaName;
 
-    protected override void ConfigureModel(ModelBuilder modelBuilder) =>
+    protected override void ConfigureModel(ModelBuilder modelBuilder)
+    {
         modelBuilder.Entity<PlatformSetting>(setting =>
         {
             setting.ToTable("settings");
@@ -65,6 +74,33 @@ public sealed class PlatformSettingsDbContext(DbContextOptions<PlatformSettingsD
             setting.Property(s => s.Key).HasMaxLength(PlatformSetting.MaxKeyLength).ValueGeneratedNever();
             setting.Property(s => s.Value).HasColumnType("jsonb").IsRequired();
         });
+
+        modelBuilder.Entity<IntegrationInboxEntry>(inbox =>
+        {
+            inbox.ToTable("integration_inbox");
+            inbox.HasKey(e => e.Id);
+            inbox.Property(e => e.Id).ValueGeneratedNever();
+            inbox.Property(e => e.Source).HasMaxLength(IntegrationInboxEntry.MaxSourceLength).IsRequired();
+            inbox.Property(e => e.MessageId).HasMaxLength(IntegrationInboxEntry.MaxMessageIdLength).IsRequired();
+            inbox.Property(e => e.Type).HasMaxLength(IntegrationInboxEntry.MaxTypeLength).IsRequired();
+            inbox.Property(e => e.PayloadSha256).HasMaxLength(64).IsRequired();
+            inbox.Property(e => e.Outcome).HasConversion<string>().HasMaxLength(20);
+            inbox.Property(e => e.Error).HasMaxLength(IntegrationInboxEntry.MaxErrorLength);
+            inbox.HasIndex(e => new { e.Source, e.MessageId }).IsUnique();
+        });
+
+        modelBuilder.Entity<IntegrationOutboxEntry>(outbox =>
+        {
+            outbox.ToTable("integration_outbox");
+            outbox.HasKey(e => e.Id);
+            outbox.Property(e => e.Id).ValueGeneratedNever();
+            outbox.Property(e => e.Target).HasMaxLength(IntegrationOutboxEntry.MaxTargetLength).IsRequired();
+            outbox.Property(e => e.Type).HasMaxLength(IntegrationOutboxEntry.MaxTypeLength).IsRequired();
+            outbox.Property(e => e.Payload).IsRequired();
+            outbox.Property(e => e.LastError).HasMaxLength(IntegrationOutboxEntry.MaxErrorLength);
+            outbox.HasIndex(e => new { e.Target, e.NextAttemptAtUtc }).HasFilter("sent_at_utc IS NULL");
+        });
+    }
 }
 
 /// <summary>A stored setting as read back.</summary>

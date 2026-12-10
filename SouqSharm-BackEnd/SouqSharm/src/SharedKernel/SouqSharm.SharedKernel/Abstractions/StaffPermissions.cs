@@ -15,9 +15,12 @@ public static class StaffPermissions
     public const string OrdersManage = "orders.manage";
     public const string SettingsManage = "settings.manage";
 
+    /// <summary>Read the audit trail (GET /api/admin/audit). Separate from every manage permission.</summary>
+    public const string AuditRead = "audit.read";
+
     public static IReadOnlyList<string> All { get; } =
     [
-        UsersManage, StaffManage, CatalogManage, StoresManage, Moderation, StockManage, OrdersManage, SettingsManage,
+        UsersManage, StaffManage, CatalogManage, StoresManage, Moderation, StockManage, OrdersManage, SettingsManage, AuditRead,
     ];
 
     public static bool IsKnown(string? permission) => permission is not null && All.Contains(permission, StringComparer.Ordinal);
