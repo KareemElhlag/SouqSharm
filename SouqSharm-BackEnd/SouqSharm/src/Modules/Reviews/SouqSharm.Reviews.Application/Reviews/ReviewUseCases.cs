@@ -27,6 +27,9 @@ public sealed record ListReviewsQuery(string Target, Guid TargetId, int Page = 1
 /// <summary>GET /api/merchant/reviews: everything about the merchant's store and products (read only).</summary>
 public sealed record ListMyStoreReviewsQuery(Guid MerchantId, int Page = 1, int PageSize = 20) : IQuery<PagedList<ReviewItem>>;
 
+/// <summary>GET /api/admin/reviews (permission moderation): every review, filtered by store, target kind, removed and comment text.</summary>
+public sealed record ListAllReviewsQuery(Guid? StoreId, string? Target, bool? Removed, string? Search, int Page = 1, int PageSize = 20) : IQuery<PagedList<ReviewItem>>;
+
 public sealed record ReviewsPage(int Count, decimal Average, PagedList<ReviewItem> Reviews);
 
 internal static class ReviewInput
@@ -254,6 +257,30 @@ internal sealed class ListMyStoreReviewsHandler(IStoreDirectory stores, IReviewQ
         }
 
         var page = await queries.ListForStoreAsync(store.StoreId, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+        return await ReviewNames.FillAsync(page, accounts, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class ListAllReviewsHandler(IReviewQueries queries, IAccountDirectory accounts) : IQueryHandler<ListAllReviewsQuery, PagedList<ReviewItem>>
+{
+    public async Task<Result<PagedList<ReviewItem>>> HandleAsync(ListAllReviewsQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        ReviewTarget? target = null;
+        if (!string.IsNullOrWhiteSpace(query.Target))
+        {
+            var parsed = ReviewInput.Target(query.Target);
+            if (parsed.IsFailure)
+            {
+                return ListFilters.Invalid("target");
+            }
+
+            target = parsed.Value;
+        }
+
+        var page = await queries.ListAllAsync(
+            query.StoreId, target, query.Removed, SearchText.Normalize(query.Search), new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
         return await ReviewNames.FillAsync(page, accounts, cancellationToken).ConfigureAwait(false);
     }
 }

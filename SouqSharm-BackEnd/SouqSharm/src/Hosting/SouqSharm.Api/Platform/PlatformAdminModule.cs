@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SouqSharm.Api.Shared.Modules;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Infrastructure.Integrations;
 using SouqSharm.SharedKernel.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Infrastructure.Settings;
 using SouqSharm.SharedKernel.Primitives;
@@ -23,6 +24,10 @@ internal sealed class PlatformAdminModule : IModule
         services.AddSingleton<PlatformSettingsCache>();
         services.Replace(ServiceDescriptor.Singleton<IPlatformSettingsOverrides>(sp => sp.GetRequiredService<PlatformSettingsCache>()));
         services.AddHostedService<PlatformSettingsRefresher>();
+
+        // Integration foundation (inbox/outbox on schema "platform"); no live integration registers a handler or sender.
+        services.AddIntegrationFoundation();
+        services.AddHostedService<IntegrationOutboxWorker>();
 
         // Enabled languages: the runtime setting first, then Platform:Languages from appsettings.
         var configured = PlatformSettingsService.ConfiguredLanguagesFrom(configuration);

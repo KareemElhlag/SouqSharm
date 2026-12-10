@@ -27,6 +27,12 @@ public interface IProductQueries
     /// <summary>The team's review queue: products waiting for approval, oldest first.</summary>
     Task<PagedList<ProductListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The team's list of every product, any state: <paramref name="state"/> is an approval state or "Archived" (null = all),
+    /// optional store, category and search (lower case); newest first with the id as tie-breaker.
+    /// </summary>
+    Task<PagedList<ProductListItem>> ListAllAsync(string? state, Guid? storeId, Guid? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default);
+
     /// <summary>The merchant's products, optionally by approval state ("Pending", "Approved", "Rejected", "Archived").</summary>
     Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default);
 

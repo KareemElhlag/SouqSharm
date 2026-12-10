@@ -28,6 +28,24 @@ public sealed class AdminProductsController : ListingsControllerBase
     public Task<IActionResult> Pending([FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListPendingProductsQuery, PagedList<ProductListItem>> handler, CancellationToken cancellationToken) =>
         Ask(handler, new ListPendingProductsQuery(PageOf(page), SizeOf(pageSize)), cancellationToken);
 
+    [EndpointSummary("List every product for the team.")]
+    [EndpointDescription("Who: staff with catalog.manage. Every product in any state: state=Pending|Approved|Rejected|Archived (empty = all; an unknown value answers 400), storeId, categoryId and text search (max 100 chars). Newest first with a stable order; paged (pageSize max 100). The review queue stays at /api/admin/products/pending.")]
+    [HttpGet]
+    [ProducesResponseType<PagedList<ProductListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public Task<IActionResult> List(
+        [FromQuery] string? state,
+        [FromQuery] Guid? storeId,
+        [FromQuery] Guid? categoryId,
+        [FromQuery] string? search,
+        [FromQuery] int page,
+        [FromQuery] int pageSize,
+        [FromServices] IQueryHandler<ListAllProductsQuery, PagedList<ProductListItem>> handler,
+        CancellationToken cancellationToken) =>
+        Ask(handler, new ListAllProductsQuery(state, storeId, categoryId, search, PageOf(page), SizeOf(pageSize)), cancellationToken);
+
     [EndpointSummary("Get one product for review.")]
     [EndpointDescription("Who: staff with catalog.manage. Full product: texts, price, codes, variants with stock, extras, photos (signed URLs), approval state and version.")]
     [HttpGet("{id:guid}")]
@@ -83,6 +101,23 @@ public sealed class AdminOffersController : ListingsControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public Task<IActionResult> Pending([FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListPendingOffersQuery, PagedList<OfferListItem>> handler, CancellationToken cancellationToken) =>
         Ask(handler, new ListPendingOffersQuery(PageOf(page), SizeOf(pageSize)), cancellationToken);
+
+    [EndpointSummary("List every offer for the team.")]
+    [EndpointDescription("Who: staff with catalog.manage. Every discount offer: state=Pending|Approved|Rejected|Cancelled (empty = all; an unknown value answers 400), storeId and productId. Newest submission first with a stable order; paged (pageSize max 100). The review queue stays at /api/admin/offers/pending.")]
+    [HttpGet]
+    [ProducesResponseType<PagedList<OfferListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public Task<IActionResult> List(
+        [FromQuery] string? state,
+        [FromQuery] Guid? storeId,
+        [FromQuery] Guid? productId,
+        [FromQuery] int page,
+        [FromQuery] int pageSize,
+        [FromServices] IQueryHandler<ListAllOffersQuery, PagedList<OfferListItem>> handler,
+        CancellationToken cancellationToken) =>
+        Ask(handler, new ListAllOffersQuery(state, storeId, productId, PageOf(page), SizeOf(pageSize)), cancellationToken);
 
     [EndpointSummary("Approve a discount offer.")]
     [EndpointDescription("Who: staff with catalog.manage. Version guard (409). The discount applies to the product's price only inside the offer period. Notifies the store owner in the app (LST.Offer.Approved).")]

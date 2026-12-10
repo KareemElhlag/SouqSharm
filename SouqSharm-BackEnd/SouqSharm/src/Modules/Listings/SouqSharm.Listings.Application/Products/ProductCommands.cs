@@ -81,6 +81,9 @@ public sealed record ListMyProductsQuery(Guid MerchantId, string? State, int Pag
 
 public sealed record ListPendingProductsQuery(int Page = 1, int PageSize = 20) : IQuery<PagedList<ProductListItem>>;
 
+/// <summary>GET api/admin/products: every product, any state ("Pending", "Approved", "Rejected", "Archived").</summary>
+public sealed record ListAllProductsQuery(string? State, Guid? StoreId, Guid? CategoryId, string? Search, int Page = 1, int PageSize = 20) : IQuery<PagedList<ProductListItem>>;
+
 public sealed record ProductDetailsResponse(
     Guid Id,
     Guid StoreId,

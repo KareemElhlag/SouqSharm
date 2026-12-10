@@ -4,6 +4,7 @@ using SouqSharm.Bookables.Domain.Catalog;
 using SouqSharm.Bookables.Domain.Details;
 using SouqSharm.Bookables.Domain.Errors;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Domain;
 using SouqSharm.SharedKernel.Messaging;
 using SouqSharm.SharedKernel.Paging;
 using SouqSharm.SharedKernel.Primitives;
@@ -31,6 +32,40 @@ internal sealed class ListPendingBookablesHandler(IBookableQueries queries) : IQ
         }
 
         return await queries.ListPendingAsync(kind, new PageRequest(query.Page, query.PageSize), cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class ListAllBookablesHandler(IBookableQueries queries) : IQueryHandler<ListAllBookablesQuery, PagedList<BookableListItem>>
+{
+    public async Task<Result<PagedList<BookableListItem>>> HandleAsync(ListAllBookablesQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+
+        BookableKind? kind = null;
+        if (!string.IsNullOrWhiteSpace(query.Kind))
+        {
+            var parsed = BookableInput.Kind(query.Kind);
+            if (parsed.IsFailure)
+            {
+                return Result.Failure<PagedList<BookableListItem>>(parsed.Error);
+            }
+
+            kind = parsed.Value;
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.State) && !string.Equals(query.State.Trim(), "Archived", StringComparison.OrdinalIgnoreCase)
+            && ListFilters.ParseEnum<ApprovalState>(query.State, "state").IsFailure)
+        {
+            return ListFilters.Invalid("state");
+        }
+
+        return await queries.ListAllAsync(
+            kind,
+            query.State?.Trim(),
+            query.StoreId,
+            SearchText.Normalize(query.Search)?.ToLowerInvariant(),
+            new PageRequest(query.Page, query.PageSize),
+            cancellationToken).ConfigureAwait(false);
     }
 }
 

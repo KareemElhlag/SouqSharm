@@ -22,6 +22,12 @@ public interface IOfferQueries
     /// <summary>The merchant's offers, newest first (cancelled ones included).</summary>
     Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The team's list of every offer: <paramref name="state"/> is an approval state or "Cancelled" (null = all), optional
+    /// store and product; newest submission first with the id as tie-breaker.
+    /// </summary>
+    Task<PagedList<OfferListItem>> ListAllAsync(string? state, Guid? storeId, Guid? productId, PageRequest page, CancellationToken cancellationToken = default);
+
     /// <summary>The team's queue: offers waiting for approval, oldest first.</summary>
     Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default);
 }

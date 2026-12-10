@@ -334,6 +334,9 @@ internal sealed class FakeQueries : IBookableQueries
     public Task<PagedList<BookableListItem>> ListForStoreAsync(Guid storeId, BookableKind kind, string? state, PageRequest page, CancellationToken cancellationToken = default) =>
         Task.FromResult(new PagedList<BookableListItem>([], page, 0));
 
+    public Task<PagedList<BookableListItem>> ListAllAsync(BookableKind? kind, string? state, Guid? storeId, string? search, PageRequest page, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new PagedList<BookableListItem>([], page, 0));
+
     public Task<PagedList<BookableCatalogRow>> BrowseAsync(BookableFilter filter, PageRequest page, CancellationToken cancellationToken = default)
     {
         LastFilter = filter;

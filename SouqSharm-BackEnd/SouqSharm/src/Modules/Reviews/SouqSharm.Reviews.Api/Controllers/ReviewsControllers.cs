@@ -91,6 +91,28 @@ public sealed class MerchantReviewsController : ApiControllerBase
 [RequirePermission(StaffPermissions.Moderation)]
 public sealed class AdminReviewsController : ApiControllerBase
 {
+    [EndpointSummary("List reviews for moderation.")]
+    [EndpointDescription("Who: staff with moderation. Every review, removed included: storeId (the store page and its products and bookables), target=stores|products|activities|courses|services (an unknown value answers 400), removed=true|false and a search in the comment (max 100 chars). Newest first with a stable order; paged (pageSize max 100).")]
+    [HttpGet]
+    [ProducesResponseType<PagedList<ReviewItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> List(
+        [FromQuery] Guid? storeId,
+        [FromQuery] string? target,
+        [FromQuery] bool? removed,
+        [FromQuery] string? search,
+        [FromQuery] int page,
+        [FromQuery] int pageSize,
+        [FromServices] IQueryHandler<ListAllReviewsQuery, PagedList<ReviewItem>> handler,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var query = new ListAllReviewsQuery(storeId, target, removed, search, Math.Max(page, 1), pageSize <= 0 ? PageRequest.DefaultPageSize : pageSize);
+        return FromResult(await handler.HandleAsync(query, cancellationToken), reviews => Ok(reviews));
+    }
+
     [EndpointSummary("Remove a review (moderation).")]
     [EndpointDescription("Who: staff with moderation. A reason is required; the review is hidden, taken out of the rating summary, and blocks the author from writing a new one on the same target.")]
     [HttpDelete("{id:guid}")]

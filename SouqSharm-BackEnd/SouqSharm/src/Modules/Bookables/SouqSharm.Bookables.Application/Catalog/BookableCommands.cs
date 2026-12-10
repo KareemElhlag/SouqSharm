@@ -66,6 +66,9 @@ public sealed record ListMyBookablesQuery(Guid MerchantId, string Kind, string? 
 
 public sealed record ListPendingBookablesQuery(string? Kind, int Page = 1, int PageSize = 20) : IQuery<PagedList<BookableListItem>>;
 
+/// <summary>GET api/admin/bookables: every activity, course and service, any state ("Pending", "Approved", "Rejected", "Archived").</summary>
+public sealed record ListAllBookablesQuery(string? Kind, string? State, Guid? StoreId, string? Search, int Page = 1, int PageSize = 20) : IQuery<PagedList<BookableListItem>>;
+
 public sealed record GetBookableQuery(Guid BookableId) : IQuery<BookableResponse>;
 
 /// <summary>Texts in every offered language; <paramref name="DetailsJson"/> the details with their texts completed (null = unchanged).</summary>

@@ -459,6 +459,27 @@ internal sealed class ListPendingProductsHandler(IProductQueries queries) : IQue
     }
 }
 
+internal sealed class ListAllProductsHandler(IProductQueries queries) : IQueryHandler<ListAllProductsQuery, PagedList<ProductListItem>>
+{
+    public async Task<Result<PagedList<ProductListItem>>> HandleAsync(ListAllProductsQuery query, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if (!string.IsNullOrWhiteSpace(query.State) && !string.Equals(query.State.Trim(), "Archived", StringComparison.OrdinalIgnoreCase)
+            && ListFilters.ParseEnum<ApprovalState>(query.State, "state").IsFailure)
+        {
+            return ListFilters.Invalid("state");
+        }
+
+        return await queries.ListAllAsync(
+            query.State?.Trim(),
+            query.StoreId,
+            query.CategoryId,
+            SearchText.Normalize(query.Search)?.ToLowerInvariant(),
+            new PageRequest(query.Page, query.PageSize),
+            cancellationToken).ConfigureAwait(false);
+    }
+}
+
 internal static class ProductViews
 {
     public static ProductDetailsResponse Details(Product product, IReadOnlyDictionary<string, string>? urls = null) => new(

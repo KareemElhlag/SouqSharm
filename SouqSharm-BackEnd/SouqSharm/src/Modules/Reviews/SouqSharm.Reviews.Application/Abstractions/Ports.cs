@@ -36,6 +36,12 @@ public interface IReviewQueries
 
     /// <summary>Every review about one store and its products (merchant read-only, team moderation), removed included.</summary>
     Task<PagedList<ReviewItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The team's moderation list: every review, optionally one store (its own page and its listings), one target kind,
+    /// removed or not, and a search in the comment; newest first with the id as tie-breaker.
+    /// </summary>
+    Task<PagedList<ReviewItem>> ListAllAsync(Guid? storeId, ReviewTarget? target, bool? removed, string? search, PageRequest page, CancellationToken cancellationToken = default);
 }
 
 public sealed record ReviewItem(
@@ -49,4 +55,5 @@ public sealed record ReviewItem(
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset? EditedAtUtc,
     bool IsRemoved,
-    string? RemovedReason);
+    string? RemovedReason,
+    Guid StoreId = default);

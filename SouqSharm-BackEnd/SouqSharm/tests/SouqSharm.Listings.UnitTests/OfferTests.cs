@@ -157,6 +157,9 @@ public sealed class OfferTests
 
         public Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
             Task.FromResult(new PagedList<OfferListItem>([], page, 0));
+
+        public Task<PagedList<OfferListItem>> ListAllAsync(string? state, Guid? storeId, Guid? productId, PageRequest page, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new PagedList<OfferListItem>([], page, 0));
     }
 }
 

@@ -8,6 +8,7 @@ using SouqSharm.Identity.Contracts;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Reviews.Contracts;
 using SouqSharm.SharedKernel.Abstractions;
+using SouqSharm.SharedKernel.Paging;
 using SouqSharm.Stores.Contracts;
 
 namespace SouqSharm.Api.Platform;
@@ -31,6 +32,9 @@ public sealed record AdminRequestsSection(int RequestedOrders, int RequestedBook
 
 /// <summary>New customer and merchant accounts in the last 7 days.</summary>
 public sealed record AdminRegistrationsSection(DateTimeOffset SinceUtc, int Individuals, int Merchants);
+
+/// <summary>One store's products by state on the team dashboard.</summary>
+public sealed record AdminStoreProducts(Guid StoreId, string? StoreNumber, int Pending, int Approved, int Rejected, int Archived, int Total);
 
 /// <summary>The merchant's own store at a glance. Everything but <paramref name="Linked"/> is null until a store is linked.</summary>
 public sealed record MerchantDashboardSummary(
@@ -119,6 +123,29 @@ public sealed class AdminDashboardController : ApiControllerBase
         }
 
         return Ok(new AdminDashboardSummary(now, storesSection, catalog, requests, registrations));
+    }
+
+    [EndpointSummary("Product counts by store and state.")]
+    [EndpointDescription("Who: staff with catalog.manage. For each store that has products: how many are Pending, Approved and Rejected (not archived), Archived, and the total, with the store number. Stores in store-id order, paged (pageSize max 100). Counts only: no export and no services report.")]
+    [HttpGet("products-by-store")]
+    [RequirePermission(StaffPermissions.CatalogManage)]
+    [ProducesResponseType<PagedList<AdminStoreProducts>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> ProductsByStore(
+        [FromQuery] int page,
+        [FromQuery] int pageSize,
+        [FromServices] IListingStatistics listings,
+        [FromServices] IStoreDirectory stores,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(listings);
+        ArgumentNullException.ThrowIfNull(stores);
+        var request = new PageRequest(Math.Max(page, 1), pageSize <= 0 ? PageRequest.DefaultPageSize : pageSize);
+        var counts = await listings.ProductsByStoreAsync(request, cancellationToken);
+        var numbers = (await stores.GetManyAsync(counts.Items.Select(c => c.StoreId).ToList(), cancellationToken))
+            .ToDictionary(s => s.StoreId, s => s.StoreNumber);
+        return Ok(counts.Map(c => new AdminStoreProducts(c.StoreId, numbers.GetValueOrDefault(c.StoreId), c.Pending, c.Approved, c.Rejected, c.Archived, c.Total)));
     }
 }
 

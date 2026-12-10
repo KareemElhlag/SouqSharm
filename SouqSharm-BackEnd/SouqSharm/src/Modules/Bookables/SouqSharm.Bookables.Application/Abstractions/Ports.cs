@@ -58,6 +58,12 @@ public interface IBookableQueries
     /// <summary>The team's review queue: waiting items, oldest first (one kind or all).</summary>
     Task<PagedList<BookableListItem>> ListPendingAsync(BookableKind? kind, PageRequest page, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The team's list of every activity, course and service: optional kind, state (approval state or "Archived"),
+    /// store and search (lower case); newest first with the id as tie-breaker.
+    /// </summary>
+    Task<PagedList<BookableListItem>> ListAllAsync(BookableKind? kind, string? state, Guid? storeId, string? search, PageRequest page, CancellationToken cancellationToken = default);
+
     /// <summary>The merchant's items of one kind, optionally by state ("Pending", "Approved", "Rejected", "Archived").</summary>
     Task<PagedList<BookableListItem>> ListForStoreAsync(Guid storeId, BookableKind kind, string? state, PageRequest page, CancellationToken cancellationToken = default);
 

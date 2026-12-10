@@ -63,6 +63,38 @@ internal sealed class ProductQueries(ListingsDbContext context) : IProductQuerie
     public Task<PagedList<ProductListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
         PageAsync(context.Products.Where(p => !p.IsArchived && p.Approval.State == ApprovalState.Pending).OrderBy(p => p.Approval.SubmittedAtUtc), page, cancellationToken);
 
+    public Task<PagedList<ProductListItem>> ListAllAsync(string? state, Guid? storeId, Guid? categoryId, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var query = context.Products.AsQueryable();
+        if (string.Equals(state, "Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(p => p.IsArchived);
+        }
+        else if (Enum.TryParse<ApprovalState>(state, ignoreCase: true, out var approval))
+        {
+            query = query.Where(p => !p.IsArchived && p.Approval.State == approval);
+        }
+
+        if (storeId is { } store)
+        {
+            query = query.Where(p => p.StoreId == store);
+        }
+
+        if (categoryId is { } category)
+        {
+            var id = new ProductCategoryId(category);
+            query = query.Where(p => p.CategoryId == id);
+        }
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            var pattern = SearchText.ContainsPattern(search);
+            query = query.Where(p => EF.Functions.Like(p.SearchText, pattern));
+        }
+
+        return PageAsync(query.StableOrder(p => p.CreatedAtUtc, p => p.Id), page, cancellationToken);
+    }
+
     public Task<PagedList<ProductListItem>> ListForStoreAsync(Guid storeId, string? state, PageRequest page, CancellationToken cancellationToken = default)
     {
         var query = context.Products.Where(p => p.StoreId == storeId);
@@ -201,6 +233,32 @@ internal sealed class OfferQueries(ListingsDbContext context) : IOfferQueries
 {
     public Task<PagedList<OfferListItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
         OffersAsync(context.Offers.Where(o => o.StoreId == storeId).OrderByDescending(o => o.Approval.SubmittedAtUtc), page, cancellationToken);
+
+    public Task<PagedList<OfferListItem>> ListAllAsync(string? state, Guid? storeId, Guid? productId, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var offers = context.Offers.AsQueryable();
+        if (string.Equals(state, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            offers = offers.Where(o => o.IsCancelled);
+        }
+        else if (Enum.TryParse<ApprovalState>(state, ignoreCase: true, out var approval))
+        {
+            offers = offers.Where(o => !o.IsCancelled && o.Approval.State == approval);
+        }
+
+        if (storeId is { } store)
+        {
+            offers = offers.Where(o => o.StoreId == store);
+        }
+
+        if (productId is { } product)
+        {
+            var id = new ProductId(product);
+            offers = offers.Where(o => o.ProductId == id);
+        }
+
+        return OffersAsync(offers.StableOrder(o => o.Approval.SubmittedAtUtc, o => o.Id), page, cancellationToken);
+    }
 
     public Task<PagedList<OfferListItem>> ListPendingAsync(PageRequest page, CancellationToken cancellationToken = default) =>
         OffersAsync(context.Offers.Where(o => !o.IsCancelled && o.Approval.State == ApprovalState.Pending).OrderBy(o => o.Approval.SubmittedAtUtc), page, cancellationToken);

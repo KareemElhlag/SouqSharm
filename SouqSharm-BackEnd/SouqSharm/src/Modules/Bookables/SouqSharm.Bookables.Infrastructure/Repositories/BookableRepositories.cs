@@ -82,6 +82,37 @@ internal sealed class BookableQueries(BookablesDbContext context) : IBookableQue
         return PageAsync(query.OrderBy(b => b.Approval.SubmittedAtUtc), page, cancellationToken);
     }
 
+    public Task<PagedList<BookableListItem>> ListAllAsync(BookableKind? kind, string? state, Guid? storeId, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var query = context.Bookables.AsQueryable();
+        if (kind is { } wanted)
+        {
+            query = query.Where(b => b.Kind == wanted);
+        }
+
+        if (string.Equals(state, "Archived", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(b => b.IsArchived);
+        }
+        else if (Enum.TryParse<ApprovalState>(state, ignoreCase: true, out var approval))
+        {
+            query = query.Where(b => !b.IsArchived && b.Approval.State == approval);
+        }
+
+        if (storeId is { } store)
+        {
+            query = query.Where(b => b.StoreId == store);
+        }
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            var pattern = SearchText.ContainsPattern(search);
+            query = query.Where(b => EF.Functions.Like(b.SearchText, pattern));
+        }
+
+        return PageAsync(query.StableOrder(b => b.CreatedAtUtc, b => b.Id), page, cancellationToken);
+    }
+
     public Task<PagedList<BookableListItem>> ListForStoreAsync(Guid storeId, BookableKind kind, string? state, PageRequest page, CancellationToken cancellationToken = default)
     {
         var query = context.Bookables.Where(b => b.StoreId == storeId && b.Kind == kind);

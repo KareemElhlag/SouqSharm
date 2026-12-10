@@ -28,6 +28,24 @@ public sealed class AdminBookablesController : BookablesControllerBase
     public Task<IActionResult> Pending([FromQuery] string? kind, [FromQuery] int page, [FromQuery] int pageSize, [FromServices] IQueryHandler<ListPendingBookablesQuery, PagedList<BookableListItem>> handler, CancellationToken cancellationToken) =>
         Ask(handler, new ListPendingBookablesQuery(kind, PageOf(page), SizeOf(pageSize)), cancellationToken);
 
+    [EndpointSummary("List every activity, course and service for the team.")]
+    [EndpointDescription("Who: staff with catalog.manage. Every item in any state: kind=activities|courses|services (empty = all), state=Pending|Approved|Rejected|Archived (empty = all; an unknown value answers 400), storeId and text search (max 100 chars). Newest first with a stable order; paged (pageSize max 100). The review queue stays at /api/admin/bookables/pending.")]
+    [HttpGet]
+    [ProducesResponseType<PagedList<BookableListItem>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public Task<IActionResult> List(
+        [FromQuery] string? kind,
+        [FromQuery] string? state,
+        [FromQuery] Guid? storeId,
+        [FromQuery] string? search,
+        [FromQuery] int page,
+        [FromQuery] int pageSize,
+        [FromServices] IQueryHandler<ListAllBookablesQuery, PagedList<BookableListItem>> handler,
+        CancellationToken cancellationToken) =>
+        Ask(handler, new ListAllBookablesQuery(kind, state, storeId, search, PageOf(page), SizeOf(pageSize)), cancellationToken);
+
     [EndpointSummary("Get one bookable for review.")]
     [EndpointDescription("Who: staff with catalog.manage. Full content, details, photos, approval state and version.")]
     [HttpGet("{id:guid}")]

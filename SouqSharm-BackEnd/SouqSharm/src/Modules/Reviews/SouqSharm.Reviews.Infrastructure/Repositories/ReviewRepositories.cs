@@ -45,9 +45,36 @@ internal sealed class ReviewQueries(ReviewsDbContext context) : IReviewQueries
     public Task<PagedList<ReviewItem>> ListForStoreAsync(Guid storeId, PageRequest page, CancellationToken cancellationToken = default) =>
         Page(context.Reviews.Where(r => r.StoreId == storeId), page, cancellationToken);
 
+    public Task<PagedList<ReviewItem>> ListAllAsync(Guid? storeId, ReviewTarget? target, bool? removed, string? search, PageRequest page, CancellationToken cancellationToken = default)
+    {
+        var query = context.Reviews.AsQueryable();
+        if (storeId is { } store)
+        {
+            query = query.Where(r => r.StoreId == store);
+        }
+
+        if (target is { } kind)
+        {
+            query = query.Where(r => r.Target == kind);
+        }
+
+        if (removed is { } isRemoved)
+        {
+            query = query.Where(r => r.IsRemoved == isRemoved);
+        }
+
+        if (!string.IsNullOrEmpty(search))
+        {
+            var pattern = SearchText.ContainsPattern(search);
+            query = query.Where(r => r.Comment != null && EF.Functions.ILike(r.Comment, pattern));
+        }
+
+        return Page(query, page, cancellationToken);
+    }
+
     private static Task<PagedList<ReviewItem>> Page(IQueryable<Review> query, PageRequest page, CancellationToken cancellationToken) =>
         query.AsNoTracking()
-            .OrderByDescending(r => r.CreatedAtUtc)
+            .StableOrder(r => r.CreatedAtUtc, r => r.Id)
             .Select(r => new ReviewItem(
                 r.Id.Value,
                 r.Target.ToString(),
@@ -59,6 +86,7 @@ internal sealed class ReviewQueries(ReviewsDbContext context) : IReviewQueries
                 r.CreatedAtUtc,
                 r.EditedAtUtc,
                 r.IsRemoved,
-                r.RemovedReason))
+                r.RemovedReason,
+                r.StoreId))
             .ToPagedListAsync(page, cancellationToken);
 }

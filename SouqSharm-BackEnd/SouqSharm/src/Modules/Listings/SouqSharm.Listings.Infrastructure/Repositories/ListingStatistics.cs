@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using SouqSharm.Listings.Contracts;
 using SouqSharm.Listings.Infrastructure.Persistence;
 using SouqSharm.SharedKernel.Domain;
+using SouqSharm.SharedKernel.Infrastructure.Persistence;
+using SouqSharm.SharedKernel.Paging;
 
 namespace SouqSharm.Listings.Infrastructure.Repositories;
 
@@ -41,4 +43,17 @@ internal sealed class ListingStatistics(ListingsDbContext context) : IListingSta
         states["Archived"] = archived;
         return new ListingStoreCounts(states, outOfStock, offers);
     }
+
+    public Task<PagedList<StoreProductCounts>> ProductsByStoreAsync(PageRequest page, CancellationToken cancellationToken = default) =>
+        context.Products.AsNoTracking()
+            .GroupBy(p => p.StoreId)
+            .OrderBy(g => g.Key)
+            .Select(g => new StoreProductCounts(
+                g.Key,
+                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Pending),
+                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Approved),
+                g.Count(p => !p.IsArchived && p.Approval.State == ApprovalState.Rejected),
+                g.Count(p => p.IsArchived),
+                g.Count()))
+            .ToPagedListAsync(page, cancellationToken);
 }
