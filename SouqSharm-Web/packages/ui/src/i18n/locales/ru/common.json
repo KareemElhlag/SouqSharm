@@ -263,6 +263,10 @@
       "sessionNotFound": "Эта сессия больше не активна."
     }
   },
+  "notifications": {
+    "open": "Открыть уведомления",
+    "dismiss": "Закрыть"
+  },
   "stores": {
     "title": "Магазины",
     "resource": "магазины",

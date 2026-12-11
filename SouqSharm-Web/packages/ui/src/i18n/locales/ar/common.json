@@ -263,6 +263,10 @@
       "sessionNotFound": "هذه الجلسة لم تعد نشطة."
     }
   },
+  "notifications": {
+    "open": "فتح الإشعارات",
+    "dismiss": "إغلاق"
+  },
   "stores": {
     "title": "المتاجر",
     "resource": "المتاجر",

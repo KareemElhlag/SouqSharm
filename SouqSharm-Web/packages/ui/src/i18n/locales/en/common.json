@@ -263,6 +263,10 @@
       "sessionNotFound": "That session is no longer active."
     }
   },
+  "notifications": {
+    "open": "Open notifications",
+    "dismiss": "Dismiss"
+  },
   "stores": {
     "title": "Stores",
     "resource": "stores",

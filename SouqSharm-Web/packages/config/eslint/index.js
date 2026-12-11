@@ -111,7 +111,11 @@ export const baseConfig = tseslint.config(
     },
   },
   {
-    files: ['packages/ui/src/**/*.{ts,tsx}', 'packages/auth/src/**/*.{ts,tsx}'],
+    files: [
+      'packages/ui/src/**/*.{ts,tsx}',
+      'packages/auth/src/**/*.{ts,tsx}',
+      'packages/notifications/src/**/*.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-globals': [
         'error',

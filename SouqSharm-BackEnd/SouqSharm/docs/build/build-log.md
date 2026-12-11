@@ -72,3 +72,8 @@ dotnet test SouqSharm.slnx
 
 - Registration (customer email+phone, merchant email or phone), email confirmation with resend cooldown, forgot/reset password with generic anti-enumeration message, My account page (customer profile edit, change password, signed-in devices, sign out everywhere). Customers land on /account; Admin/Vendor navigation links there. 11 Identity endpoints covered, web coverage 117/170 (docs/06, docs/09). JWKS/OpenID classified as non-UI machine documents.
 - No token in frontend (HttpOnly cookies + CSRF only); passwords/OTP form-state only. pnpm check green (203 web tests), KMG verify --full PASS, live proof 29/29 on isolated Compose stack through the gateway. No backend code changed; Bookables still deferred.
+
+## 2026-12-12 - SignalR web client stage
+
+- Live notifications in Admin and Vendor over /hubs/notifications via new shared packages/notifications (@microsoft/signalr 11.0.0): HttpOnly cookie auth only (no accessTokenFactory, no token in URL), CSRF header on negotiate, bounded reconnect backoff with session re-check (expired cookie refreshes, revoked session stops), REST resync on (re)connect, live unread badge, list insertion, arrival banner. Endpoint coverage stays 117/170; hub row covered (docs/06, docs/10).
+- pnpm check green (210 web tests, 7 new), KMG verify --full PASS, live proof 23/23 on isolated stack through the gateway (push, isolation, revocation disconnect, logout). No backend code changed; Bookables still deferred; Redis backplane not live-tested.

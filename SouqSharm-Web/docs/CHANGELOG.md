@@ -1,5 +1,11 @@
 # Changelog (SouqSharm-Web)
 
+## SignalR notifications client (2026-12-12)
+
+- Live notifications in Admin and Vendor over `/hubs/notifications` through the new shared `packages/notifications` (`@microsoft/signalr` 11.0.0): cookie authentication only (no token in JavaScript, no accessTokenFactory), CSRF header on negotiate, bounded reconnect with backoff and a session re-check before each attempt (expired cookie refreshes, revoked session stops), REST resync of list + unread count on every (re)connect, live unread badge, list insertion without refresh, and a dismissible arrival banner. Logout/account switch stops the connection cleanly.
+- Hub row in `docs/06-endpoint-coverage.md` covered; endpoint coverage stays 117 of 170 (hub is outside the controller count). Design and security notes in `docs/10-signalr-notifications.md`.
+- Not included: Redis backplane live test, customer/public realtime, Bookables (deferred), native Arabic/Russian review.
+
 ## Onboarding/Auth stage (2026-12-11)
 
 - Registration for customer (email + phone) and merchant (email or phone) accounts, email confirmation with resend cooldown, forgot/reset password with the backend's generic anti-enumeration message, and a My account page for every account type: customer profile edit, change password, signed-in devices with end-session, and sign out everywhere. Customers now land on `/account` after sign-in; Admin/Vendor navigation links there too.
