@@ -7,6 +7,7 @@ using SouqSharm.SharedKernel.Primitives;
 using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.Contracts.Providers;
+using SouqSharm.SharedServices.NotificationCenter.Application.Abstractions;
 using SouqSharm.SharedServices.NotificationCenter.Application.Sending;
 using SouqSharm.SharedServices.NotificationCenter.Domain.Outbox;
 using SouqSharm.SharedServices.NotificationCenter.Infrastructure;
@@ -167,6 +168,7 @@ public sealed class OutboxDatabaseFixture : IAsyncLifetime
         services.AddLogging();
         services.AddScoped<ICurrentUser, SystemUser>();
         services.AddNotificationCenterPersistence(_container.GetConnectionString());
+        services.AddSingleton<IRealtimeNotificationPusher, NullRealtimeNotificationPusher>();
         services.AddSingleton<IProviderRegistry<IEmailSender>>(new ProviderRegistry<IEmailSender>([Email], null));
         _services = services.BuildServiceProvider(validateScopes: true);
 

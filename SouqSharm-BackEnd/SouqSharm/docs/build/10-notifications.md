@@ -1,6 +1,6 @@
 # 10 — محرك الإشعارات (NotificationCenter)
 
-> القرار: [ADR-0010](adr/0010-notifications-engine.md) للمحرك، و[ADR-0014](adr/0014-event-driven-notifications.md) لنقل إشعارات البيزنس لمستهلكي Domain Events. المرحلة الأولى: In-App + طابور دائم (Outbox) + قوالب ملفات.
+> القرار: [ADR-0010](adr/0010-notifications-engine.md) للمحرك، و[ADR-0014](adr/0014-event-driven-notifications.md)، والدفع اللحظي SignalR في [ADR-0015](adr/0015-signalr-realtime-notifications.md) لنقل إشعارات البيزنس لمستهلكي Domain Events. المرحلة الأولى: In-App + طابور دائم (Outbox) + قوالب ملفات.
 
 ## الفكرة
 أي موديول عايز يبلّغ مستخدم بيكلم عقد واحد مشترك، ومحدش بيكلم مزود الإيميل/SMS مباشرة:
@@ -20,7 +20,7 @@
 | `….NotificationCenter.Domain` | `Notification` (عنصر في مركز الإشعارات)، `OutboxMessage` (رسالة خارجة + سجل تسليمها)، الأخطاء `NTF.*` |
 | `….NotificationCenter.Application` | `NotificationService`، `OutboxMessageQueue`، `TemplateCatalog` + `EmailLayout`، أوامر واستعلامات المركز، `OutboxSettings` |
 | `….NotificationCenter.Infrastructure` | `NotificationCenterDbContext` (schema `notifications`)، المستودعات، `OutboxDispatcher`، `NotificationCleanup` |
-| `….NotificationCenter.Api` | `NotificationCenterModule` (`AddModule<NotificationCenterModule>()`)، `NotificationsController` |
+| `….NotificationCenter.Api` | `NotificationCenterModule` (`AddModule<NotificationCenterModule>()`)، `NotificationsController`، و`Realtime/` (الـ Hub والدفع اللحظي) |
 | `SharedServices.Notifications` (موجود) | المزودين بس: `smtp` و `log` (Development) |
 
 ## مركز الإشعارات (In-App)
@@ -33,7 +33,10 @@
 | `POST /api/notifications/{id}/read` | 204؛ إشعار حد تاني أو مش موجود ← `404 NTF.Notification.NotFound` |
 | `POST /api/notifications/read-all` | 204 |
 
-العنوان والنص بيتحفظوا مترجمين بلغة المستخدم وقت الإنشاء. العميل بيسأل عن العداد (مفيش SignalR في المرحلة دي).
+العنوان والنص بيتحفظوا مترجمين بلغة المستخدم وقت الإنشاء.
+
+## الدفع اللحظي (SignalR)
+`NotificationsHub` على `/hubs/notifications` (`[Authorize]`، من غير Methods للعميل): بعد ما الإشعار يتحفظ في الـ Inbox — وبعد الـ Commit لو الحفظ جوه ترانزاكشن الـ Dispatcher — بيتدفع لصاحبه بس (`Clients.User` بهوية `sub` من التوكن) بحدث `notificationReceived` وبنفس شكل عنصر الـ Inbox. الدفع Best-Effort: فشله ما يفشلش الحفظ ولا الإيميل، والعميل بيزامن من الـ API بعد إعادة الاتصال. توكن الـ WebSocket بييجي `?access_token=` على مسار الـ Hub بس. التوسع لأكتر من نسخة: `Notifications:Realtime:RedisConnectionString` من البيئة/الأسرار (فاضي = نسخة واحدة). العقد الكامل وحدود الضمان: [ADR-0015](adr/0015-signalr-realtime-notifications.md).
 
 ## الـ Outbox (طابور دائم + سجل تسليم)
 جدول `notifications.outbox_messages`: `channel, recipient, payload, status, attempts, next_attempt_at_utc, expires_at_utc, completed_at_utc, provider, last_error, template_key`.
@@ -65,7 +68,8 @@
 ## الإعدادات
 ```json
 "Notifications": { "Outbox": { "BatchSize": 20, "PollSeconds": 2, "MaxAttempts": 5, "RetryMinutes": [1, 5, 15, 60, 240],
-                               "ReadNotificationRetentionDays": 90, "CompletedMessageRetentionDays": 30 } }
+                               "ReadNotificationRetentionDays": 90, "CompletedMessageRetentionDays": 30 },
+                   "Realtime": { "RedisConnectionString": "", "RedisChannelPrefix": "souqsharm-signalr" } }
 ```
 أي قيمة صفر أو سالبة بتوقف التشغيل.
 
@@ -75,4 +79,4 @@
 3. اختبار مستهلك (إيفنت ← مستلم/قالب صح، إعادة تسليم ما تكررش) واختبار يتأكد إن الإشعار وصل (زي `NotificationsApiTests`).
 
 ## مؤجل
-Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، و SignalR، والأولويات والجدولة وتتبع التكلفة، واختبار لـ `NotificationCleanup`. الـ Migration مع C1.
+Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، والأولويات والجدولة وتتبع التكلفة، وقطع اتصالات SignalR الحية عند إلغاء الـ Session، واختبار لـ `NotificationCleanup`. الـ Migration مع C1.

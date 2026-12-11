@@ -13,7 +13,9 @@ using SouqSharm.SharedKernel.Abstractions;
 namespace SouqSharm.Identity.Api.Security;
 
 /// <summary>
-/// How every request is authenticated: the Bearer header (mobile) or the access cookie (web), then strict JWT checks
+/// How every request is authenticated: the Bearer header (mobile), the access cookie (web), or — only under the
+/// notifications hub path, where a browser WebSocket cannot send a header — the access_token query value
+/// (HubAccessToken), then strict JWT checks
 /// (ES256 only, typ at+jwt, our kid, issuer, audience, lifetime with 30 s skew, signature required), then the session
 /// must still be active (logout/revoke are immediate).
 /// </summary>
@@ -47,7 +49,7 @@ internal static class JwtAuthenticationSetup
                 };
                 options.Events = new JwtBearerEvents
                 {
-                    OnMessageReceived = ReadTokenFromCookie,
+                    OnMessageReceived = ReadToken,
                     OnTokenValidated = EnsureSessionIsActive,
                 };
             });
@@ -71,11 +73,24 @@ internal static class JwtAuthenticationSetup
         return services;
     }
 
-    private static Task ReadTokenFromCookie(MessageReceivedContext context)
+    private static Task ReadToken(MessageReceivedContext context)
     {
         // A Bearer header always wins (mobile, server-to-server).
-        if (string.IsNullOrEmpty(context.Request.Headers.Authorization)
-            && context.Request.Cookies.TryGetValue(AuthCookies.AccessToken, out var token)
+        if (!string.IsNullOrEmpty(context.Request.Headers.Authorization))
+        {
+            return Task.CompletedTask;
+        }
+
+        // SignalR in a browser: the WebSocket cannot carry a header, so the hub path alone may carry the
+        // token in the query string. It is validated exactly like a Bearer token (session included), and
+        // HubAccessToken refuses every other path, so the REST API never accepts a query token.
+        if (HubAccessToken.Read(context.Request) is { } hubToken)
+        {
+            context.Token = hubToken;
+            return Task.CompletedTask;
+        }
+
+        if (context.Request.Cookies.TryGetValue(AuthCookies.AccessToken, out var token)
             && !string.IsNullOrEmpty(token))
         {
             context.Token = token;

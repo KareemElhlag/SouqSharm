@@ -108,11 +108,32 @@ public abstract partial class ModuleDbContext(DbContextOptions options) : DbCont
     {
         ArgumentNullException.ThrowIfNull(action);
 
-        if (_currentTransaction is null)
+        if (!TryEnqueuePostCommitAction(action))
         {
             throw new InvalidOperationException("No transaction is open: run the side effect directly after SaveChangesAsync.");
         }
+    }
 
-        _postCommitActions.Add(action);
+    public bool TryEnqueuePostCommitAction(Func<CancellationToken, Task> action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+
+        if (_currentTransaction is not null)
+        {
+            _postCommitActions.Add(action);
+            return true;
+        }
+
+        // Joined another module's transaction (IJoinsAmbientTransaction): the owner runs it after that commit,
+        // so the side effect never fires for rows a rollback is about to erase.
+        if (this is IJoinsAmbientTransaction
+            && TryGetAppService<AmbientTransaction>() is { Transaction: not null } ambient
+            && !ReferenceEquals(ambient.Owner, this))
+        {
+            ambient.EnqueuePostCommitAction(action);
+            return true;
+        }
+
+        return false;
     }
 }

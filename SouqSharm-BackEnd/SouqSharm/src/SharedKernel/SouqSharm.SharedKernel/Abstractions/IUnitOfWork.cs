@@ -41,6 +41,14 @@ public interface IUnitOfWork
     void EnqueuePostCommitAction(Func<CancellationToken, Task> action);
 
     /// <summary>
+    /// Like <see cref="EnqueuePostCommitAction"/>, but answers instead of throwing when no transaction is open:
+    /// true = queued, it runs after the commit (this unit of work's own transaction, or the ambient transaction
+    /// another module opened and this one joined); false = nothing is open, so what was just saved is already
+    /// committed and the caller runs the side effect itself, right away.
+    /// </summary>
+    bool TryEnqueuePostCommitAction(Func<CancellationToken, Task> action) => false;
+
+    /// <summary>
     /// Pessimistic row lock (<c>SELECT … FOR UPDATE</c>) on <paramref name="entity"/>'s row, then reloads the entity so the
     /// caller works on the values that are current under the lock. Only inside <see cref="ExecuteInTransactionAsync{TResult}(Func{CancellationToken, Task{TResult}}, TransactionOptions?, CancellationToken)"/>;
     /// the lock is held until the transaction ends. Waiting longer than <paramref name="timeout"/> (default 2 s) fails with

@@ -13,6 +13,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Optional Redis backplane for the SignalR hub (Notifications:Realtime), off unless configured. -->
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SouqSharm.SharedServices.NotificationCenter.Infrastructure\SouqSharm.SharedServices.NotificationCenter.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\Hosting\SouqSharm.Api.Shared\SouqSharm.Api.Shared.csproj" />
   </ItemGroup>

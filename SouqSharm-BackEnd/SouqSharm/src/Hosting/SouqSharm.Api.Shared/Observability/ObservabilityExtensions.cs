@@ -53,7 +53,20 @@ public static class ObservabilityExtensions
             .WithTracing(tracing =>
             {
                 tracing
-                    .AddAspNetCoreInstrumentation(o => o.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase))
+                    .AddAspNetCoreInstrumentation(o =>
+                    {
+                        o.Filter = context => !context.Request.Path.StartsWithSegments("/health", StringComparison.OrdinalIgnoreCase);
+
+                        // The SignalR hub token rides the query string (HubAccessToken); it must never
+                        // reach a trace exporter through the url.query tag.
+                        o.EnrichWithHttpRequest = (activity, request) =>
+                        {
+                            if (request.Query.ContainsKey("access_token"))
+                            {
+                                activity.SetTag("url.query", "access_token=REDACTED");
+                            }
+                        };
+                    })
                     .AddHttpClientInstrumentation()
                     .AddSource("Npgsql")
                     .AddSource(SouqTelemetry.Name);

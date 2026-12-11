@@ -123,6 +123,47 @@ public sealed class AmbientTransactionTests(PostgresFixture fixture) : IClassFix
         Assert.True(await MessageExistsAsync(provider, after));
     }
 
+    [Fact]
+    public async Task ParticipantPostCommitAction_RunsAfterTheOwnerCommits_AndIsDroppedOnRollback()
+    {
+        // What the realtime push relies on (ADR-0015): a joining context queues a side effect for after the
+        // owner's commit, so it never fires for rows a rollback erases.
+        await using var provider = await BuildProviderAsync();
+        var log = new List<string>();
+
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var catalog = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
+            var inbox = scope.ServiceProvider.GetRequiredService<InboxDbContext>();
+
+            // Outside any transaction there is nothing to wait for: the caller runs it itself.
+            Assert.False(((IUnitOfWork)inbox).TryEnqueuePostCommitAction(_ => Task.CompletedTask));
+
+            var committed = await ((IUnitOfWork)catalog).ExecuteInTransactionAsync(async ct =>
+            {
+                inbox.Messages.Add(new Counter(Guid.NewGuid()));
+                await inbox.SaveChangesAsync(ct);
+                Assert.True(((IUnitOfWork)inbox).TryEnqueuePostCommitAction(
+                    _ => { log.Add("after-commit"); return Task.CompletedTask; }));
+                Assert.Empty(log);
+                return Result.Success();
+            }, cancellationToken: Ct);
+            Assert.True(committed.IsSuccess);
+            Assert.Equal(["after-commit"], log);
+
+            var rolledBack = await ((IUnitOfWork)catalog).ExecuteInTransactionAsync(async ct =>
+            {
+                inbox.Messages.Add(new Counter(Guid.NewGuid()));
+                await inbox.SaveChangesAsync(ct);
+                Assert.True(((IUnitOfWork)inbox).TryEnqueuePostCommitAction(
+                    _ => { log.Add("after-rollback"); return Task.CompletedTask; }));
+                return Result.Failure(new Error(SharedKernelErrorCodes.General.Unexpected));
+            }, cancellationToken: Ct);
+            Assert.True(rolledBack.IsFailure);
+            Assert.Equal(["after-commit"], log);
+        }
+    }
+
     private static async Task<int> ProductsAsync(ServiceProvider provider, string name)
     {
         await using var scope = provider.CreateAsyncScope();

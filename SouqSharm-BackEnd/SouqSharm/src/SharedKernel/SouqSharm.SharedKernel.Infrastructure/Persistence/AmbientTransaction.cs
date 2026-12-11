@@ -19,6 +19,7 @@ public interface IJoinsAmbientTransaction;
 public sealed class AmbientTransaction
 {
     private readonly List<DbContext> _participants = [];
+    private readonly List<Func<CancellationToken, Task>> _postCommitActions = [];
 
     internal DbContext? Owner { get; private set; }
 
@@ -34,6 +35,7 @@ public sealed class AmbientTransaction
         Owner = owner;
         Transaction = transaction;
         _participants.Clear();
+        _postCommitActions.Clear();
         return true;
     }
 
@@ -45,6 +47,12 @@ public sealed class AmbientTransaction
         }
     }
 
+    /// <summary>
+    /// A participant's side effect for after the shared transaction commits (e.g. a realtime push for a
+    /// notification saved inside it): the owner runs these once it commits, and a rollback drops them.
+    /// </summary>
+    internal void EnqueuePostCommitAction(Func<CancellationToken, Task> action) => _postCommitActions.Add(action);
+
     /// <summary>The shared transaction rolled back: what the participants saved in it is gone, so they forget it too.</summary>
     internal void RolledBack()
     {
@@ -54,16 +62,23 @@ public sealed class AmbientTransaction
         }
 
         _participants.Clear();
+        _postCommitActions.Clear();
     }
 
-    internal void Close(DbContext owner)
+    /// <summary>Closes the ambient transaction and hands the participants' post-commit actions to the owner.</summary>
+    internal IReadOnlyList<Func<CancellationToken, Task>> Close(DbContext owner)
     {
-        if (ReferenceEquals(Owner, owner))
+        if (!ReferenceEquals(Owner, owner))
         {
-            Owner = null;
-            Transaction = null;
-            _participants.Clear();
+            return [];
         }
+
+        Owner = null;
+        Transaction = null;
+        _participants.Clear();
+        var actions = _postCommitActions.ToArray();
+        _postCommitActions.Clear();
+        return actions;
     }
 }
 

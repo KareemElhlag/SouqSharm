@@ -23,6 +23,7 @@ public sealed class NotificationService(
     INotificationCenterUnitOfWork unitOfWork,
     IOutboxSignal signal,
     IDomainEventIdempotency idempotency,
+    IRealtimeNotificationPusher realtime,
     IClock clock) : INotificationService
 {
     public Task<Result> NotifyAsync(NotificationRequest request, CancellationToken cancellationToken = default) =>
@@ -73,10 +74,12 @@ public sealed class NotificationService(
         var channels = request.Channels is null ? template.Channels : template.Channels.Intersect(request.Channels).ToArray();
         var now = clock.UtcNow;
         var queued = false;
+        Notification? saved = null;
 
         if (channels.Contains(NotificationChannel.InApp))
         {
-            notifications.Add(Notification.Create(recipient.UserId, template.Key, message.Title, message.Body, data: null, now));
+            saved = Notification.Create(recipient.UserId, template.Key, message.Title, message.Body, data: null, now);
+            notifications.Add(saved);
         }
 
         if (channels.Contains(NotificationChannel.Email) && !string.IsNullOrWhiteSpace(recipient.Email))
@@ -97,6 +100,41 @@ public sealed class NotificationService(
             signal.Notify();
         }
 
+        if (saved is not null)
+        {
+            await PushRealtimeAsync(saved, cancellationToken).ConfigureAwait(false);
+        }
+
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Instant delivery, strictly after the save: the inbox row is the record, SignalR is only the doorbell.
+    /// Inside a transaction (the domain-event dispatcher's, which this context joined) the push waits for the
+    /// commit, so a rollback never announces a notification that does not exist; standalone, the save above
+    /// already committed and the push goes now. Either way a push failure changes nothing — the notification
+    /// stays in the inbox and the queued email is untouched.
+    /// </summary>
+    private async Task PushRealtimeAsync(Notification saved, CancellationToken cancellationToken)
+    {
+        var push = new RealtimeNotification(
+            saved.Id, saved.UserId, saved.TemplateKey, saved.Title, saved.Body, saved.Data, saved.CreatedAtUtc, saved.ReadAtUtc);
+
+        async Task SendAsync(CancellationToken ct)
+        {
+            try
+            {
+                await realtime.PushAsync(push, ct).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // Best-effort by contract (the pusher logs it): never fail the save, never re-send the email.
+            }
+        }
+
+        if (!unitOfWork.TryEnqueuePostCommitAction(SendAsync))
+        {
+            await SendAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 }

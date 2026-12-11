@@ -1,6 +1,6 @@
 # ADR-0014 — إشعارات البيزنس عبر Domain Events
 
-- **الحالة:** معتمد — 2026-12-11 (KaRim: المرحلة 1 من مهمة إشعارات SouqSharm بالإيفنتس + SignalR؛ SignalR مرحلة لاحقة)
+- **الحالة:** معتمد — 2026-12-11 (KaRim: المرحلة 1 من مهمة إشعارات SouqSharm بالإيفنتس + SignalR؛ SignalR اتنفذت في المرحلة 2 — ADR-0015)
 
 ## السياق
 بعد ADR-0013 (Transactional Outbox موثوق، At-Least-Once، `domain_event_processed` للـ Idempotency) كان صفر مستهلكي بيزنس، وكل الإشعارات نداءات صريحة من الـ Command Handlers جوه ترانزاكشن القرار (أو بعد الـ Commit في تنبيه تغيير كلمة السر). الجرد من الكود: 21 قالبًا (الكل InApp ما عدا `ID.Password.Changed` ‏InApp+Email)، و45 نوع Domain Event. 16 إيفنت منهم ليهم سلوك إشعار موجود فعلًا، ورفض العرض (`ProductOffer.Reject`) كان بيبعت إشعار صريح من غير ما يرفع إيفنت أصلًا، وباقي 29 إيفنت مالوش قالب ولا سلوك إشعار.

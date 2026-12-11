@@ -71,7 +71,13 @@ public abstract partial class ModuleDbContext
                     _currentTransaction = null;
                     if (ownsAmbient)
                     {
-                        ambient!.Close(this);
+                        // Participants' post-commit actions run with this context's own — after the commit
+                        // above, and only then; a rollback (committed == false) drops them with the rows.
+                        var participantActions = ambient!.Close(this);
+                        if (committed)
+                        {
+                            _postCommitActions.AddRange(participantActions);
+                        }
                     }
                 }
             },
