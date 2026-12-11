@@ -65,7 +65,7 @@
 - **الأسرار:** أي رسالة `ContainsSecret` (أكواد OTP) بيتمسح محتواها (`{}`) أول ما توصل لحالة نهائية.
 - التسليم **at-least-once**: لو السيرفر وقع بين الإرسال والحفظ ممكن الرسالة تتبعت مرتين (أحسن من إنها تضيع).
 - **لازم مزود إيميل:** من غيره التشغيل بيوقف. SMS اختياري (من غير مزود الرسالة بتفشل لحد ما تبقى `Dead`).
-- `NotificationCleanup` كل يوم: المقروء أقدم من 90 يوم، والـ Outbox النهائي (`Sent`/`Dead`/`Expired` من `completed_at_utc`) أقدم من `CompletedMessageRetentionDays` (30 يوم). قرار 2026-12-11 (مرحلة تنظيف احتفاظ الـ Domain Event Outbox، ADR-0013): سياسة الـ `Dead` بتاعة إيفنتات الدومين (90 يوم للفحص اليدوي) **ما اتطبقتش هنا** — صف الإيميل سجل تسليم شايل مستلم ومحتوى، والإشعار نفسه سجل Inbox منفصل بيقعد 90 يوم مقروء، فإطالة الـ `Dead` كانت هتطوّل احتفاظ بيانات شخصية من غير أداة Replay. جدولا إيفنتات الدومين (`platform.domain_event_outbox`/`domain_event_processed`) ليهم تنظيفهم المنفصل بدفعات محدودة: `Dispatched` و`processed` بعد 30 يوم (والـ `processed` بس لو الإيفنت مش `Pending`)، و`Dead` بعد 90 يوم من `dead_at_utc`، والـ `Pending` ما بيتمسحش أبدًا — التفاصيل والمقايضات في ADR-0013.
+- `NotificationCleanup` كل يوم: المقروء أقدم من 90 يوم، والـ Outbox النهائي (`Sent`/`Dead`/`Expired` من `completed_at_utc`) أقدم من `CompletedMessageRetentionDays` (30 يوم). قرار 2026-12-11 (مرحلة تنظيف احتفاظ الـ Domain Event Outbox، ADR-0013): سياسة الـ `Dead` بتاعة إيفنتات الدومين (90 يوم للفحص اليدوي) **ما اتطبقتش هنا** — صف الإيميل سجل تسليم شايل مستلم ومحتوى، والإشعار نفسه سجل Inbox منفصل بيقعد 90 يوم مقروء، فإطالة الـ `Dead` كانت هتطوّل احتفاظ بيانات شخصية من غير أداة Replay. جدولا إيفنتات الدومين (`platform.domain_event_outbox`/`domain_event_processed`) ليهم تنظيفهم المنفصل بدفعات محدودة: `Dispatched` و`processed` بعد 30 يوم (والـ `processed` بس لو الإيفنت مش `Pending`)، و`Dead` بعد 90 يوم من `dead_at_utc`، والـ `Pending` ما بيتمسحش أبدًا — التفاصيل والمقايضات في ADR-0013. الحذف نفسه بقى بدفعات محدودة (2026-12-11، إغلاق المتبقي الموثق): كل دفعة جملة `DELETE` واحدة لحد `CleanupBatchSize` (500) صف الأقدم أولًا بتحجز صفوفها بـ `FOR UPDATE SKIP LOCKED` — نفس نمط الـ Dispatchers وتنظيف إيفنتات الدومين — فنسخ الـ API المتعددة بتنضف دفعات منفصلة والقفل عمره دفعة واحدة، والتشغيل بيقف عند `CleanupMaxBatchesPerRun` (200 دفعة/فئة) ويسجل تحذير والباقي للتشغيل الجاي. سياسة الاحتفاظ ما اتغيرتش: غير المقروء والـ `Pending` ما بيتمسحوش أبدًا مهما كان عمرهم، وصف نهائي من غير `completed_at_utc` يفضل (عمر مجهول). القيمتين في قسم `Notifications:Outbox` (افتراضيات في الكود، مش في `appsettings.json` المتتبع) وأي قيمة غير موجبة بتوقف التشغيل. التيستس: `NotificationCleanupTests` على PostgreSQL حقيقية (حدود الاحتفاظ، غير المقروء/الـ `Pending`/مجهول العمر يفضلوا، سقف الدفعات يسيب الباقي للتشغيل الجاي، تشغيل تاني ما يمسحش حاجة).
 
 ## القوالب (`*.notifications.json`)
 كل موديول عنده ملف (Identity: `src/Modules/Identity/SouqSharm.Identity.Domain/Notifications/Identity.notifications.json`) بيتنسخ للـ output:
@@ -80,7 +80,8 @@
 ## الإعدادات
 ```json
 "Notifications": { "Outbox": { "BatchSize": 20, "PollSeconds": 2, "MaxAttempts": 5, "RetryMinutes": [1, 5, 15, 60, 240],
-                               "ReadNotificationRetentionDays": 90, "CompletedMessageRetentionDays": 30 },
+                               "ReadNotificationRetentionDays": 90, "CompletedMessageRetentionDays": 30,
+                               "CleanupBatchSize": 500, "CleanupMaxBatchesPerRun": 200 },
                    "Realtime": { "RedisConnectionString": "", "RedisChannelPrefix": "souqsharm-signalr" } }
 ```
 أي قيمة صفر أو سالبة بتوقف التشغيل.
@@ -93,4 +94,4 @@
 5. **الاختبارات:** اختبار مستهلك (إيفنت ← مستلم وقالب وباراميترز صح، وحالات الصمت)، وإن إعادة تسليم نفس الإيفنت ما تعملش إشعار ولا إيميل تاني (نمط `NotifyOnceTests` وتيستات مستهلكي الموديولات)، ولو الإشعار بيعدي على الـ API فاختبار وصول زي `NotificationsApiTests`. الدفع اللحظي مش محتاج شغل إضافي: أي صف Inbox بيتدفع لصاحبه تلقائيًا بعد الـ Commit.
 
 ## مؤجل
-Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، والأولويات والجدولة وتتبع التكلفة، واختبار لـ `NotificationCleanup`. الـ Migration مع C1.
+Push و SMS و WhatsApp (العقود موجودة)، وتفضيلات المستخدم للقنوات، و `Data` للعميل (لينك/معرف) في `NotificationRequest`، والقوالب في قاعدة البيانات ولوحة إدارة، والأولويات والجدولة وتتبع التكلفة. دي قرارات منتج/قنوات جديدة مش بنود إغلاق صغيرة، ففضلت مؤجلة لحد ما تتطلب صراحة. الـ Migration مع C1.
