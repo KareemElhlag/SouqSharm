@@ -11,7 +11,7 @@ if (!root) throw new Error('index.html has no #root element.');
 
 createRoot(root).render(
   <StrictMode>
-    <AppProviders session={runtime.session}>
+    <AppProviders session={runtime.session} transport={runtime.transport}>
       <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,

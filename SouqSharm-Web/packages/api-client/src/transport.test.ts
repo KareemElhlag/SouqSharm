@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ApiError, toDataError } from './errors';
 import { createTransport, CSRF_HEADER } from './transport';
 
-type Call = { url: string; method: string; headers: Headers; body: string | null };
+type Call = { url: string; method: string; headers: Headers; body: unknown };
 
 function json(status: number, body?: unknown, headers?: Record<string, string>): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -22,7 +22,7 @@ function setup(
       url: typeof url === 'string' ? url : url instanceof URL ? url.href : url.url,
       method: init?.method ?? 'GET',
       headers: new Headers(init?.headers),
-      body: typeof init?.body === 'string' ? init.body : null,
+      body: init?.body ?? null,
     };
     calls.push(call);
     const outcome = responder(call, calls.length - 1);
@@ -48,6 +48,17 @@ describe('transport requests', () => {
     expect(calls[0]?.url).toBe('/api/identity/me?page=2');
     expect(calls[0]?.headers.get(CSRF_HEADER)).toBeNull();
     expect(calls[0]?.headers.get('Accept-Language')).toBe('ar');
+  });
+
+  it('sends FormData as multipart: no JSON content type, CSRF still attached', async () => {
+    const { transport, calls } = setup(() => json(201, { id: 'f1' }));
+    const form = new FormData();
+    form.set('purpose', 'store-media');
+    form.set('file', new Blob(['x'], { type: 'image/png' }), 'a.png');
+    await transport.post('/files', { body: form });
+    expect(calls[0]?.body).toBe(form);
+    expect(calls[0]?.headers.get('Content-Type')).toBeNull();
+    expect(calls[0]?.headers.get(CSRF_HEADER)).toBe('csrf-value');
   });
 
   it.each(['POST', 'PUT', 'PATCH', 'DELETE'] as const)(

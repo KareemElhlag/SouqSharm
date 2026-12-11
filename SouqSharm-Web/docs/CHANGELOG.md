@@ -1,5 +1,12 @@
 # Changelog (SouqSharm-Web)
 
+## Vendor dashboard: full Vendor stage (2026-12-11)
+
+- Vendor screens for all 34 Vendor endpoints plus the shared notification inbox: dashboard summary (with not-linked state), my store (profile submission, location, media with review state/rejection reasons, read-only settings), products CRUD with variants/extras/media/stock/movements, stock by SKU + CSV import, offers, read-only orders and reviews, my files (upload/list/delete), notifications. Approval states and rejection reasons visible everywhere the API returns them; destructive actions confirmed; ar/en/ru texts.
+- Transport sends `FormData` bodies as multipart (file upload, stock CSV) with CSRF and no JSON content type. Product category picker uses the public category tree (one auxiliary endpoint); web coverage is now 106 of 170 (`docs/06-endpoint-coverage.md`, `docs/08-vendor-dashboard.md`).
+- Bookables/bookings stay deferred (shown as Deferred, no screens). Backend gaps documented in `docs/08-vendor-dashboard.md` (store settings team-only, merchant orders/reviews read-only, offers carry ids only, pending profile texts not readable).
+- Not included: customer/public screens, extra onboarding flows, web SignalR client, native Arabic/Russian review.
+
 ## Admin dashboard: full Admin stage (2026-12-11)
 
 - Stage 0 coverage map (`docs/06-endpoint-coverage.md`): all 170 controller endpoints classified (Admin 63, Vendor 34, customer/public 18, auth/onboarding 17, shared notifications 4, internal/health 5, Bookables deferred 29), each mapped to a screen and status.

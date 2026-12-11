@@ -25,6 +25,7 @@ export type TransportOptions = {
 
 export type RequestOptions<T> = {
   readonly query?: Readonly<Record<string, string | number | boolean | null | undefined>>;
+  /** A JSON value, or FormData for the multipart endpoints (file upload, stock CSV import). */
   readonly body?: unknown;
   /** Required by the API for checkout and booking creation. The caller makes it once per user intent. */
   readonly idempotencyKey?: string;
@@ -90,12 +91,13 @@ export function createTransport(options: TransportOptions): Transport {
 
   function headersFor(
     method: HttpMethod,
-    init: { hasBody: boolean; idempotencyKey?: string | undefined },
+    init: { hasBody: boolean; isFormData?: boolean; idempotencyKey?: string | undefined },
   ): Headers {
     const headers = new Headers({ Accept: 'application/json' });
     const language = options.language?.();
     if (language) headers.set('Accept-Language', language);
-    if (init.hasBody) headers.set('Content-Type', 'application/json');
+    // FormData carries its own multipart boundary: the browser must set that header itself.
+    if (init.hasBody && !init.isFormData) headers.set('Content-Type', 'application/json');
     if (init.idempotencyKey) headers.set('Idempotency-Key', init.idempotencyKey);
     if (!SAFE_METHODS.has(method)) {
       const csrf = readCookie(CSRF_COOKIE);
@@ -112,11 +114,12 @@ export function createTransport(options: TransportOptions): Transport {
     const timeout = AbortSignal.timeout(timeoutMs);
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
     const hasBody = init.body !== undefined;
+    const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
     try {
       return await doFetch(url, {
         method,
-        headers: headersFor(method, { hasBody, idempotencyKey: init.idempotencyKey }),
-        body: hasBody ? JSON.stringify(init.body) : null,
+        headers: headersFor(method, { hasBody, isFormData, idempotencyKey: init.idempotencyKey }),
+        body: hasBody ? (isFormData ? (init.body as FormData) : JSON.stringify(init.body)) : null,
         credentials: 'same-origin',
         signal,
       });

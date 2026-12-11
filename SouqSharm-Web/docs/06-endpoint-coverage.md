@@ -1,7 +1,7 @@
 # خريطة تغطية الـEndpoints — داشبوردات SouqSharm Web (المرحلة 0)
 
 > جُردت من كود الكنترولرز في الباك إند (سمات `Route`/`Http*`/`RequirePermission`/`Authorize`) عند `f1a5a69`، لا من نسخة OpenAPI قديمة.
-> الحالة النهائية بعد إغلاق مرحلة Admin: كل Admin ‏(63) والإشعارات المشتركة (4) لها شاشات حقيقية في داشبورد الستاف.
+> الحالة بعد إغلاق مرحلتي Admin وVendor: كل Admin ‏(63) وVendor ‏(34) والإشعارات المشتركة (4) لها شاشات حقيقية في داشبورداتها.
 
 ## الأرقام الإجمالية
 
@@ -18,13 +18,17 @@
 | خارج الكنترولرز: `GET /` + `GET /health` + `GET /health/live` + `GET /health/ready` + OpenAPI + SignalR hub `/hubs/notifications` |       6 |
 
 قبل مرحلة Admin: المغطى فعليًا في الويب = تسجيل الدخول والجلسة (`login`/`me`/`logout`/`refresh`) + `GET /api/admin/me` + `GET /api/admin/stores` = **6 من 170**.
-بعد مرحلة Admin: المغطى في الويب = **71 من 170** (6 قبلها + 65 جديدة: 61 Admin متبقية + 4 إشعارات). المتبقي: Vendor ‏34 وAuth-Onboarding ‏13 غير المغطاة وعميل-عام 18 وداخلي 5 وBookables مؤجل 29.
+بعد مرحلة Admin: المغطى في الويب = **71 من 170** (6 قبلها + 65 جديدة: 61 Admin متبقية + 4 إشعارات).
+بعد مرحلة Vendor: المغطى في الويب = **106 من 170** (71 + 34 Vendor + 1 مساعد: `GET /api/product-categories` العامة تُستخدم منتقي تصنيف في إنشاء/تعديل منتج التاجر). المتبقي: Auth-Onboarding ‏13 غير المغطاة وعميل-عام 17 وداخلي 5 وBookables مؤجل 29.
 
 ## فجوات باك إند معروفة قبل البناء
 
 - **مراجعة تعديل بروفايل المتجر**: `StoreDetailsResponse` يعيد `pendingRevisionId` فقط، ولا يعيد نصوص التعديل المنتظر (الاسم/الوصف بلغة المصدر)، بينما الاعتماد يطلب إرسال الترجمات كاملة. الشاشة ستعرض النموذج قابلًا للتحرير مبدئيًا من النصوص المعتمدة الحالية مع تنبيه صريح، والفجوة: لا يوجد Endpoint/حقل لقراءة محتوى الـrevision المنتظر قبل اعتماده.
 - **العروض**: `OfferListItem` لا يحمل اسم المنتج ولا اسم المتجر (Ids فقط) ولا يوجد `GET /api/admin/offers/{id}`؛ الشاشة تعرض الـIds مع رابط للمنتج، والفجوة موثقة هنا بدل اختراع بيانات.
 - **مزامنة المخزون**: `POST /api/admin/stores/{id}/inventory-sync` يطلب اسم `source` حرًا، ولا يوجد Endpoint يسرد مصادر المخزون المسجلة؛ الشاشة تطلب الاسم نصيًا كما هو في العقد.
+- **إعدادات متجر التاجر**: لا Endpoint للمالك لتعديل القدرات/العملة/التواصل المباشر/ظهور العنوان/360 (كلها Admin فقط)؛ شاشة «متجري» تعرضها للقراءة فقط مع تنبيه صريح. للمالك فقط: البروفايل (طلب اعتماد)، الموقع (فوري)، والميديا (طلب اعتماد).
+- **طلبات وتقييمات التاجر للقراءة فقط**: لا Endpoint لتغيير حالة طلب أو الرد على تقييم من حساب التاجر (الفريق يحرّك الطلبات)؛ الشاشات تعرض ذلك صراحة ولا تخترع إجراءً.
+- **عروض التاجر**: `OfferListItem` بلا اسم منتج؛ الشاشة تحلّ الاسم من منتجات التاجر (أول صفحة) وتربط بصفحة المنتج، والاسم يظهر Id إن لم يكن في الصفحة.
 - **إعدادات المنصة**: قوالب رسائل الحجز (`bookingMessageTemplates`) جزء من عقد الإعدادات لكن الحجز مؤجل؛ تُعرض للقراءة فقط ولا تُحرَّر في هذه المرحلة.
 
 ## Admin (63)
@@ -97,74 +101,74 @@
 
 ## مشترك (إشعارات) (4)
 
-| Endpoint                                 | الصلاحية | الشاشة                                                      | الحالة              |
-| ---------------------------------------- | -------- | ----------------------------------------------------------- | ------------------- |
-| `GET /api/notifications`                 | مصادق    | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | موجود — مرحلة Admin |
-| `GET /api/notifications/unread-count`    | مصادق    | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | موجود — مرحلة Admin |
-| `POST /api/notifications/{id:guid}/read` | مصادق    | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | موجود — مرحلة Admin |
-| `POST /api/notifications/read-all`       | مصادق    | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | موجود — مرحلة Admin |
+| Endpoint                                 | الصلاحية | الشاشة                                     | الحالة              |
+| ---------------------------------------- | -------- | ------------------------------------------ | ------------------- |
+| `GET /api/notifications`                 | مصادق    | Admin + Vendor: الإشعارات `/notifications` | موجود — مرحلة Admin |
+| `GET /api/notifications/unread-count`    | مصادق    | Admin + Vendor: الإشعارات `/notifications` | موجود — مرحلة Admin |
+| `POST /api/notifications/{id:guid}/read` | مصادق    | Admin + Vendor: الإشعارات `/notifications` | موجود — مرحلة Admin |
+| `POST /api/notifications/read-all`       | مصادق    | Admin + Vendor: الإشعارات `/notifications` | موجود — مرحلة Admin |
 
 ## Vendor (34)
 
-| Endpoint                                                            | الصلاحية | الشاشة               | الحالة                         |
-| ------------------------------------------------------------------- | -------- | -------------------- | ------------------------------ |
-| `GET /api/merchant/dashboard/summary`                               | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/orders`                                          | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/orders/{id:guid}`                                | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products`                                       | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/products`                                        | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/products/{id:guid}`                              | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/products/{id:guid}`                              | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products/{id:guid}/variants`                    | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/products/{id:guid}/variants/{variantId:guid}`    | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/merchant/products/{id:guid}/variants/{variantId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products/{id:guid}/extras`                      | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/products/{id:guid}/extras/{extraId:guid}`        | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/merchant/products/{id:guid}/extras/{extraId:guid}`     | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products/{id:guid}/media`                       | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/merchant/products/{id:guid}/media`                     | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products/{id:guid}/archive`                     | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/products/{id:guid}/unarchive`                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/products/{id:guid}/stock-movements`              | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/stock`                                           | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/stock/import`                                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/offers`                                          | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/offers`                                         | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/offers/{id:guid}`                                | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/merchant/offers/{id:guid}`                             | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/store/reviews`                                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/merchant/store`                                           | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/store/profile`                                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/store/location`                                  | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/merchant/store/media`                                    | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `PUT /api/merchant/store/media/{mediaId:guid}`                      | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/merchant/store/media/{mediaId:guid}`                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/files`                                                   | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/files/mine`                                               | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/files/{id:guid}`                                       | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| Endpoint                                                            | الصلاحية | الشاشة                                                         | الحالة               |
+| ------------------------------------------------------------------- | -------- | -------------------------------------------------------------- | -------------------- |
+| `GET /api/merchant/dashboard/summary`                               | merchant | Vendor: الرئيسية `/`                                           | موجود — مرحلة Vendor |
+| `GET /api/merchant/orders`                                          | merchant | Vendor: طلباتي `/orders` (قراءة فقط)                           | موجود — مرحلة Vendor |
+| `GET /api/merchant/orders/{id:guid}`                                | merchant | Vendor: تفاصيل الطلب `/orders/:id` (قراءة فقط)                 | موجود — مرحلة Vendor |
+| `POST /api/merchant/products`                                       | merchant | Vendor: منتجاتي — إنشاء `/products`                            | موجود — مرحلة Vendor |
+| `GET /api/merchant/products`                                        | merchant | Vendor: منتجاتي `/products`                                    | موجود — مرحلة Vendor |
+| `GET /api/merchant/products/{id:guid}`                              | merchant | Vendor: تفاصيل المنتج `/products/:id`                          | موجود — مرحلة Vendor |
+| `PUT /api/merchant/products/{id:guid}`                              | merchant | Vendor: تفاصيل المنتج — تعديل `/products/:id`                  | موجود — مرحلة Vendor |
+| `POST /api/merchant/products/{id:guid}/variants`                    | merchant | Vendor: تفاصيل المنتج — Variants                               | موجود — مرحلة Vendor |
+| `PUT /api/merchant/products/{id:guid}/variants/{variantId:guid}`    | merchant | Vendor: تفاصيل المنتج — Variants                               | موجود — مرحلة Vendor |
+| `DELETE /api/merchant/products/{id:guid}/variants/{variantId:guid}` | merchant | Vendor: تفاصيل المنتج — Variants                               | موجود — مرحلة Vendor |
+| `POST /api/merchant/products/{id:guid}/extras`                      | merchant | Vendor: تفاصيل المنتج — Extras                                 | موجود — مرحلة Vendor |
+| `PUT /api/merchant/products/{id:guid}/extras/{extraId:guid}`        | merchant | Vendor: تفاصيل المنتج — Extras                                 | موجود — مرحلة Vendor |
+| `DELETE /api/merchant/products/{id:guid}/extras/{extraId:guid}`     | merchant | Vendor: تفاصيل المنتج — Extras                                 | موجود — مرحلة Vendor |
+| `POST /api/merchant/products/{id:guid}/media`                       | merchant | Vendor: تفاصيل المنتج — ميديا (رفع ثم ربط)                     | موجود — مرحلة Vendor |
+| `DELETE /api/merchant/products/{id:guid}/media`                     | merchant | Vendor: تفاصيل المنتج — ميديا                                  | موجود — مرحلة Vendor |
+| `POST /api/merchant/products/{id:guid}/archive`                     | merchant | Vendor: تفاصيل المنتج — أرشفة                                  | موجود — مرحلة Vendor |
+| `POST /api/merchant/products/{id:guid}/unarchive`                   | merchant | Vendor: تفاصيل المنتج — إرجاع من الأرشيف                       | موجود — مرحلة Vendor |
+| `GET /api/merchant/products/{id:guid}/stock-movements`              | merchant | Vendor: تفاصيل المنتج — سجل المخزون                            | موجود — مرحلة Vendor |
+| `PUT /api/merchant/stock`                                           | merchant | Vendor: المخزون `/stock` + تفاصيل المنتج                       | موجود — مرحلة Vendor |
+| `POST /api/merchant/stock/import`                                   | merchant | Vendor: المخزون — استيراد CSV `/stock`                         | موجود — مرحلة Vendor |
+| `GET /api/merchant/offers`                                          | merchant | Vendor: عروضي `/offers`                                        | موجود — مرحلة Vendor |
+| `POST /api/merchant/offers`                                         | merchant | Vendor: عروضي — إنشاء `/offers`                                | موجود — مرحلة Vendor |
+| `PUT /api/merchant/offers/{id:guid}`                                | merchant | Vendor: عروضي — تعديل `/offers`                                | موجود — مرحلة Vendor |
+| `DELETE /api/merchant/offers/{id:guid}`                             | merchant | Vendor: عروضي — إلغاء `/offers`                                | موجود — مرحلة Vendor |
+| `GET /api/merchant/store/reviews`                                   | merchant | Vendor: تقييماتي `/reviews` (قراءة فقط)                        | موجود — مرحلة Vendor |
+| `GET /api/merchant/store`                                           | merchant | Vendor: متجري `/store`                                         | موجود — مرحلة Vendor |
+| `PUT /api/merchant/store/profile`                                   | merchant | Vendor: متجري — طلب تعديل بروفايل `/store`                     | موجود — مرحلة Vendor |
+| `PUT /api/merchant/store/location`                                  | merchant | Vendor: متجري — الموقع `/store`                                | موجود — مرحلة Vendor |
+| `POST /api/merchant/store/media`                                    | merchant | Vendor: متجري — إضافة صورة `/store`                            | موجود — مرحلة Vendor |
+| `PUT /api/merchant/store/media/{mediaId:guid}`                      | merchant | Vendor: متجري — استبدال صورة `/store`                          | موجود — مرحلة Vendor |
+| `DELETE /api/merchant/store/media/{mediaId:guid}`                   | merchant | Vendor: متجري — حذف صورة `/store`                              | موجود — مرحلة Vendor |
+| `POST /api/files`                                                   | merchant | Vendor: ملفاتي — رفع `/files` (+ رفع داخل ميديا المتجر/المنتج) | موجود — مرحلة Vendor |
+| `GET /api/files/mine`                                               | merchant | Vendor: ملفاتي `/files`                                        | موجود — مرحلة Vendor |
+| `DELETE /api/files/{id:guid}`                                       | merchant | Vendor: ملفاتي — حذف `/files`                                  | موجود — مرحلة Vendor |
 
 ## عميل-عام (18)
 
-| Endpoint                               | الصلاحية   | الشاشة                              | الحالة      |
-| -------------------------------------- | ---------- | ----------------------------------- | ----------- |
-| `GET /api/cart`                        | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `POST /api/cart/lines`                 | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `PUT /api/cart/lines/{lineId:guid}`    | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `DELETE /api/cart/lines/{lineId:guid}` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `POST /api/checkout`                   | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/orders`                      | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/orders/{id:guid}`            | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/products`                    | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/products/{id:guid}`          | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/product-categories`          | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/offers`                      | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/{target:regex(^(stores       | products   | activities                          | courses     | services)$)}/{targetId:guid}/reviews`      | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `PUT /api/{target:regex(^(stores       | products   | activities                          | courses     | services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `DELETE /api/{target:regex(^(stores    | products   | activities                          | courses     | services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/store-categories`            | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/stores`                      | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/stores/{id:guid}`            | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
-| `GET /api/files/content/{**key}`       | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| Endpoint                               | الصلاحية   | الشاشة                                              | الحالة                       |
+| -------------------------------------- | ---------- | --------------------------------------------------- | ---------------------------- |
+| `GET /api/cart`                        | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `POST /api/cart/lines`                 | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `PUT /api/cart/lines/{lineId:guid}`    | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `DELETE /api/cart/lines/{lineId:guid}` | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `POST /api/checkout`                   | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/orders`                      | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/orders/{id:guid}`            | individual | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/products`                    | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/products/{id:guid}`          | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/product-categories`          | عام        | Vendor: منتقي تصنيف المنتج (مساعد) + واجهة عميل/عام | موجود — مرحلة Vendor (مساعد) |
+| `GET /api/offers`                      | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/{target:regex(^(stores       | products   | activities                                          | courses                      | services)$)}/{targetId:guid}/reviews`      | عام        | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `PUT /api/{target:regex(^(stores       | products   | activities                                          | courses                      | services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `DELETE /api/{target:regex(^(stores    | products   | activities                                          | courses                      | services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/store-categories`            | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/stores`                      | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/stores/{id:guid}`            | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
+| `GET /api/files/content/{**key}`       | عام        | واجهة عميل/عام (موبايل أو موقع عام)                 | غير داشبورد                  |
 
 ## Auth-Onboarding (17)
 
