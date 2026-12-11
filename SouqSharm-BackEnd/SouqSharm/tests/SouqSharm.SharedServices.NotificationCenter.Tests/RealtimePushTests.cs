@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SouqSharm.SharedKernel.Abstractions;
 using SouqSharm.SharedKernel.Infrastructure.Events;
 using SouqSharm.SharedKernel.Primitives;
+using SouqSharm.SharedKernel.Results;
 using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.NotificationCenter.Application.Abstractions;
 using SouqSharm.SharedServices.NotificationCenter.Application.Sending;
@@ -14,6 +15,8 @@ namespace SouqSharm.SharedServices.NotificationCenter.Tests;
 /// <summary>
 /// Persist-then-push (ADR-0015): the realtime push happens after the inbox row is saved, and a broken or absent
 /// realtime transport never blocks the save or the queued email — SignalR is the doorbell, not the record.
+/// Inside a transaction (the domain-event dispatcher's) both doorbells — the email wake and the push — wait
+/// for the commit, and a rollback rings neither.
 /// </summary>
 public sealed class RealtimePushTests(OutboxDatabaseFixture fixture) : IClassFixture<OutboxDatabaseFixture>
 {
@@ -34,7 +37,7 @@ public sealed class RealtimePushTests(OutboxDatabaseFixture fixture) : IClassFix
 
         await using (var scope = fixture.Services().CreateAsyncScope())
         {
-            var result = await Service(scope.ServiceProvider, userId, pusher)
+            var result = await Service(scope.ServiceProvider, userId, pusher, new RecordingSignal())
                 .NotifyAsync(Request(userId), Ct);
             Assert.True(result.IsSuccess);
         }
@@ -61,7 +64,7 @@ public sealed class RealtimePushTests(OutboxDatabaseFixture fixture) : IClassFix
 
         await using (var scope = fixture.Services().CreateAsyncScope())
         {
-            var result = await Service(scope.ServiceProvider, userId, new ThrowingPusher())
+            var result = await Service(scope.ServiceProvider, userId, new ThrowingPusher(), new RecordingSignal())
                 .NotifyAsync(Request(userId), Ct);
             Assert.True(result.IsSuccess);
         }
@@ -69,20 +72,79 @@ public sealed class RealtimePushTests(OutboxDatabaseFixture fixture) : IClassFix
         await using var verify = fixture.Services().CreateAsyncScope();
         var context = verify.ServiceProvider.GetRequiredService<NotificationCenterDbContext>();
         Assert.Equal(1, await context.Notifications.CountAsync(n => n.UserId == userId, Ct));
-        var recipientPrefix = userId.ToString("N")[..8];
+        // Exact recipient: version-7 ids share their timestamp prefix, so a prefix match would count other tests.
         Assert.Equal(1, await context.OutboxMessages.CountAsync(
-            m => m.TemplateKey == "T.Push" && m.Recipient.Contains(recipientPrefix), Ct));
+            m => m.TemplateKey == "T.Push" && m.Recipient == $"push-{userId:N}@example.com", Ct));
+    }
+
+    [Fact]
+    public async Task InsideATransaction_EmailWakeAndPush_WaitForTheCommit()
+    {
+        var userId = Guid.CreateVersion7();
+        var pusher = new RecordingPusher();
+        var signal = new RecordingSignal();
+
+        await using var scope = fixture.Services().CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<NotificationCenterDbContext>();
+        var inside = await context.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var result = await Service(scope.ServiceProvider, userId, pusher, signal)
+                    .NotifyAsync(Request(userId), ct);
+                Assert.True(result.IsSuccess);
+                return (Wakes: signal.Wakes, Pushes: pusher.Pushed.Count);
+            },
+            cancellationToken: Ct);
+
+        // Saved but not committed: neither doorbell rang while the rows were still invisible to anyone else.
+        Assert.Equal((0, 0), inside);
+        Assert.Equal(1, signal.Wakes);
+        Assert.Single(pusher.Pushed);
+    }
+
+    [Fact]
+    public async Task RolledBackTransaction_RingsNeitherDoorbell_AndSavesNothing()
+    {
+        var userId = Guid.CreateVersion7();
+        var pusher = new RecordingPusher();
+        var signal = new RecordingSignal();
+
+        await using (var scope = fixture.Services().CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<NotificationCenterDbContext>();
+            var result = await context.ExecuteInTransactionAsync(
+                async ct =>
+                {
+                    var notify = await Service(scope.ServiceProvider, userId, pusher, signal)
+                        .NotifyAsync(Request(userId), ct);
+                    Assert.True(notify.IsSuccess);
+                    return Result.Failure(new Error("T.Rollback"));
+                },
+                cancellationToken: Ct);
+            Assert.True(result.IsFailure);
+        }
+
+        Assert.Equal(0, signal.Wakes);
+        Assert.Empty(pusher.Pushed);
+
+        await using var verify = fixture.Services().CreateAsyncScope();
+        var verifyContext = verify.ServiceProvider.GetRequiredService<NotificationCenterDbContext>();
+        Assert.Equal(0, await verifyContext.Notifications.CountAsync(n => n.UserId == userId, Ct));
+        Assert.Equal(0, await verifyContext.OutboxMessages.CountAsync(
+            m => m.TemplateKey == "T.Push" && m.Recipient == $"push-{userId:N}@example.com", Ct));
     }
 
     private static NotificationRequest Request(Guid userId) =>
         new(userId, "T.Push", new Dictionary<string, string> { ["order"] = "SO-9" });
 
-    private static NotificationService Service(IServiceProvider services, Guid userId, IRealtimeNotificationPusher pusher) =>
+    private static NotificationService Service(
+        IServiceProvider services, Guid userId, IRealtimeNotificationPusher pusher, IOutboxSignal signal) =>
         ActivatorUtilities.CreateInstance<NotificationService>(
             services,
             TemplateCatalog.Load([("t.notifications.json", Templates)]),
             new Recipients(userId),
             pusher,
+            signal,
             new DomainEventIdempotency(services.GetRequiredService<IClock>()));
 
     private sealed class RecordingPusher : IRealtimeNotificationPusher
@@ -94,6 +156,13 @@ public sealed class RealtimePushTests(OutboxDatabaseFixture fixture) : IClassFix
             Pushed.Add(notification);
             return Task.CompletedTask;
         }
+    }
+
+    private sealed class RecordingSignal : IOutboxSignal
+    {
+        public int Wakes { get; private set; }
+
+        public void Notify() => Wakes++;
     }
 
     private sealed class ThrowingPusher : IRealtimeNotificationPusher

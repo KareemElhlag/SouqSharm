@@ -3,7 +3,7 @@
 - **الحالة:** معتمد — 2026-12-11 (KaRim: المرحلة 1 من مهمة إشعارات SouqSharm بالإيفنتس + SignalR؛ SignalR اتنفذت في المرحلة 2 — ADR-0015)
 
 ## السياق
-بعد ADR-0013 (Transactional Outbox موثوق، At-Least-Once، `domain_event_processed` للـ Idempotency) كان صفر مستهلكي بيزنس، وكل الإشعارات نداءات صريحة من الـ Command Handlers جوه ترانزاكشن القرار (أو بعد الـ Commit في تنبيه تغيير كلمة السر). الجرد من الكود: 21 قالبًا (الكل InApp ما عدا `ID.Password.Changed` ‏InApp+Email)، و45 نوع Domain Event. 16 إيفنت منهم ليهم سلوك إشعار موجود فعلًا، ورفض العرض (`ProductOffer.Reject`) كان بيبعت إشعار صريح من غير ما يرفع إيفنت أصلًا، وباقي 29 إيفنت مالوش قالب ولا سلوك إشعار.
+بعد ADR-0013 (Transactional Outbox موثوق، At-Least-Once، `domain_event_processed` للـ Idempotency) كان صفر مستهلكي بيزنس، وكل الإشعارات نداءات صريحة من الـ Command Handlers جوه ترانزاكشن القرار (أو بعد الـ Commit في تنبيه تغيير كلمة السر). الجرد من الكود: 21 قالبًا (18 InApp بس، و3 ‏InApp+Email: `BKB.Booking.Requested` و`BKB.Booking.StatusChanged` و`ID.Password.Changed`)، و45 نوع Domain Event. 16 إيفنت منهم ليهم سلوك إشعار موجود فعلًا، ورفض العرض (`ProductOffer.Reject`) كان بيبعت إشعار صريح من غير ما يرفع إيفنت أصلًا، وباقي 29 إيفنت مالوش قالب ولا سلوك إشعار.
 
 ## القرار
 | الموضوع | الاختيار | السبب |
@@ -16,7 +16,7 @@
 | إيفنتس من غير إشعار | 29 إيفنت فضلوا من غير مستهلك | مالهمش قالب ولا سلوك موجود؛ اختراع إشعارات جديدة قرار بيزنس منفصل (أبرز فجوة: `BookableApproved/Rejected` على عكس المنتج/العرض/المتجر) |
 
 ## جدول الجرد (Event ← المستلم ← القناة ← مصدر القرار من الكود)
-القناة InApp للكل ما عدا `PasswordChanged` ‏InApp+Email (من ملفات `*.notifications.json`).
+القنوات من ملفات `*.notifications.json`: الكل InApp، و`BookingRequested` و`BookingStatusChanged` و`PasswordChanged` عليهم Email كمان (`BookingHeld`/`BookingResumed` InApp بس).
 
 | الإيفنت | المستلم | القالب | مصدر القرار |
 |---|---|---|---|
@@ -35,7 +35,7 @@
 | `PasswordChanged` | صاحب الحساب | `ID.Password.Changed` ‏{time}، InApp+Email | `OtpService.NotifyPasswordChangedAsync` بعد Change/Reset |
 | `OrderRequested` | مالك المتجر (Contracts) | `COM.Order.Requested` ‏{number} | CheckoutHandler لكل طلب |
 | `OrderStatusChanged` | العميل | `COM.Order.StatusChanged`، و`OrderHeld` عند `To=OnHold`، و`OrderResumed` عند `From=OnHold` | ChangeOrderStatus + ExpireStaleOrders + OrderHolds |
-| `BookingRequested` | مالك المتجر (Contracts) | `BKB.Booking.Requested` ‏{number, name} | RequestBookingHandler |
+| `BookingRequested` | مالك المتجر (Contracts) | `BKB.Booking.Requested` ‏{number, name}، InApp+Email | RequestBookingHandler |
 | `BookingStatusChanged` | العميل، لحركة الفريق بس | `BKB.Booking.StatusChanged`، و`BookingHeld`/`BookingResumed` للتعليق/الإفراج | ChangeBookingStatus + BookingHolds؛ إلغاء العميل والانتهاء صامتين |
 
 من غير إشعار (29): Identity ‏`UserLockedOut, UserSuspended, UserReactivated, UserClosed, SessionStarted, SessionRevoked, MerchantRegistered, IndividualRegistered, JobSeekerProfileCreated`؛ Stores ‏`StoreCreated, StoreActivated, StoreClosed, StoreCapabilitiesChanged, StoreCategoryChanged, StoreCurrencyChanged, StoreAddressVisibilityChanged, StoreProfileEditSubmitted`؛ Listings ‏`ProductCreated, ProductSubmittedForReview, ProductArchived, ProductStockChanged, ProductOfferCancelled`؛ Bookables ‏`BookableSubmittedForReview, BookableApproved, BookableRejected, BookableArchived`؛ Reviews ‏`ReviewWritten, ReviewEdited, ReviewRemoved`. السبب واحد: مفيش قالب ولا نداء صريح في الكود الحالي؛ إشعارات «للفريق» (SubmittedForReview) مالهاش مستلم أصلًا في النموذج الحالي.

@@ -64,8 +64,9 @@ public sealed class NotifyOnceTests(OutboxDatabaseFixture fixture) : IClassFixtu
         await using var verify = fixture.Services().CreateAsyncScope();
         var context = verify.ServiceProvider.GetRequiredService<NotificationCenterDbContext>();
         Assert.Equal(1, await context.Notifications.CountAsync(n => n.UserId == userId, Ct));
-        var recipientPrefix = userId.ToString("N")[..8];
-        Assert.Equal(1, await context.OutboxMessages.CountAsync(m => m.TemplateKey == "T.Once" && m.Recipient.Contains(recipientPrefix), Ct));
+        // Exact recipient: version-7 ids share their timestamp prefix, so a prefix match could count other tests.
+        Assert.Equal(1, await context.OutboxMessages.CountAsync(
+            m => m.TemplateKey == "T.Once" && m.Recipient == $"once-{userId:N}@example.com", Ct));
         Assert.Equal(1, await context.Set<ProcessedDomainEvent>().CountAsync(p => p.Consumer == consumer && p.EventId == eventId, Ct));
     }
 

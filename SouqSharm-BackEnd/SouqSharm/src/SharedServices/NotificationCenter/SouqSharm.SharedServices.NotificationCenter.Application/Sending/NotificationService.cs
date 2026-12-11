@@ -97,7 +97,7 @@ public sealed class NotificationService(
         await unitOfWork.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         if (queued)
         {
-            signal.Notify();
+            WakeOutboxDispatcher();
         }
 
         if (saved is not null)
@@ -106,6 +106,25 @@ public sealed class NotificationService(
         }
 
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Wakes the email dispatcher only once the queued row is committed: inside a transaction (the domain-event
+    /// dispatcher's, which this context joined) the wake waits for the commit, like the realtime push below.
+    /// Ringing before the commit would be consumed while the row is still invisible to the dispatcher, leaving
+    /// the email to its next poll, and a rollback would ring for a message that does not exist. Standalone, the
+    /// save above already committed and the wake goes now.
+    /// </summary>
+    private void WakeOutboxDispatcher()
+    {
+        if (!unitOfWork.TryEnqueuePostCommitAction(_ =>
+            {
+                signal.Notify();
+                return Task.CompletedTask;
+            }))
+        {
+            signal.Notify();
+        }
     }
 
     /// <summary>
