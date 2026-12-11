@@ -4,7 +4,7 @@ import { Badge, Button, DataState, Input } from '@souqsharm/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useApi } from '../../app/api-context';
 import {
   SEARCH_MAX,
@@ -20,6 +20,9 @@ import {
   type StoreListItem,
   type StorePage,
 } from './stores-api';
+import { localizedName } from '../shared/admin-api';
+import { ActionFeedback, Card, SelectField, TextField, useAction } from '../shared/ui';
+import { createdStoreSchema, fetchStoreCategories } from './stores-api';
 
 const statusTone = {
   Draft: 'neutral',
@@ -64,7 +67,16 @@ function StoresList() {
           {t('stores.title')}
         </h1>
         <p className="text-sm text-muted">{t('stores.intro')}</p>
+        <p className="mt-1 flex flex-wrap gap-3 text-sm font-semibold">
+          <Link to="/stores/review" className="text-primary underline">
+            {t('admin.storeDetail.reviewQueue')}
+          </Link>
+          <Link to="/store-categories" className="text-primary underline">
+            {t('admin.storeCategories.title')}
+          </Link>
+        </p>
       </div>
+      <CreateStoreForm />
 
       <FilterBar key={params.toString()} filters={filters} onApply={apply} />
 
@@ -204,7 +216,12 @@ function StoresTable({ items, language }: { items: readonly StoreListItem[]; lan
             return (
               <tr key={item.id} className="border-t border-border">
                 <td className="px-3 py-2" dir="ltr">
-                  <span className="font-mono">{item.number}</span>
+                  <Link
+                    to={`/stores/${item.id}`}
+                    className="font-mono font-semibold text-primary underline"
+                  >
+                    {item.number}
+                  </Link>
                 </td>
                 <td className="px-3 py-2">
                   {name ?? <span className="text-muted">{t('stores.noName')}</span>}
@@ -271,5 +288,98 @@ function Pager({ page, onGo }: { page: StorePage; onGo: (page: number) => void }
         </Button>
       </div>
     </nav>
+  );
+}
+
+/** POST /api/admin/stores: a Draft store whose first profile waits for approval. */
+function CreateStoreForm() {
+  const { t, i18n } = useTranslation();
+  const api = useApi();
+  const action = useAction([['admin', 'stores']]);
+  const categories = useQuery({
+    queryKey: ['admin', 'store-categories'],
+    queryFn: ({ signal }) => fetchStoreCategories(api, signal),
+  });
+  const [categoryId, setCategoryId] = useState('');
+  const [currency, setCurrency] = useState('EGP');
+  const [sourceLanguage, setSourceLanguage] = useState('ar');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [created, setCreated] = useState<string | null>(null);
+  const effectiveCategory = categoryId || categories.data?.[0]?.id || '';
+
+  return (
+    <Card title={t('admin.storeDetail.createStore')}>
+      <ActionFeedback action={action} />
+      {created ? (
+        <p className="text-sm">
+          {t('admin.storeDetail.createdStore')}{' '}
+          <Link to={`/stores/${created}`} className="font-semibold text-primary underline">
+            {t('admin.storeDetail.openStore')}
+          </Link>
+        </p>
+      ) : null}
+      <form
+        className="flex flex-wrap items-end gap-3"
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          void (async () => {
+            const ok = await action.run(async () => {
+              const store = await api.post('/admin/stores', {
+                body: {
+                  categoryId: effectiveCategory,
+                  currency: currency.trim().toUpperCase(),
+                  sourceLanguage,
+                  name: name.trim(),
+                  description: description.trim() || null,
+                },
+                schema: createdStoreSchema,
+              });
+              setCreated(store.storeId);
+            });
+            if (ok) {
+              setName('');
+              setDescription('');
+            }
+          })();
+        }}
+      >
+        <SelectField
+          label={t('admin.storeDetail.category')}
+          value={effectiveCategory}
+          options={(categories.data ?? []).map((category) => ({
+            value: category.id,
+            label: localizedName(category.name, i18n.language) ?? category.slug,
+          }))}
+          onChange={setCategoryId}
+        />
+        <TextField
+          label={t('admin.common.currency')}
+          value={currency}
+          onChange={setCurrency}
+          required
+          dir="ltr"
+          maxLength={3}
+        />
+        <SelectField
+          label={t('admin.common.sourceLanguage')}
+          value={sourceLanguage}
+          options={['ar', 'en', 'ru'].map((code) => ({
+            value: code,
+            label: t(`language.${code}`),
+          }))}
+          onChange={setSourceLanguage}
+        />
+        <TextField label={t('admin.common.name')} value={name} onChange={setName} required />
+        <TextField
+          label={t('admin.common.description')}
+          value={description}
+          onChange={setDescription}
+        />
+        <Button type="submit" disabled={action.pending || !effectiveCategory || !name.trim()}>
+          {t('admin.storeDetail.createStore')}
+        </Button>
+      </form>
+    </Card>
   );
 }

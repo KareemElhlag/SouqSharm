@@ -1,5 +1,12 @@
 # Changelog (SouqSharm-Web)
 
+## Admin dashboard: full Admin stage (2026-12-11)
+
+- Stage 0 coverage map (`docs/06-endpoint-coverage.md`): all 170 controller endpoints classified (Admin 63, Vendor 34, customer/public 18, auth/onboarding 17, shared notifications 4, internal/health 5, Bookables deferred 29), each mapped to a screen and status.
+- Admin screens for every `/api/admin` endpoint plus the notification inbox: dashboard summary, store detail and all store actions, review queue, store categories, products/offers review, product categories, orders, users, staff and permissions, reviews moderation, platform settings, audit log, notifications. Permission-gated navigation, confirmation + required-reason dialogs, ar/en/ru texts.
+- Bookables/bookings stay deferred (counts show as Deferred, no screens). Backend gaps documented in `docs/07-admin-dashboard.md` (pending profile-edit texts not readable, offers carry ids only, inventory sources not listable).
+- Not included: vendor screens, customer/public screens, extra onboarding flows, web SignalR client, native Arabic/Russian review.
+
 ## Shared UI foundation (2026-12-11)
 
 - Tokens: the brand blue and orange stay; yellow highlight, deep and mid navy, and the offer, fresh, career and sky roles (swatch, solid, tint, text) are added from the storefront reference with contrast tests. Shadow, layer, spacing, heading-size and breakpoint tokens are added.

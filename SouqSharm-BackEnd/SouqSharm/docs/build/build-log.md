@@ -59,3 +59,11 @@ dotnet test SouqSharm.slnx
 
 - Profile: `http` ← `Now listening on: http://localhost:5080`، Environment: Development.
 - الـ API بقى Controllers (ADR-0007).
+
+## 2026-12-11 - Admin dashboards (stage 0 + Admin)
+
+- Endpoint coverage map for all 170 controller endpoints: SouqSharm-Web/docs/06-endpoint-coverage.md (stage 0 commit af41dc0).
+- Full Admin dashboard over the existing admin endpoints (63/63) plus shared notifications (4/4): dashboard, stores + review queue + detail/settings, store categories, products/offers/product categories, orders, users, staff/permissions, reviews moderation, platform settings, audit, notifications. Permission-gated screens, ar/en/ru i18n, 15 new admin tests (181 web tests green, pnpm check exit 0 on kmg13).
+- Bookables/booking deferred per KaRim decision: no screens built, booking settings read-only.
+- Backend gaps documented in SouqSharm-Web/docs/07-admin-dashboard.md (pending profile texts unreadable, offers carry IDs only, inventory sources not listable). No backend code changed.
+- Live proof: isolated Compose project through the HTTPS gateway, 29 PASS steps, proof stack removed, main stack untouched.

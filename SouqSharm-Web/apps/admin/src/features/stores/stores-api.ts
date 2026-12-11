@@ -1,5 +1,6 @@
 import type { Transport } from '@souqsharm/api-client';
 import { z } from 'zod';
+import { localizedSchema, pagedSchema } from '../shared/admin-api';
 
 /**
  * GET /api/admin/stores (permission stores.manage). Shapes are read from the backend code
@@ -102,4 +103,126 @@ export function storeName(name: StoreListItem['name'], language: string): string
     if (value) return value;
   }
   return null;
+}
+
+/** GET /api/admin/stores/{id} (StoreDetailsResponse). */
+export const storeDetailsSchema = z.object({
+  id: z.string(),
+  storeNumber: z.string(),
+  categoryId: z.string(),
+  status: z.string(),
+  capabilities: z.number().int(),
+  currency: z.string(),
+  allows360Media: z.boolean(),
+  ownerUserId: z.string().nullable().optional(),
+  name: localizedSchema.nullable().optional(),
+  description: localizedSchema.nullable().optional(),
+  // Only the id of the waiting profile edit is exposed; its texts are not (documented backend gap).
+  pendingRevisionId: z.string().nullable().optional(),
+  statusHistory: z.array(
+    z.object({
+      from: z.string(),
+      to: z.string(),
+      reason: z.string().nullable().optional(),
+      actorId: z.string(),
+      atUtc: z.string(),
+    }),
+  ),
+  media: z.array(
+    z.object({
+      id: z.string(),
+      fileKey: z.string(),
+      kind: z.string(),
+      role: z.string(),
+      sortOrder: z.number().int(),
+      state: z.string(),
+      rejectionReason: z.string().nullable().optional(),
+      url: z.string().nullable().optional(),
+    }),
+  ),
+  location: z
+    .object({
+      latitude: z.number(),
+      longitude: z.number(),
+      address: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
+  addressPublished: z.boolean().optional(),
+  directContact: z.object({ phone: z.string(), address: z.string() }).nullable().optional(),
+});
+export type StoreDetails = z.infer<typeof storeDetailsSchema>;
+
+export const storeCategorySchema = z.object({
+  id: z.string(),
+  slug: z.string(),
+  name: localizedSchema,
+  allowsDirectContact: z.boolean(),
+  defaultCapabilities: z.number().int(),
+});
+export type StoreCategory = z.infer<typeof storeCategorySchema>;
+
+export const merchantItemSchema = z.object({
+  userId: z.string(),
+  displayName: z.string(),
+  email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  accountStatus: z.string(),
+  emailConfirmed: z.boolean(),
+  canBeLinked: z.boolean(),
+  storeId: z.string().nullable().optional(),
+  storeNumber: z.string().nullable().optional(),
+  storeStatus: z.string().nullable().optional(),
+  createdAtUtc: z.string(),
+});
+export type MerchantItem = z.infer<typeof merchantItemSchema>;
+
+export const reviewQueueItemSchema = z.object({
+  storeId: z.string(),
+  storeNumber: z.string(),
+  kind: z.string(),
+  itemId: z.string(),
+  submittedAtUtc: z.string(),
+});
+export type ReviewQueueItem = z.infer<typeof reviewQueueItemSchema>;
+
+export const createdStoreSchema = z.object({ storeId: z.string(), storeNumber: z.string() });
+export const createdIdSchema = z.object({ id: z.string() });
+export const stockSyncSchema = z.object({
+  lines: z.number().int(),
+  productsChanged: z.number().int(),
+});
+
+export function fetchStore(transport: Transport, id: string, signal?: AbortSignal) {
+  return transport.get(`/admin/stores/${id}`, {
+    schema: storeDetailsSchema,
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export function fetchStoreCategories(transport: Transport, signal?: AbortSignal) {
+  return transport.get('/admin/store-categories', {
+    schema: z.array(storeCategorySchema),
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export function fetchReviewQueue(transport: Transport, signal?: AbortSignal) {
+  return transport.get('/admin/stores/review-queue', {
+    schema: z.array(reviewQueueItemSchema),
+    ...(signal ? { signal } : {}),
+  });
+}
+
+export function fetchMerchants(
+  transport: Transport,
+  search: string,
+  unlinked: boolean,
+  signal?: AbortSignal,
+) {
+  return transport.get('/admin/merchants', {
+    query: { unlinked, search: search || null, page: 1, pageSize: PAGE_SIZE },
+    schema: pagedSchema(merchantItemSchema),
+    ...(signal ? { signal } : {}),
+  });
 }

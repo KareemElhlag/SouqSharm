@@ -77,6 +77,9 @@ function renderStores(options: Options = {}) {
           permissions,
         });
       }
+      // Shell extras (unread badge, create-store categories) are not the list call under test.
+      if (path === '/notifications/unread-count') return Promise.resolve({ count: 0 });
+      if (path === '/admin/store-categories') return Promise.resolve([]);
       calls.push(o?.query ?? {});
       const answer = options.stores ? options.stores(o?.query ?? {}) : pageOf([item(1), item(2)]);
       if (answer instanceof Error) return Promise.reject(answer);
