@@ -1,0 +1,5 @@
+# Merged into the repository-root stack (one isolated project, one command).
+# Running compose from this folder starts the same stack as from the root:
+#   docker compose up -d --build --wait   ->  https://localhost:8443
+include:
+  - path: ../docker-compose.yml

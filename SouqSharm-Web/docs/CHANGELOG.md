@@ -1,0 +1,25 @@
+# Changelog (SouqSharm-Web)
+
+## Shared UI foundation (2026-12-11)
+
+- Tokens: the brand blue and orange stay; yellow highlight, deep and mid navy, and the offer, fresh, career and sky roles (swatch, solid, tint, text) are added from the storefront reference with contrast tests. Shadow, layer, spacing, heading-size and breakpoint tokens are added.
+- `packages/ui`: Card, Table, Pagination, Breadcrumb, Tabs, Select, DropdownMenu, Tooltip, Dialog, Label, Field, Textarea, Checkbox, Separator and EmptyState; Button variants `highlight` and `offer`; Badge tones `offer`, `fresh`, `career`, `sky`, `highlight`.
+- `components.json` for the shadcn CLI and MCP. New exact pins for five Radix packages. A components gallery in the preview page.
+- Not included: storefront components, any screen change, native Arabic and Russian review.
+
+## P1 Sign-in and staff stores list (2026-12-11)
+
+- Sign-in form in the Next.js onboarding app (`clientType: "web"`, cookies set by the API), redirect by account type, and a message for customer accounts.
+- `signIn` in the session store and `homeFor` in the auth package.
+- Stores list in the admin dashboard (`GET /api/admin/stores`, permission `stores.manage`): filters by status, name and store number kept in the address, paging, and every data state through `DataState`.
+- ar, en and ru texts for both screens (Arabic and Russian not native reviewed).
+- `dev/` holds a mock API, a one-origin dev server and a Playwright check of the sign-in flow; they are not the backend and not a deployment proxy.
+- Not included: registration, password reset, store detail or actions, merchant screens, category names, generated API client, a run against the real API over HTTPS.
+
+## P0 Foundation (2026-12-11)
+
+- pnpm workspace (no Turborepo) with `packages/{config,ui,api-client,auth}` and `apps/{onboarding,admin,vendor}`.
+- Design tokens from the new brand guide, Tailwind theme, base components, `DataState`, `AppShell`, i18n shell (ar RTL, en and ru LTR).
+- Transport with CSRF, single-flight refresh and typed errors; session store and access gates.
+- Import-boundary, RTL and no-raw-style ESLint rules, each with a planted-violation test.
+- Not included: sign-in form, data screens, generated API client, proxy, real artwork and fonts.

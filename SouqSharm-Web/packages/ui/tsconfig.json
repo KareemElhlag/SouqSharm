@@ -1,0 +1,10 @@
+{
+  "extends": "@souqsharm/config/tsconfig/react.json",
+  "compilerOptions": {
+    "types": ["vitest/globals", "@testing-library/jest-dom", "node"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "scripts", "preview", "vitest.config.ts", "vite.preview.config.ts"]
+}

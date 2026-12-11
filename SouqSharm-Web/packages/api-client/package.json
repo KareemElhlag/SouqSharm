@@ -1,0 +1,23 @@
+{
+  "name": "@souqsharm/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Transport for the Souq Sharm API: same-origin fetch, CSRF header, single-flight refresh, typed errors. The generated client from the OpenAPI snapshot will live next to it, not inside it.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@souqsharm/config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

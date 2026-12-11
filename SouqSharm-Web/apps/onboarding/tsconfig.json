@@ -1,0 +1,13 @@
+{
+  "extends": "@souqsharm/config/tsconfig/next.json",
+  "compilerOptions": { "types": ["node", "vitest/globals", "@testing-library/jest-dom"] },
+  "include": [
+    "next-env.d.ts",
+    "app",
+    "src",
+    "next.config.ts",
+    "vitest.config.ts",
+    ".next/types/**/*.ts"
+  ],
+  "exclude": ["node_modules"]
+}

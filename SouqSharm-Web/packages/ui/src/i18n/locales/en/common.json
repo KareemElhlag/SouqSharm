@@ -1,0 +1,140 @@
+{
+  "app": {
+    "name": "Souq Sharm"
+  },
+  "nav": {
+    "openMenu": "Menu",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content",
+    "main": "Main navigation",
+    "stores": "Stores"
+  },
+  "language": {
+    "label": "Language",
+    "ar": "العربية",
+    "en": "English",
+    "ru": "Русский"
+  },
+  "shell": {
+    "area": {
+      "admin": "Staff dashboard",
+      "vendor": "Merchant dashboard",
+      "onboarding": "Sign in"
+    },
+    "placeholder": {
+      "title": "This area arrives in the next phase",
+      "body": "Nothing is wrong. The first screens are built after the foundation has been reviewed."
+    },
+    "account": {
+      "signedOut": "Not signed in",
+      "signOut": "Sign out"
+    },
+    "session": {
+      "signedOut": {
+        "title": "You are signed out",
+        "description": "Sign in to continue.",
+        "action": "Go to sign in"
+      },
+      "failed": {
+        "title": "Could not check your account",
+        "description": "The server did not answer. Retry, or sign in again if it keeps failing.",
+        "action": "Retry"
+      },
+      "wrongArea": {
+        "title": "This dashboard is not for your account",
+        "description": "Your account type cannot open this area. Use the dashboard made for your account."
+      }
+    }
+  },
+  "state": {
+    "retry": "Retry",
+    "clearFilters": "Clear filters",
+    "updating": "Updating",
+    "loading": "Loading {{resource}}",
+    "empty": {
+      "title": "Nothing here yet",
+      "description": "Items appear here once they exist."
+    },
+    "noResults": {
+      "title": "No results",
+      "description": "No item matches the current filters."
+    },
+    "denied": {
+      "title": "You do not have access to this",
+      "description": "Your account does not have the permission this area needs. Ask a team administrator to grant it.",
+      "permission": "Required permission: {{permission}}"
+    },
+    "offline": {
+      "title": "No connection",
+      "description": "Check your network, then retry.",
+      "stale": "No connection. Showing the data from {{time}}."
+    },
+    "error": {
+      "title": "Could not load {{resource}}",
+      "next": "Try again. If it keeps failing, send this code to the team: {{traceId}}",
+      "nextNoCode": "Try again. If it keeps failing, tell the team what you were doing.",
+      "stale": "{{resource}} could not be refreshed. Showing the data from {{time}}."
+    }
+  },
+  "errors": {
+    "offline": "The server could not be reached. Check your connection, then retry.",
+    "timeout": "The server took too long to answer. Retry in a moment.",
+    "forbidden": "Your account is not allowed to do this.",
+    "unauthorized": "Your session ended. Sign in again to continue.",
+    "validation": "Some fields need a correction. Fix the marked fields and try again.",
+    "request": "The request failed."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Use the email or phone number of your Souq Sharm account.",
+    "identifier": "Email or phone",
+    "passwordLabel": "Password",
+    "submit": "Sign in",
+    "pending": "Signing in",
+    "errors": {
+      "identifierRequired": "Enter your email or phone number.",
+      "passwordRequired": "Enter your password.",
+      "invalid": "The email, phone or password is not right. Check them and try again.",
+      "locked": "This account cannot sign in right now. Contact the Souq Sharm team.",
+      "tooMany": "Too many attempts. Wait a few minutes, then try again.",
+      "noDashboard": "This account is a customer account. Customers use the Souq Sharm mobile app; there is no web dashboard for it.",
+      "generic": "Sign in did not work."
+    },
+    "opening": "You are signed in as {{name}}. Opening your dashboard."
+  },
+  "stores": {
+    "title": "Stores",
+    "resource": "stores",
+    "intro": "Every store on the platform, with its status.",
+    "search": "Search by name",
+    "searchHint": "Up to 100 characters.",
+    "numberLabel": "Store number",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "apply": "Apply filters",
+    "columns": {
+      "number": "Number",
+      "name": "Name",
+      "status": "Status",
+      "review": "Waiting for review",
+      "created": "Created"
+    },
+    "statusName": {
+      "Draft": "Draft",
+      "Active": "Active",
+      "Suspended": "Suspended",
+      "Closed": "Closed"
+    },
+    "noName": "No name yet",
+    "pendingEdit": "Edit waiting",
+    "pendingMedia": "{{count}} media waiting",
+    "nothingWaiting": "Nothing waiting",
+    "summary": "Showing {{from}} to {{to}} of {{total}}",
+    "page": "Page {{page}} of {{pages}}",
+    "previous": "Previous page",
+    "next": "Next page",
+    "pagination": "Pages",
+    "emptyTitle": "No stores yet",
+    "emptyDescription": "Stores appear here once merchants create them."
+  }
+}

@@ -1,0 +1,102 @@
+/* Entry point for every app: `@import "@souqsharm/ui/styles.css";` plus `@source "../src";` in the app's own css. */
+@import 'tailwindcss';
+@import '../tokens/tokens.css';
+/* Montserrat faces are declared in fonts.css. Import it here once the official files exist in assets/fonts/. */
+
+@source '../';
+
+@theme inline {
+  --color-background: var(--ss-color-background);
+  --color-surface: var(--ss-color-surface);
+  --color-surface-muted: var(--ss-color-surface-muted);
+  --color-border: var(--ss-color-border);
+  --color-border-strong: var(--ss-color-border-strong);
+  --color-foreground: var(--ss-color-text);
+  --color-muted: var(--ss-color-text-muted);
+  --color-primary: var(--ss-color-primary);
+  --color-primary-hover: var(--ss-color-primary-hover);
+  --color-primary-foreground: var(--ss-color-primary-foreground);
+  --color-accent: var(--ss-color-accent);
+  --color-accent-foreground: var(--ss-color-accent-foreground);
+  --color-accent-text: var(--ss-color-accent-text);
+  --color-ring: var(--ss-color-focus-ring);
+  --color-success-fg: var(--ss-status-success-fg);
+  --color-success-bg: var(--ss-status-success-bg);
+  --color-success-solid: var(--ss-status-success-solid);
+  --color-success-on-solid: var(--ss-status-success-on-solid);
+  --color-warning-fg: var(--ss-status-warning-fg);
+  --color-warning-bg: var(--ss-status-warning-bg);
+  --color-warning-solid: var(--ss-status-warning-solid);
+  --color-warning-on-solid: var(--ss-status-warning-on-solid);
+  --color-danger-fg: var(--ss-status-danger-fg);
+  --color-danger-bg: var(--ss-status-danger-bg);
+  --color-danger-solid: var(--ss-status-danger-solid);
+  --color-danger-on-solid: var(--ss-status-danger-on-solid);
+  --color-info-fg: var(--ss-status-info-fg);
+  --color-info-bg: var(--ss-status-info-bg);
+  --color-info-solid: var(--ss-status-info-solid);
+  --color-info-on-solid: var(--ss-status-info-on-solid);
+  --color-highlight: var(--ss-color-highlight);
+  --color-on-highlight: var(--ss-color-on-highlight);
+  --color-navy-deep: var(--ss-color-navy-deep);
+  --color-navy-mid: var(--ss-color-navy-mid);
+  --color-on-navy: var(--ss-color-on-navy);
+  --color-offer-swatch: var(--ss-role-offer-swatch);
+  --color-offer-solid: var(--ss-role-offer-solid);
+  --color-offer-on-solid: var(--ss-role-offer-on-solid);
+  --color-offer-tint: var(--ss-role-offer-tint);
+  --color-offer-text: var(--ss-role-offer-text);
+  --color-fresh-swatch: var(--ss-role-fresh-swatch);
+  --color-fresh-solid: var(--ss-role-fresh-solid);
+  --color-fresh-on-solid: var(--ss-role-fresh-on-solid);
+  --color-fresh-tint: var(--ss-role-fresh-tint);
+  --color-fresh-text: var(--ss-role-fresh-text);
+  --color-career-swatch: var(--ss-role-career-swatch);
+  --color-career-solid: var(--ss-role-career-solid);
+  --color-career-on-solid: var(--ss-role-career-on-solid);
+  --color-career-tint: var(--ss-role-career-tint);
+  --color-career-text: var(--ss-role-career-text);
+  --color-sky-swatch: var(--ss-role-sky-swatch);
+  --color-sky-solid: var(--ss-role-sky-solid);
+  --color-sky-on-solid: var(--ss-role-sky-on-solid);
+  --color-sky-tint: var(--ss-role-sky-tint);
+  --color-sky-text: var(--ss-role-sky-text);
+  --radius-xl: var(--ss-radius-xl);
+  --shadow-card: var(--ss-shadow-card);
+  --shadow-raised: var(--ss-shadow-raised);
+  --shadow-overlay: var(--ss-shadow-overlay);
+  --text-caption: var(--ss-text-caption);
+  --text-caption--line-height: var(--ss-text-caption-line);
+  --text-heading: var(--ss-text-heading);
+  --text-heading--line-height: var(--ss-text-heading-line);
+  --text-title: var(--ss-text-title);
+  --text-title--line-height: var(--ss-text-title-line);
+  --text-display: var(--ss-text-display);
+  --text-display--line-height: var(--ss-text-display-line);
+  --spacing-card: var(--ss-space-card);
+  --spacing-card-wide: var(--ss-space-card-wide);
+  --spacing-section: var(--ss-space-section);
+  --radius-sm: var(--ss-radius-sm);
+  --radius-md: var(--ss-radius-md);
+  --radius-lg: var(--ss-radius-lg);
+  --spacing-control: var(--ss-control-desktop);
+  --spacing-control-touch: var(--ss-control-touch);
+  --font-sans: var(--ss-font-latin);
+  --font-arabic: var(--ss-font-arabic);
+}
+
+@layer base {
+  html {
+    background: var(--ss-color-background);
+    color: var(--ss-color-text);
+    font-family: var(--ss-font-latin);
+    -webkit-text-size-adjust: 100%;
+  }
+  html[lang='ar'] {
+    font-family: var(--ss-font-arabic);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ss-color-focus-ring);
+    outline-offset: 2px;
+  }
+}

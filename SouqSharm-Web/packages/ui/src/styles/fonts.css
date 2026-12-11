@@ -1,0 +1,19 @@
+/*
+ * Montserrat Light (300) and ExtraBold (800), the Latin brand faces.
+ * NOT imported yet: the official font files were not supplied. When they are, put them in assets/fonts/ and
+ * import this file from styles.css. Until then the Latin stack falls back to "Segoe UI" / system-ui.
+ */
+@font-face {
+  font-family: 'Montserrat';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../assets/fonts/Montserrat-Light.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Montserrat';
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../assets/fonts/Montserrat-ExtraBold.woff2') format('woff2');
+}

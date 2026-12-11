@@ -1,0 +1,75 @@
+# Local development gateway: ONE HTTPS origin for the three web apps and the API, so the API's __Host- cookies work.
+#   /          Next onboarding (sign-in)
+#   /admin/    React staff dashboard   (built files, deep links fall back to index.html)
+#   /vendor/   React merchant dashboard
+#   /api/      the .NET API, path unchanged
+# `tls internal` uses Caddy's own local CA. Nothing is trusted until you run trust-ca.ps1 and confirm.
+{
+	admin off
+}
+
+https://localhost:8443 {
+	tls internal
+	encode zstd gzip
+
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "frame-ancestors 'none'"
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	# SignalR realtime notifications hub (WebSocket upgrade passes through reverse_proxy).
+	handle /hubs/* {
+		reverse_proxy api:8080
+	}
+
+	redir /admin /admin/ 301
+	redir /vendor /vendor/ 301
+
+	handle_path /admin/* {
+		# Built files keep their hashed names for a year; a missing one is a real 404, not the app shell.
+		@assets path /assets/*
+		handle @assets {
+			root * /srv/admin
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		# Every other path is an app route (direct refresh on /admin/stores): serve the app shell.
+		handle {
+			root * /srv/admin
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	handle_path /vendor/* {
+		# Built files keep their hashed names for a year; a missing one is a real 404, not the app shell.
+		@assets path /assets/*
+		handle @assets {
+			root * /srv/vendor
+			@found file
+			header @found Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		# Every other path is an app route (direct refresh on /vendor/stores): serve the app shell.
+		handle {
+			root * /srv/vendor
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
+	}
+
+	handle {
+		reverse_proxy onboarding:3000
+	}
+}
