@@ -5,6 +5,7 @@ export {
   staffMeSchema,
   type Account,
   type AccountType,
+  type Me,
 } from './schemas';
 export {
   createSessionStore,

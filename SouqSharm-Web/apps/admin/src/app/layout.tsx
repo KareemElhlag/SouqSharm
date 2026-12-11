@@ -66,6 +66,12 @@ export function Layout() {
                 ) : null}
               </NavLink>
             ))}
+            <a
+              href="/account"
+              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold hover:bg-surface-muted"
+            >
+              {t('nav.account')}
+            </a>
           </div>
         ) : undefined
       }

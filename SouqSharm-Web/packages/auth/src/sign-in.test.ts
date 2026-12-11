@@ -87,6 +87,6 @@ describe('homeFor', () => {
   it('sends each account type to its own dashboard and never to a caller supplied place', () => {
     expect(homeFor('staff')).toBe('/admin/');
     expect(homeFor('merchant')).toBe('/vendor/');
-    expect(homeFor('individual')).toBeNull();
+    expect(homeFor('individual')).toBe('/account');
   });
 });

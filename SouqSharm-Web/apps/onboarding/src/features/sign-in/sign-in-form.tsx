@@ -2,7 +2,7 @@
 
 import { homeFor, useSession } from '@souqsharm/auth';
 import { Alert, Button, Input, StatusPanel } from '@souqsharm/ui';
-import { LogIn, Smartphone } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { failureKey, validateSignIn, type SignInFieldErrors } from './sign-in-schema';
@@ -32,22 +32,9 @@ export function SignInForm({
   }, [home, navigate]);
 
   if (session.status === 'authenticated') {
-    return home ? (
+    return (
       <StatusPanel role="status" icon={<LogIn className="size-8" />} title={t('signIn.title')}>
         {t('signIn.opening', { name: session.account.displayName })}
-      </StatusPanel>
-    ) : (
-      <StatusPanel
-        role="alert"
-        icon={<Smartphone className="size-8" />}
-        title={t('signIn.title')}
-        actions={
-          <Button variant="secondary" onClick={() => void session.signOut()}>
-            {t('shell.account.signOut')}
-          </Button>
-        }
-      >
-        {t('signIn.errors.noDashboard')}
       </StatusPanel>
     );
   }
@@ -141,6 +128,15 @@ export function SignInForm({
       <Button type="submit" pending={pending}>
         {pending ? t('signIn.pending') : t('signIn.submit')}
       </Button>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+        <a href="/register" className="text-primary underline-offset-4 hover:underline">
+          {t('signIn.createAccount')}
+        </a>
+        <a href="/forgot-password" className="text-primary underline-offset-4 hover:underline">
+          {t('signIn.forgotPassword')}
+        </a>
+      </div>
     </form>
   );
 }

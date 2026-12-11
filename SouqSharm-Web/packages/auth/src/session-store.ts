@@ -1,5 +1,5 @@
 import { isApiError, toDataError, type Transport } from '@souqsharm/api-client';
-import type { Account } from './schemas';
+import type { Account, Me } from './schemas';
 import { meSchema, staffMeSchema } from './schemas';
 
 export type SignInCredentials = { readonly identifier: string; readonly password: string };
@@ -7,21 +7,30 @@ export type SignInCredentials = { readonly identifier: string; readonly password
 export type SessionError = ReturnType<typeof toDataError>;
 
 export type SessionState =
-  | { readonly status: 'loading'; readonly account: null; readonly permissions: readonly string[] }
+  | {
+      readonly status: 'loading';
+      readonly account: null;
+      readonly me: null;
+      readonly permissions: readonly string[];
+    }
   | {
       readonly status: 'anonymous';
       readonly account: null;
+      readonly me: null;
       readonly permissions: readonly string[];
     }
   | {
       readonly status: 'authenticated';
       readonly account: Account;
+      /** The full GET /api/identity/me body: email/phone, confirmation flags and the customer profile. */
+      readonly me: Me;
       readonly permissions: readonly string[];
       readonly loadedAt: number;
     }
   | {
       readonly status: 'error';
       readonly account: null;
+      readonly me: null;
       readonly permissions: readonly string[];
       readonly error: SessionError;
     };
@@ -50,7 +59,7 @@ export function createSessionStore(options: {
 }): SessionStore {
   const { transport } = options;
   const now = options.now ?? (() => Date.now());
-  let state: SessionState = { status: 'loading', account: null, permissions: EMPTY };
+  let state: SessionState = { status: 'loading', account: null, me: null, permissions: EMPTY };
   const listeners = new Set<() => void>();
   let loading: Promise<void> | null = null;
 
@@ -70,15 +79,22 @@ export function createSessionStore(options: {
       set({
         status: 'authenticated',
         account: me.account,
+        me,
         permissions: staff?.permissions ?? EMPTY,
         loadedAt: now(),
       });
     } catch (error) {
       if (isApiError(error) && error.kind === 'unauthorized') {
-        set({ status: 'anonymous', account: null, permissions: EMPTY });
+        set({ status: 'anonymous', account: null, me: null, permissions: EMPTY });
         return;
       }
-      set({ status: 'error', account: null, permissions: EMPTY, error: toDataError(error) });
+      set({
+        status: 'error',
+        account: null,
+        me: null,
+        permissions: EMPTY,
+        error: toDataError(error),
+      });
     }
   }
 
@@ -116,11 +132,11 @@ export function createSessionStore(options: {
         await transport.post('/identity/auth/logout');
       } finally {
         // Even if the call failed, this browser no longer shows the account; the cookies expire on their own.
-        set({ status: 'anonymous', account: null, permissions: EMPTY });
+        set({ status: 'anonymous', account: null, me: null, permissions: EMPTY });
       }
     },
     markSignedOut() {
-      set({ status: 'anonymous', account: null, permissions: EMPTY });
+      set({ status: 'anonymous', account: null, me: null, permissions: EMPTY });
     },
   };
 }

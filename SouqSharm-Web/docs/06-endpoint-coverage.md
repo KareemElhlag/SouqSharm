@@ -1,7 +1,7 @@
 # خريطة تغطية الـEndpoints — داشبوردات SouqSharm Web (المرحلة 0)
 
 > جُردت من كود الكنترولرز في الباك إند (سمات `Route`/`Http*`/`RequirePermission`/`Authorize`) عند `f1a5a69`، لا من نسخة OpenAPI قديمة.
-> الحالة بعد إغلاق مرحلتي Admin وVendor: كل Admin ‏(63) وVendor ‏(34) والإشعارات المشتركة (4) لها شاشات حقيقية في داشبورداتها.
+> الحالة بعد إغلاق مراحل Admin وVendor وOnboarding/Auth: كل Admin ‏(63) وVendor ‏(34) والإشعارات المشتركة (4) وAuth القابلة للشاشات (15 من 17) لها شاشات حقيقية. الـ2 الباقيان في Auth هما مستندا اكتشاف عامان للخدمات (JWKS/OpenID) وليسا شاشات مستخدم.
 
 ## الأرقام الإجمالية
 
@@ -20,6 +20,7 @@
 قبل مرحلة Admin: المغطى فعليًا في الويب = تسجيل الدخول والجلسة (`login`/`me`/`logout`/`refresh`) + `GET /api/admin/me` + `GET /api/admin/stores` = **6 من 170**.
 بعد مرحلة Admin: المغطى في الويب = **71 من 170** (6 قبلها + 65 جديدة: 61 Admin متبقية + 4 إشعارات).
 بعد مرحلة Vendor: المغطى في الويب = **106 من 170** (71 + 34 Vendor + 1 مساعد: `GET /api/product-categories` العامة تُستخدم منتقي تصنيف في إنشاء/تعديل منتج التاجر). المتبقي: Auth-Onboarding ‏13 غير المغطاة وعميل-عام 17 وداخلي 5 وBookables مؤجل 29.
+بعد مرحلة Onboarding/Auth: المغطى في الويب = **117 من 170** (106 + 11 Auth: تسجيل فرد/تاجر، تأكيد إيميل إرسال/تأكيد، نسيت/تصفير/تغيير كلمة سر، بروفايل، جلسات قائمة/إنهاء، logout-all). المتبقي: اكتشاف عام 2 (JWKS/OpenID — مستندات آلة للخدمات، ليست شاشات) وعميل-عام 17 وداخلي 5 وBookables مؤجل 29.
 
 ## فجوات باك إند معروفة قبل البناء
 
@@ -172,25 +173,25 @@
 
 ## Auth-Onboarding (17)
 
-| Endpoint                                         | الصلاحية   | الشاشة                                                        | الحالة                         |
-| ------------------------------------------------ | ---------- | ------------------------------------------------------------- | ------------------------------ |
-| `POST /api/identity/auth/login`                  | عام        | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                          |
-| `POST /api/identity/auth/refresh`                | عام        | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                          |
-| `POST /api/identity/auth/logout`                 | مصادق      | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                          |
-| `POST /api/identity/auth/logout-all`             | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/identity/me`                           | مصادق      | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                          |
-| `PUT /api/identity/me/profile`                   | individual | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/password/forgot`             | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/password/reset`              | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/password/change`             | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/register/individual`         | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/register/merchant`           | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /api/identity/sessions`                     | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `DELETE /api/identity/sessions/{sessionId:guid}` | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/verification/email/send`     | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `POST /api/identity/verification/email/confirm`  | مصادق      | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /.well-known/jwks.json`                     | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
-| `GET /.well-known/openid-configuration`          | عام        | Onboarding (مرحلة لاحقة)                                      | سيُبنى لاحقًا — خارج مرحلة Admin |
+| Endpoint                                         | الصلاحية   | الشاشة                                                        | الحالة                                    |
+| ------------------------------------------------ | ---------- | ------------------------------------------------------------- | ----------------------------------------- |
+| `POST /api/identity/auth/login`                  | عام        | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                                     |
+| `POST /api/identity/auth/refresh`                | عام        | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                                     |
+| `POST /api/identity/auth/logout`                 | مصادق      | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                                     |
+| `POST /api/identity/auth/logout-all`             | مصادق      | Onboarding: حسابي — تسجيل الخروج من كل مكان                   | موجود                                     |
+| `GET /api/identity/me`                           | مصادق      | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود                                     |
+| `PUT /api/identity/me/profile`                   | individual | Onboarding: حسابي — البروفايل (فرد)                           | موجود                                     |
+| `POST /api/identity/password/forgot`             | عام        | Onboarding: نسيت كلمة السر                                    | موجود                                     |
+| `POST /api/identity/password/reset`              | عام        | Onboarding: تصفير كلمة السر بالكود                            | موجود                                     |
+| `POST /api/identity/password/change`             | مصادق      | Onboarding: حسابي — تغيير كلمة السر                           | موجود                                     |
+| `POST /api/identity/register/individual`         | عام        | Onboarding: إنشاء حساب عميل                                   | موجود                                     |
+| `POST /api/identity/register/merchant`           | عام        | Onboarding: إنشاء حساب تاجر                                   | موجود                                     |
+| `GET /api/identity/sessions`                     | مصادق      | Onboarding: حسابي — الأجهزة المسجلة                           | موجود                                     |
+| `DELETE /api/identity/sessions/{sessionId:guid}` | مصادق      | Onboarding: حسابي — إنهاء جلسة                                | موجود                                     |
+| `POST /api/identity/verification/email/send`     | مصادق      | Onboarding: حسابي — إرسال كود تأكيد الإيميل                   | موجود                                     |
+| `POST /api/identity/verification/email/confirm`  | مصادق      | Onboarding: حسابي — تأكيد الإيميل                             | موجود                                     |
+| `GET /.well-known/jwks.json`                     | عام        | — (مستند اكتشاف عام للخدمات)                                  | غير شاشة — مفاتيح عامة للتحقق من التوكنات |
+| `GET /.well-known/openid-configuration`          | عام        | — (مستند اكتشاف عام للخدمات)                                  | غير شاشة — بيانات مصدر التوكنات           |
 
 ## داخلي-Health (5)
 

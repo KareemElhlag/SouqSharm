@@ -144,10 +144,9 @@ describe('sign-in form', () => {
     }
   });
 
-  it('says a customer account has no web dashboard instead of redirecting', async () => {
+  it('sends a customer account to its account page', async () => {
     const { user, navigate } = setup({ before: 'anonymous', after: me('individual') });
     await fill(user);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/mobile app/);
-    expect(navigate).not.toHaveBeenCalled();
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/account'));
   });
 });

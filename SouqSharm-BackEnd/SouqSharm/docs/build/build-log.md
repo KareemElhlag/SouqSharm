@@ -67,3 +67,8 @@ dotnet test SouqSharm.slnx
 - Bookables/booking deferred per KaRim decision: no screens built, booking settings read-only.
 - Backend gaps documented in SouqSharm-Web/docs/07-admin-dashboard.md (pending profile texts unreadable, offers carry IDs only, inventory sources not listable). No backend code changed.
 - Live proof: isolated Compose project through the HTTPS gateway, 29 PASS steps, proof stack removed, main stack untouched.
+
+## 2026-12-12 - Onboarding/Auth web stage
+
+- Registration (customer email+phone, merchant email or phone), email confirmation with resend cooldown, forgot/reset password with generic anti-enumeration message, My account page (customer profile edit, change password, signed-in devices, sign out everywhere). Customers land on /account; Admin/Vendor navigation links there. 11 Identity endpoints covered, web coverage 117/170 (docs/06, docs/09). JWKS/OpenID classified as non-UI machine documents.
+- No token in frontend (HttpOnly cookies + CSRF only); passwords/OTP form-state only. pnpm check green (203 web tests), KMG verify --full PASS, live proof 29/29 on isolated Compose stack through the gateway. No backend code changed; Bookables still deferred.

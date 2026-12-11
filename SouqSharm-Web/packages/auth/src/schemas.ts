@@ -20,9 +20,22 @@ export type Account = z.infer<typeof accountSchema>;
 export const meSchema = z.object({
   account: accountSchema,
   email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
   emailConfirmed: z.boolean().optional(),
+  phoneConfirmed: z.boolean().optional(),
   status: z.string(),
+  lastLoginAt: z.string().nullable().optional(),
+  /** Customer profile (individual accounts only; null for merchants and staff). */
+  profile: z
+    .object({
+      firstName: z.string(),
+      lastName: z.string(),
+      city: z.string().nullable().optional(),
+    })
+    .nullable()
+    .optional(),
 });
+export type Me = z.infer<typeof meSchema>;
 
 /** GET /api/admin/me (staff only): the member and the permissions the admin UI uses to show or hide sections. */
 export const staffMeSchema = z.object({

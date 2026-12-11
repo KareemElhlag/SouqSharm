@@ -1,5 +1,11 @@
 # Changelog (SouqSharm-Web)
 
+## Onboarding/Auth stage (2026-12-11)
+
+- Registration for customer (email + phone) and merchant (email or phone) accounts, email confirmation with resend cooldown, forgot/reset password with the backend's generic anti-enumeration message, and a My account page for every account type: customer profile edit, change password, signed-in devices with end-session, and sign out everywhere. Customers now land on `/account` after sign-in; Admin/Vendor navigation links there too.
+- 11 Identity endpoints covered; web coverage is now 117 of 170 (`docs/06-endpoint-coverage.md`, `docs/09-onboarding-auth.md`). JWKS/OpenID discovery stay classified as non-UI machine documents. No token reaches the frontend: HttpOnly cookies + CSRF only, passwords/OTP codes only in form state and cleared after submit.
+- Not included: customer/public screens, Bookables (deferred), web SignalR client (next stage), terms page, captcha widget, native Arabic/Russian review.
+
 ## Vendor dashboard: full Vendor stage (2026-12-11)
 
 - Vendor screens for all 34 Vendor endpoints plus the shared notification inbox: dashboard summary (with not-linked state), my store (profile submission, location, media with review state/rejection reasons, read-only settings), products CRUD with variants/extras/media/stock/movements, stock by SKU + CSV import, offers, read-only orders and reviews, my files (upload/list/delete), notifications. Approval states and rejection reasons visible everywhere the API returns them; destructive actions confirmed; ar/en/ru texts.
