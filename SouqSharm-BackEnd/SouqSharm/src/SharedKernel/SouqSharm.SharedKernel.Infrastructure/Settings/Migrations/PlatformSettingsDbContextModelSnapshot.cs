@@ -16,7 +16,7 @@ partial class PlatformSettingsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210223655_AddDomainEventOutbox";
+    public override string LastMigrationId => "20261211090845_AddDomainEventOutboxRetention";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -115,6 +115,10 @@ partial class PlatformSettingsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("created_at_utc");
 
+                b.Property<DateTimeOffset?>("DeadAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("dead_at_utc");
+
                 b.Property<DateTimeOffset?>("DispatchedAtUtc")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("dispatched_at_utc");
@@ -151,6 +155,14 @@ partial class PlatformSettingsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_domain_event_outbox");
+
+                b.HasIndex("DeadAtUtc")
+                    .HasDatabaseName("ix_domain_event_outbox_dead_at_utc")
+                    .HasFilter("status = 'Dead'");
+
+                b.HasIndex("DispatchedAtUtc")
+                    .HasDatabaseName("ix_domain_event_outbox_dispatched_at_utc")
+                    .HasFilter("status = 'Dispatched'");
 
                 b.HasIndex("NextAttemptAtUtc", "CreatedAtUtc")
                     .HasDatabaseName("ix_domain_event_outbox_next_attempt_at_utc_created_at_utc")

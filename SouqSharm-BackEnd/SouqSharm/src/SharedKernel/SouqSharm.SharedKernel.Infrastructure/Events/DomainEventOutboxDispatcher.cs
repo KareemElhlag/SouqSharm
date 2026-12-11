@@ -210,6 +210,7 @@ public static class DomainEventOutboxServiceCollectionExtensions
         settings.Validate();
         services.AddSingleton(settings);
         services.AddScoped<DomainEventOutboxDispatcher>();
+        services.AddScoped<DomainEventOutboxCleanup>();
         services.AddScoped<IDomainEventIdempotency, DomainEventIdempotency>();
         return services;
     }

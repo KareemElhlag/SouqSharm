@@ -51,6 +51,12 @@ public static class DomainEventOutboxModelBuilderExtensions
             // history never slows the claim down.
             builder.HasIndex(e => new { e.NextAttemptAtUtc, e.CreatedAtUtc })
                 .HasFilter("status = 'Pending'");
+
+            // The retention clean-up's scans (DomainEventOutboxCleanup): oldest final rows first, per final state.
+            builder.HasIndex(e => e.DispatchedAtUtc)
+                .HasFilter("status = 'Dispatched'");
+            builder.HasIndex(e => e.DeadAtUtc)
+                .HasFilter("status = 'Dead'");
         }
     }
 
@@ -90,11 +96,40 @@ public sealed class DomainEventOutboxSettings
 
     public int MaxRetrySeconds { get; set; } = 300;
 
+    /// <summary>Off switch for the retention clean-up worker, without a deploy (Identity:Cleanup pattern).</summary>
+    public bool CleanupEnabled { get; set; } = true;
+
+    /// <summary>Dispatched rows older than this (by dispatched time) are deleted by the retention clean-up.</summary>
+    public int DispatchedRetentionDays { get; set; } = 30;
+
+    /// <summary>
+    /// Processed records older than this are deleted, but only once their event is no longer Pending: a pending
+    /// event never loses the record that keeps its redelivery from re-invoking a succeeded consumer.
+    /// </summary>
+    public int ProcessedRetentionDays { get; set; } = 30;
+
+    /// <summary>Dead rows are kept this long (by death time) for manual inspection/replay, then deleted.</summary>
+    public int DeadRetentionDays { get; set; } = 90;
+
+    /// <summary>Rows deleted per statement; each batch is its own short transaction, so the table is never locked long.</summary>
+    public int CleanupBatchSize { get; set; } = 500;
+
+    /// <summary>
+    /// Most batches per category in one clean-up run: bounds a run after a long accumulation; whatever remains
+    /// goes on the next run (the run logs when the cap was hit).
+    /// </summary>
+    public int CleanupMaxBatchesPerRun { get; set; } = 200;
+
+    /// <summary>How often the retention clean-up runs.</summary>
+    public int CleanupIntervalHours { get; set; } = 24;
+
     public void Validate()
     {
-        if (BatchSize <= 0 || PollSeconds <= 0 || BaseRetrySeconds <= 0 || MaxRetrySeconds < BaseRetrySeconds)
+        if (BatchSize <= 0 || PollSeconds <= 0 || BaseRetrySeconds <= 0 || MaxRetrySeconds < BaseRetrySeconds
+            || DispatchedRetentionDays <= 0 || ProcessedRetentionDays <= 0 || DeadRetentionDays <= 0
+            || CleanupBatchSize <= 0 || CleanupMaxBatchesPerRun <= 0 || CleanupIntervalHours <= 0)
         {
-            throw new InvalidOperationException($"{SectionName}: batch/poll/retry values must be greater than zero and max retry must not be below base retry.");
+            throw new InvalidOperationException($"{SectionName}: batch/poll/retry/retention/clean-up values must be greater than zero and max retry must not be below base retry.");
         }
     }
 }

@@ -64,6 +64,13 @@ public sealed class DomainEventOutboxEntry
 
     public DateTimeOffset? DispatchedAtUtc { get; private set; }
 
+    /// <summary>
+    /// When the last failed round gave up and the entry became Dead; the retention clock for manual inspection
+    /// (see DomainEventOutboxCleanup). Null while Pending/Dispatched, and on Dead rows stored before this column
+    /// existed until the migration backfills them: an unknown death time is never deleted by retention.
+    /// </summary>
+    public DateTimeOffset? DeadAtUtc { get; private set; }
+
     /// <summary>Exception type and message of the last failed round, truncated. Never contains the payload.</summary>
     public string? LastError { get; private set; }
 
@@ -97,6 +104,7 @@ public sealed class DomainEventOutboxEntry
         if (Attempts >= MaxAttempts)
         {
             Status = DomainEventOutboxStatus.Dead;
+            DeadAtUtc = now;
             return;
         }
 

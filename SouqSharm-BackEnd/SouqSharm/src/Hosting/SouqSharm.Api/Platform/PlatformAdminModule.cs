@@ -36,6 +36,7 @@ internal sealed class PlatformAdminModule : IModule
         configuration.GetSection(DomainEventOutboxSettings.SectionName).Bind(domainEventOutbox);
         services.AddDomainEventOutbox(domainEventOutbox);
         services.AddHostedService<DomainEventOutboxWorker>();
+        services.AddHostedService<DomainEventOutboxCleanupWorker>();
 
         // Enabled languages: the runtime setting first, then Platform:Languages from appsettings.
         var configured = PlatformSettingsService.ConfiguredLanguagesFrom(configuration);
