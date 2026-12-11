@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -6,6 +7,8 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using SouqSharm.SharedServices.Contracts.Notifications;
 
 namespace SouqSharm.Api.IntegrationTests;
 
@@ -62,6 +65,67 @@ public sealed class NotificationsSignalRTests(AuthApiFactory factory) : IClassFi
         Assert.False(strangerPush.Task.IsCompleted, "Another user received the owner's notification push.");
     }
 
+
+    /// <summary>
+    /// Session revoke cuts the already-open connection (ADR-0015): two sessions of the same user are both
+    /// connected and both pushed; ending session A from session B (the sessions-list revoke) closes A's
+    /// connection, a later real push (password change via B) reaches B only, and a fresh connection with
+    /// A's revoked token is rejected like any REST call with it. Session B is never disturbed.
+    /// </summary>
+    [Fact]
+    public async Task RevokingOneSession_CutsItsLiveConnection_OtherSessionStaysConnected()
+    {
+        var (email, tokenA) = await RegisterAndLoginAsync();
+        var tokenB = await LoginAsync(email);
+        var userId = Guid.Parse(Claim(tokenA, "sub"));
+        var sessionA = Guid.Parse(Claim(tokenA, "sid"));
+        Assert.NotEqual(sessionA, Guid.Parse(Claim(tokenB, "sid")));
+
+        var pushesA = new ConcurrentQueue<Push>();
+        var pushesB = new ConcurrentQueue<Push>();
+        var closedA = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using var connectionA = Connect(tokenA, pushesA.Enqueue, closedA);
+        await using var connectionB = Connect(tokenB, pushesB.Enqueue, closed: null);
+        await connectionA.StartAsync(Ct);
+        await connectionB.StartAsync(Ct);
+
+        // Both sessions are live: one saved notification is pushed to both connections of the owner.
+        await NotifyAsync(userId);
+        await WaitForCountAsync(pushesA, 1);
+        await WaitForCountAsync(pushesB, 1);
+
+        // End session A from session B. The SessionRevoked event (outbox, post-commit) must cut A's
+        // already-open connection; B's connection is a different session and stays up.
+        using (var end = await SendAsync(HttpMethod.Delete, $"/api/identity/sessions/{sessionA}", tokenB))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, end.StatusCode);
+        }
+
+        await closedA.Task.WaitAsync(TimeSpan.FromSeconds(20), Ct);
+        Assert.Equal(HubConnectionState.Disconnected, connectionA.State);
+        Assert.Equal(HubConnectionState.Connected, connectionB.State);
+
+        // A later real push (password change from the surviving session) reaches B only.
+        using (var change = await SendAsync(HttpMethod.Post, "/api/identity/password/change", tokenB,
+                   new { currentPassword = Password, newPassword = NewPassword }))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+        }
+
+        await WaitForCountAsync(pushesB, 2);
+        await Task.Delay(TimeSpan.FromSeconds(2), Ct);
+        Assert.Single(pushesA);
+
+        // And the revoked token opens nothing new: hub negotiate and REST both refuse it.
+        await using var reconnected = Connect(tokenA, new TaskCompletionSource<Push>());
+        await Assert.ThrowsAnyAsync<Exception>(() => reconnected.StartAsync(Ct));
+        Assert.NotEqual(HubConnectionState.Connected, reconnected.State);
+
+        using var list = await SendAsync(HttpMethod.Get, "/api/notifications", tokenA);
+        Assert.Equal(HttpStatusCode.Unauthorized, list.StatusCode);
+    }
+
     [Fact]
     public async Task WithoutAToken_TheHubConnectionIsRejected()
     {
@@ -89,7 +153,10 @@ public sealed class NotificationsSignalRTests(AuthApiFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private HubConnection Connect(string? token, TaskCompletionSource<Push> received)
+    private HubConnection Connect(string? token, TaskCompletionSource<Push> received) =>
+        Connect(token, push => received.TrySetResult(push), closed: null);
+
+    private HubConnection Connect(string? token, Action<Push> onPush, TaskCompletionSource? closed)
     {
         var connection = new HubConnectionBuilder()
             .WithUrl("https://localhost/hubs/notifications", options =>
@@ -118,7 +185,16 @@ public sealed class NotificationsSignalRTests(AuthApiFactory factory) : IClassFi
                 }
             })
             .Build();
-        connection.On<Push>("notificationReceived", push => received.TrySetResult(push));
+        connection.On<Push>("notificationReceived", onPush);
+        if (closed is not null)
+        {
+            connection.Closed += _ =>
+            {
+                closed.TrySetResult();
+                return Task.CompletedTask;
+            };
+        }
+
         return connection;
     }
 
@@ -126,6 +202,51 @@ public sealed class NotificationsSignalRTests(AuthApiFactory factory) : IClassFi
     private sealed record Push(
         Guid Id, string Type, string Title, string Body, string? Data,
         DateTimeOffset CreatedAtUtc, DateTimeOffset? ReadAtUtc);
+
+
+    private async Task<string> LoginAsync(string email)
+    {
+        using var login = await SendAsync(HttpMethod.Post, "/api/identity/auth/login", null,
+            new { identifier = email, password = Password, clientType = "mobile" });
+        var body = await Json(login);
+        Assert.True(login.StatusCode == HttpStatusCode.OK, body.GetRawText());
+        return body.GetProperty("accessToken").GetString()!;
+    }
+
+    /// <summary>Saves one notification for the user through the real service, so the hub push that follows
+    /// is the production persist-then-push path (the domain-event trigger is covered by the test above).</summary>
+    private async Task NotifyAsync(Guid userId)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
+        var result = await notifications.NotifyAsync(
+            new NotificationRequest(
+                userId,
+                "ID.Password.Changed",
+                new Dictionary<string, string> { ["time"] = "2026-12-11 10:00" }),
+            Ct);
+        Assert.True(result.IsSuccess);
+    }
+
+    private static async Task WaitForCountAsync(ConcurrentQueue<Push> pushes, int count)
+    {
+        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+        while (pushes.Count < count && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(100), Ct);
+        }
+
+        Assert.True(pushes.Count >= count, $"Expected {count} push(es), got {pushes.Count}.");
+    }
+
+    /// <summary>One claim out of the JWT payload (sub/sid), without validating: the server already did.</summary>
+    private static string Claim(string token, string name)
+    {
+        var payload = token.Split('.')[1].Replace('-', '+').Replace('_', '/');
+        payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+        using var document = JsonDocument.Parse(Convert.FromBase64String(payload));
+        return document.RootElement.GetProperty(name).GetString()!;
+    }
 
     private async Task<(string Email, string AccessToken)> RegisterAndLoginAsync()
     {

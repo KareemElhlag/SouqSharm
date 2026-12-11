@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SouqSharm.SharedServices.Contracts.Notifications;
 using SouqSharm.SharedServices.NotificationCenter.Application.Abstractions;
+using SouqSharm.SharedServices.NotificationCenter.Application.Realtime;
 using StackExchange.Redis;
 
 namespace SouqSharm.SharedServices.NotificationCenter.Api.Realtime;
@@ -52,6 +54,16 @@ public static class RealtimeRegistration
 
         services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
         services.AddSingleton<IRealtimeNotificationPusher, SignalRNotificationPusher>();
+
+        // Cutting live connections on session revoke: the hub registers each connection under its sid,
+        // Identity's SessionRevoked consumer calls the disconnector, and with a Redis backplane the
+        // disconnector also fans the revoke out to the other instances (see SignalRSessionDisconnector).
+        services.AddSingleton<SessionConnectionRegistry>();
+        services.AddSingleton<SignalRSessionDisconnector>();
+        services.AddSingleton<IRealtimeSessionDisconnector>(
+            services => services.GetRequiredService<SignalRSessionDisconnector>());
+        services.AddHostedService(
+            services => services.GetRequiredService<SignalRSessionDisconnector>());
 
         var signalR = services.AddSignalR(options =>
         {
