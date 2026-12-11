@@ -6,7 +6,7 @@
     3. apply the migrations to the main database ($POSTGRES_DB)  (tools update-db)
     4. build and start the backend container (api) and wait for /health/ready
     powershell -ExecutionPolicy Bypass -File scripts/docker-app.ps1
-  API: http://127.0.0.1:5080 (API_HOST_PORT in .env).  Stop: docker compose --profile app down   (data stays in the volume)
+  API: http://127.0.0.1:5080 (API_HOST_PORT in .env).  Stop: docker compose down   (data stays in the volume)
 #>
 . (Join-Path $PSScriptRoot 'docker-common.ps1')
 $results = [ordered]@{}
@@ -26,7 +26,7 @@ if ($results['3. database update (main database)'] -eq 0) {
     $values = Initialize-DotEnv
     $port = if ($values['API_HOST_PORT']) { $values['API_HOST_PORT'] } else { '5080' }
     Write-Host "`n=== 4. Backend container (api) on http://127.0.0.1:$port"
-    docker compose --profile app up -d --build api | Out-Host
+    docker compose up -d --build api | Out-Host
     $code = $LASTEXITCODE
     if ($code -eq 0) {
         $code = 30

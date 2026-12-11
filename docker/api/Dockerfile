@@ -14,6 +14,7 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 WORKDIR /app
 COPY --from=build /app/publish .
 # Uploaded files (Storage "local" provider) live on a volume.
-RUN mkdir -p /data/storage
+RUN mkdir -p /data/storage && chown -R app:app /data
+USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "SouqSharm.Api.dll"]

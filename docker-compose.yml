@@ -1,73 +1,93 @@
-# SouqSharm local developer environment (docs: SouqSharm-BackEnd/SouqSharm/docs/build/docker-environment.md).
-# Everything needed to generate/verify EF Core migrations, run the tests and run the backend, without a local .NET SDK or
-# PostgreSQL: postgres (data) + api (backend, profile "app") + tools (SDK, profile "tools").
+# SouqSharm — ONE isolated stack for everything (backend + web + data).
 #
-#   powershell -ExecutionPolicy Bypass -File scripts/verify-local.ps1    # everything (up -> migrations -> tests -> checks)
+#   docker compose up -d --build --wait     # the one command (from the repository root)
+#   open https://localhost:8443             # onboarding / , admin /admin/ , vendor /vendor/ , API /api/ , SignalR /hubs/
+#   docker compose down                     # stop (data stays in this project's volumes)
+#   docker compose down -v                  # stop and delete THIS project's data only
 #
-# Own project name and volumes: it never touches SouqSharm-BackEnd/SouqSharm/docker-compose.yml (app dev DB on 5433 + Seq)
-# or any PostgreSQL installed on this machine.
-name: souqsharm-devenv
+# Copy .env.example to .env first (scripts do it for you) and fill the ADMIN_* values before the first
+# start if you want the first staff admin created. Only the gateway (8443), the API (5080) and
+# PostgreSQL (5434) are published, all on 127.0.0.1; every service talks over the private `app`
+# network. Migrations run in the `migrate` service and the API starts only after they succeed
+# (deploy order: migrations before/with the new code, never after).
+#
+# Optional profiles:
+#   docker compose --profile scale up -d          # + Redis (set REDIS_CONNECTION=redis:6379 in .env
+#                                                 #   and restart api: SignalR backplane / scale-out)
+#   docker compose --profile observability up -d  # + Seq logs UI on 127.0.0.1:8081
+#   docker compose --profile tools run --rm tools <migrations|test|verify|update-db|shell>
+#                                                 # .NET SDK tooling (scripts/*.ps1 drive this)
+name: souqsharm
 
 services:
   postgres:
-    image: postgres:18-alpine            # same major as the Testcontainers tests (postgres:18-alpine)
+    image: postgres:18-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env (copy .env.example)}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env (copy .env.example)}
     ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"   # localhost only; 5434 avoids 5432/5433
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5434}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql       # PostgreSQL 18 images keep data under /var/lib/postgresql
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 3s
       timeout: 3s
       retries: 20
+    networks: [app]
 
-  # .NET SDK from global.json (the scripts pass DOTNET_SDK_VERSION). Only started on demand:
-  #   docker compose --profile tools run --rm tools <migrations|test|verify|shell>
-  tools:
-    profiles: ["tools"]
+  # Applies the tracked EF Core migrations (never adds one). Runs on every `up`, idempotent,
+  # and the API waits for it: schema first, code second.
+  migrate:
     build:
       context: ./docker/tools
       args:
         SDK_VERSION: ${DOTNET_SDK_VERSION:-11.0.100}
-    image: souqsharm-devenv-tools:${DOTNET_SDK_VERSION:-11.0.100}
-    env_file: .env
+    image: souqsharm-tools:${DOTNET_SDK_VERSION:-11.0.100}
+    command: ["update-db"]
     environment:
       POSTGRES_HOST: postgres
-      # Tests use Testcontainers: they start sibling containers through the Docker socket below and reach their mapped
-      # ports through the host (Docker Desktop resolves host.docker.internal).
-      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env (copy .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env (copy .env.example)}
     volumes:
-      - ./:/src                                        # the repository (sources are copied inside; only results come back)
-      - nuget:/nuget/packages                          # NuGet cache: fast restores after the first run
-      - /var/run/docker.sock:/var/run/docker.sock      # for Testcontainers (local machine only)
+      - ./:/src
+      - nuget:/nuget/packages
     depends_on:
       postgres:
         condition: service_healthy
+    networks: [app]
 
-  # The backend (SouqSharm.Api) as its own container, next to the data container above. Started on demand:
-  #   powershell -ExecutionPolicy Bypass -File scripts/docker-app.ps1     (migrations -> database update -> api)
-  # Development settings (dev JWT/storage keys, no Seq); the database is the compose PostgreSQL above.
   api:
-    profiles: ["app"]
     build:
       context: ./SouqSharm-BackEnd/SouqSharm
       dockerfile: ../../docker/api/Dockerfile
       args:
         SDK_VERSION: ${DOTNET_SDK_VERSION:-11.0.100}
     image: souqsharm-api:local
+    restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__SouqSharm: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Storage__LocalRootPath: /data/storage
-      Observability__Seq__Url: ""
+      Observability__Seq__Url: "${SEQ_URL:-}"
       Observability__Otlp__TracesEndpoint: ""
       Platform__TimeZone: Africa/Cairo
+      # The gateway is the only proxy: trust its network so the API sees https and the real client IP.
+      Platform__ForwardedHeaders__KnownNetworks__0: ${APP_SUBNET:-172.30.77.0/24}
+      # SignalR scale-out switch: empty = single instance. With --profile scale set
+      # REDIS_CONNECTION=redis:6379 in .env (same value on every API instance).
+      Notifications__Realtime__RedisConnectionString: "${REDIS_CONNECTION:-}"
+      # First staff admin, created once when no staff exists. Fill ADMIN_* in .env before first
+      # start, then remove ADMIN_PASSWORD from .env. Empty = no bootstrap.
+      Identity__Staff__Bootstrap__Email: "${ADMIN_EMAIL:-}"
+      Identity__Staff__Bootstrap__Phone: "${ADMIN_PHONE:-}"
+      Identity__Staff__Bootstrap__Password: "${ADMIN_PASSWORD:-}"
+      Identity__Staff__Bootstrap__FirstName: "${ADMIN_FIRST_NAME:-Local}"
+      Identity__Staff__Bootstrap__LastName: "${ADMIN_LAST_NAME:-Admin}"
+      Identity__Staff__Bootstrap__Language: "${ADMIN_LANGUAGE:-ar}"
     ports:
       - "127.0.0.1:${API_HOST_PORT:-5080}:8080"
     volumes:
@@ -75,8 +95,123 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && head -1 <&3 | grep -q \" 200 \"'"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 20s
+    networks: [app]
+
+  # Next.js onboarding / sign-in at / (server-rendered; calls the API same-origin through the gateway).
+  onboarding:
+    build:
+      context: ./SouqSharm-Web
+      dockerfile: Dockerfile
+      target: onboarding
+    image: souqsharm-onboarding:local
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+    networks: [app]
+
+  # Caddy HTTPS gateway: the single browser origin (the API __Host- cookies require it).
+  # Serves the built admin/vendor SPAs, proxies /api and /hubs to the API, / to onboarding.
+  gateway:
+    build:
+      context: ./SouqSharm-Web
+      dockerfile: Dockerfile
+      target: gateway
+    image: souqsharm-gateway:local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GATEWAY_HOST_PORT:-8443}:8443"
+    volumes:
+      - caddydata:/data
+    depends_on:
+      api:
+        condition: service_healthy
+      onboarding:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --no-check-certificate https://localhost:8443/admin/ >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 10s
+    networks: [app]
+
+  # Optional: SignalR Redis backplane (scale-out). Enable with --profile scale + REDIS_CONNECTION.
+  redis:
+    profiles: ["scale"]
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks: [app]
+
+  # Optional: Seq logs/traces UI. Enable with --profile observability + SEQ_URL=http://seq:5341.
+  seq:
+    profiles: ["observability"]
+    image: datalust/seq:latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "127.0.0.1:8081:80"
+      - "127.0.0.1:5341:5341"
+    volumes:
+      - seqdata:/data
+    networks: [app]
+
+  # .NET SDK tooling on demand (migrations/tests/verify). The docker socket mount is for
+  # Testcontainers sibling containers: local machine only, never in a deployed environment.
+  tools:
+    profiles: ["tools"]
+    build:
+      context: ./docker/tools
+      args:
+        SDK_VERSION: ${DOTNET_SDK_VERSION:-11.0.100}
+    image: souqsharm-tools:${DOTNET_SDK_VERSION:-11.0.100}
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      TESTCONTAINERS_HOST_OVERRIDE: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/src
+      - nuget:/nuget/packages
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [app]
+
+networks:
+  app:
+    name: souqsharm-app
+    ipam:
+      config:
+        - subnet: ${APP_SUBNET:-172.30.77.0/24}
 
 volumes:
   pgdata:
   nuget:
   apidata:
+  caddydata:
+  redisdata:
+  seqdata:
