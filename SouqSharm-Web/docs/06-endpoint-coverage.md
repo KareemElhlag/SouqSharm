@@ -1,0 +1,242 @@
+# خريطة تغطية الـEndpoints — داشبوردات SouqSharm Web (المرحلة 0)
+
+> جُردت من كود الكنترولرز في الباك إند (سمات `Route`/`Http*`/`RequirePermission`/`Authorize`) عند `f1a5a69`، لا من نسخة OpenAPI قديمة.
+> الحالة هنا هي حالة بداية مرحلة Admin؛ تُحدَّث في نفس ملف الخريطة عند إغلاق المرحلة.
+
+## الأرقام الإجمالية
+
+| التصنيف | العدد |
+|---|---:|
+| Admin | 63 |
+| Vendor | 34 |
+| عميل-عام | 18 |
+| Auth-Onboarding | 17 |
+| مشترك (إشعارات) | 4 |
+| داخلي-Health | 5 |
+| Bookables مؤجل | 29 |
+| **مجموع Endpoints الكنترولرز** | **170** |
+| خارج الكنترولرز: `GET /` + `GET /health` + `GET /health/live` + `GET /health/ready` + OpenAPI + SignalR hub `/hubs/notifications` | 6 |
+
+قبل مرحلة Admin: المغطى فعليًا في الويب = تسجيل الدخول والجلسة (`login`/`me`/`logout`/`refresh`) + `GET /api/admin/me` + `GET /api/admin/stores` = **6 من 170**.
+هدف مرحلة Admin: كل Admin ‏(63) + الإشعارات المشتركة (4) = **67 Endpoint** بشاشات حقيقية، عدا أي فجوة باك إند موثقة أدناه.
+
+## فجوات باك إند معروفة قبل البناء
+
+- **مراجعة تعديل بروفايل المتجر**: `StoreDetailsResponse` يعيد `pendingRevisionId` فقط، ولا يعيد نصوص التعديل المنتظر (الاسم/الوصف بلغة المصدر)، بينما الاعتماد يطلب إرسال الترجمات كاملة. الشاشة ستعرض النموذج قابلًا للتحرير مبدئيًا من النصوص المعتمدة الحالية مع تنبيه صريح، والفجوة: لا يوجد Endpoint/حقل لقراءة محتوى الـrevision المنتظر قبل اعتماده.
+- **العروض**: `OfferListItem` لا يحمل اسم المنتج ولا اسم المتجر (Ids فقط) ولا يوجد `GET /api/admin/offers/{id}`؛ الشاشة تعرض الـIds مع رابط للمنتج، والفجوة موثقة هنا بدل اختراع بيانات.
+- **مزامنة المخزون**: `POST /api/admin/stores/{id}/inventory-sync` يطلب اسم `source` حرًا، ولا يوجد Endpoint يسرد مصادر المخزون المسجلة؛ الشاشة تطلب الاسم نصيًا كما هو في العقد.
+- **إعدادات المنصة**: قوالب رسائل الحجز (`bookingMessageTemplates`) جزء من عقد الإعدادات لكن الحجز مؤجل؛ تُعرض للقراءة فقط ولا تُحرَّر في هذه المرحلة.
+
+## Admin (63)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /api/admin/audit` | audit.read | Admin: سجل التدقيق `/audit` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/settings` | settings.manage | Admin: إعدادات المنصة `/settings` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/settings` | settings.manage | Admin: إعدادات المنصة `/settings` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/dashboard/summary` | staff | Admin: الرئيسية `/` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/dashboard/products-by-store` | catalog.manage | Admin: الرئيسية `/` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/order-requests` | orders.manage | Admin: الطلبات `/orders` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/order-requests/{id:guid}` | orders.manage | Admin: تفاصيل الطلب `/orders/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/order-requests/{id:guid}/status` | orders.manage | Admin: تفاصيل الطلب `/orders/:id` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/users` | users.manage | Admin: المستخدمون `/users` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/users/{id:guid}` | users.manage | Admin: تفاصيل المستخدم `/users/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/users/{id:guid}/suspend` | users.manage | Admin: تفاصيل المستخدم `/users/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/users/{id:guid}/restore` | users.manage | Admin: تفاصيل المستخدم `/users/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/users/{id:guid}/close` | users.manage | Admin: تفاصيل المستخدم `/users/:id` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/staff` | staff.manage | Admin: الستاف والصلاحيات `/staff` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/staff` | staff.manage | Admin: الستاف والصلاحيات `/staff` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/staff/{id:guid}/permissions` | staff.manage | Admin: الستاف والصلاحيات `/staff` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/staff/{id:guid}/terminate` | staff.manage | Admin: الستاف والصلاحيات `/staff` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/staff/{id:guid}/reactivate` | staff.manage | Admin: الستاف والصلاحيات `/staff` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/me` | staff | Admin: جلسة الستاف وصلاحياته (shell) | موجود |
+| `GET /api/admin/products/pending` | catalog.manage | Admin: المنتجات `/products` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/products` | catalog.manage | Admin: المنتجات `/products` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/products/{id:guid}` | catalog.manage | Admin: تفاصيل المنتج `/products/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/products/{id:guid}/approve` | catalog.manage | Admin: تفاصيل المنتج `/products/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/products/{id:guid}/reject` | catalog.manage | Admin: تفاصيل المنتج `/products/:id` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/offers/pending` | catalog.manage | Admin: العروض `/offers` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/offers` | catalog.manage | Admin: العروض `/offers` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/offers/{id:guid}/approve` | catalog.manage | Admin: العروض `/offers` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/offers/{id:guid}/reject` | catalog.manage | Admin: العروض `/offers` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/product-categories` | catalog.manage | Admin: تصنيفات المنتجات `/product-categories` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/product-categories` | catalog.manage | Admin: تصنيفات المنتجات `/product-categories` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/product-categories/{id:guid}` | catalog.manage | Admin: تصنيفات المنتجات `/product-categories` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{storeId:guid}/inventory-sync` | stock.manage | Admin: تفاصيل المتجر — مزامنة المخزون | سيُبنى في مرحلة Admin |
+| `GET /api/admin/reviews` | moderation | Admin: إشراف التقييمات `/reviews` | سيُبنى في مرحلة Admin |
+| `DELETE /api/admin/reviews/{id:guid}` | moderation | Admin: إشراف التقييمات `/reviews` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/merchants` | stores.manage | Admin: اختيار مالك المتجر (داخل تفاصيل المتجر) | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores` | stores.manage | Admin: إنشاء متجر (داخل قائمة المتاجر) | سيُبنى في مرحلة Admin |
+| `GET /api/admin/stores` | stores.manage | Admin: قائمة المتاجر `/stores` | موجود |
+| `GET /api/admin/stores/review-queue` | stores.manage | Admin: قائمة مراجعة المتاجر `/stores/review` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/stores/{id:guid}` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/owner` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/owner` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `DELETE /api/admin/stores/{id:guid}/owner` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/activate` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/suspend` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/restore` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/close` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/suspend-with-owner` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/restore-with-owner` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/capabilities` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/360-media` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/category` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/currency` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/direct-contact` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/location` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/address-visibility` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/stores/{id:guid}/profile` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/profile-revisions/{revisionId:guid}/approve` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/profile-revisions/{revisionId:guid}/reject` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/media/{mediaId:guid}/approve` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/stores/{id:guid}/media/{mediaId:guid}/reject` | stores.manage | Admin: تفاصيل المتجر `/stores/:id` | سيُبنى في مرحلة Admin |
+| `GET /api/admin/store-categories` | stores.manage | Admin: تصنيفات المتاجر `/store-categories` | سيُبنى في مرحلة Admin |
+| `POST /api/admin/store-categories` | stores.manage | Admin: تصنيفات المتاجر `/store-categories` | سيُبنى في مرحلة Admin |
+| `PUT /api/admin/store-categories/{id:guid}` | stores.manage | Admin: تصنيفات المتاجر `/store-categories` | سيُبنى في مرحلة Admin |
+
+## مشترك (إشعارات) (4)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /api/notifications` | مصادق | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | سيُبنى في مرحلة Admin |
+| `GET /api/notifications/unread-count` | مصادق | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | سيُبنى في مرحلة Admin |
+| `POST /api/notifications/{id:guid}/read` | مصادق | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | سيُبنى في مرحلة Admin |
+| `POST /api/notifications/read-all` | مصادق | Admin: الإشعارات `/notifications` (وأي داشبورد مصادق لاحقًا) | سيُبنى في مرحلة Admin |
+
+## Vendor (34)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /api/merchant/dashboard/summary` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/orders` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/orders/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/products` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/products/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/products/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products/{id:guid}/variants` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/products/{id:guid}/variants/{variantId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/merchant/products/{id:guid}/variants/{variantId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products/{id:guid}/extras` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/products/{id:guid}/extras/{extraId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/merchant/products/{id:guid}/extras/{extraId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products/{id:guid}/media` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/merchant/products/{id:guid}/media` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products/{id:guid}/archive` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/products/{id:guid}/unarchive` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/products/{id:guid}/stock-movements` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/stock` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/stock/import` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/offers` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/offers` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/offers/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/merchant/offers/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/store/reviews` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/merchant/store` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/store/profile` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/store/location` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/merchant/store/media` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `PUT /api/merchant/store/media/{mediaId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/merchant/store/media/{mediaId:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/files` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/files/mine` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/files/{id:guid}` | merchant | Vendor (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+
+## عميل-عام (18)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /api/cart` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `POST /api/cart/lines` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `PUT /api/cart/lines/{lineId:guid}` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `DELETE /api/cart/lines/{lineId:guid}` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `POST /api/checkout` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/orders` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/orders/{id:guid}` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/products` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/products/{id:guid}` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/product-categories` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/offers` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/{target:regex(^(stores|products|activities|courses|services)$)}/{targetId:guid}/reviews` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `PUT /api/{target:regex(^(stores|products|activities|courses|services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `DELETE /api/{target:regex(^(stores|products|activities|courses|services)$)}/{targetId:guid}/reviews/mine` | individual | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/store-categories` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/stores` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/stores/{id:guid}` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+| `GET /api/files/content/{**key}` | عام | واجهة عميل/عام (موبايل أو موقع عام) | غير داشبورد |
+
+## Auth-Onboarding (17)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `POST /api/identity/auth/login` | عام | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود |
+| `POST /api/identity/auth/refresh` | عام | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود |
+| `POST /api/identity/auth/logout` | مصادق | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود |
+| `POST /api/identity/auth/logout-all` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/identity/me` | مصادق | Onboarding: تسجيل الدخول + جلسة النقل (refresh single-flight) | موجود |
+| `PUT /api/identity/me/profile` | individual | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/password/forgot` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/password/reset` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/password/change` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/register/individual` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/register/merchant` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /api/identity/sessions` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `DELETE /api/identity/sessions/{sessionId:guid}` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/verification/email/send` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `POST /api/identity/verification/email/confirm` | مصادق | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /.well-known/jwks.json` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+| `GET /.well-known/openid-configuration` | عام | Onboarding (مرحلة لاحقة) | سيُبنى لاحقًا — خارج مرحلة Admin |
+
+## داخلي-Health (5)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /_diag/errors/exception` | عام | — | غير داشبورد (تشخيص/داخلي) |
+| `GET /_diag/errors/business` | عام | — | غير داشبورد (تشخيص/داخلي) |
+| `POST /_diag/prices` | عام | — | غير داشبورد (تشخيص/داخلي) |
+| `GET /_diag/messages` | عام | — | غير داشبورد (تشخيص/داخلي) |
+| `GET /_diag/limited` | عام | — | غير داشبورد (تشخيص/داخلي) |
+
+## Bookables مؤجل (29)
+
+| Endpoint | الصلاحية | الشاشة | الحالة |
+|---|---|---|---|
+| `GET /api/admin/bookables/pending` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/admin/bookables` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/admin/bookables/{id:guid}` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/admin/bookables/{id:guid}/approve` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/admin/bookables/{id:guid}/reject` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/admin/bookable-categories` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/admin/bookable-categories` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `PUT /api/admin/bookable-categories/{id:guid}` | catalog.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/admin/bookings` | orders.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/admin/bookings/{id:guid}` | orders.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/admin/bookings/{id:guid}/status` | orders.manage | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/{kind:regex(^(activities|courses|services)$)}` | عام | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/{kind:regex(^(activities|courses|services)$)}/{id:guid}` | عام | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/{kind:regex(^(activities|courses|services)$)}/categories` | عام | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/bookings` | verified | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/bookings` | individual | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/bookings/{id:guid}` | individual | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/bookings/{id:guid}/cancel` | individual | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/merchant/{kind:regex(^(activities|courses|services)$)}` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/merchant/{kind:regex(^(activities|courses|services)$)}` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `PUT /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `PUT /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}/details` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}/media` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `DELETE /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}/media` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}/archive` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `POST /api/merchant/{kind:regex(^(activities|courses|services)$)}/{id:guid}/unarchive` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/merchant/bookings` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+| `GET /api/merchant/bookings/{id:guid}` | merchant | — | مؤجل بقرار KaRim لمرحلة التيم |
+
+## خارج الكنترولرز
+
+| Endpoint | الشاشة | الحالة |
+|---|---|---|
+| `GET /` | — | غير داشبورد |
+| `GET /health`، `GET /health/live`، `GET /health/ready` | — | غير داشبورد (Health) |
+| OpenAPI (`MapOpenApi`) | — | غير داشبورد (توثيق) |
+| SignalR `/hubs/notifications` | عميل SignalR في الويب | سيُبنى لاحقًا — خارج مرحلة Admin (الإشعارات هنا REST) |
